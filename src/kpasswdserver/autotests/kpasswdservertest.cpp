@@ -212,6 +212,35 @@ private Q_SLOTS:
         QVERIFY(noCheckAuth(server, info));
     }
 
+    void testKeptAuthSurvivesWindowClose()
+    {
+        KPasswdServer server(this);
+        server.setWalletDisabled(true);
+
+        // A password kept without a window, and another for the same host bound to a window.
+        KIO::AuthInfo kept;
+        kept.url = QUrl(QStringLiteral("http://www.example.com"));
+        kept.realmValue = QStringLiteral("kept");
+        kept.keepPassword = true;
+        KIO::AuthInfo keptReal = kept;
+        keptReal.username = QStringLiteral("toto");
+        keptReal.password = QStringLiteral("foobar");
+        server.addAuthInfo(keptReal, 0);
+
+        KIO::AuthInfo windowBound = kept;
+        windowBound.realmValue = QStringLiteral("window");
+        KIO::AuthInfo windowBoundReal = windowBound;
+        windowBoundReal.username = QStringLiteral("titi");
+        windowBoundReal.password = QStringLiteral("barfoo");
+        const qlonglong windowId = 42;
+        server.addAuthInfo(windowBoundReal, windowId);
+
+        server.removeAuthForWindowId(windowId);
+
+        QVERIFY(noCheckAuth(server, windowBound));
+        QVERIFY(successCheckAuth(server, kept, keptReal));
+    }
+
     void testFillDialog()
     {
         KPasswdServer server(this);
@@ -709,15 +738,11 @@ private:
         qlonglong seqNr = 0;
         QList<qlonglong> idList;
 
-        QListIterator<KIO::AuthInfo> it(infos);
-        if (it.hasNext()) {
-            const qlonglong id = server.queryAuthInfoAsync(it.next(), QString(), windowId, seqNr, 16 /*usertime*/);
-            QVERIFY(id >= 0); // requestId, ever increasing
-            idList << id;
-        }
-
-        while (it.hasNext()) {
-            const qlonglong id = server.checkAuthInfoAsync(it.next(), windowId, 16 /*usertime*/);
+        bool firstInfo = true;
+        for (const KIO::AuthInfo& info : infos) {
+            const qlonglong id = firstInfo ? server.queryAuthInfoAsync(info, QString(), windowId, seqNr, 16 /*usertime*/)
+                                           : server.checkAuthInfoAsync(info, windowId, 16 /*usertime*/);
+            firstInfo = false;
             QVERIFY(id >= 0); // requestId, ever increasing
             idList << id;
         }
