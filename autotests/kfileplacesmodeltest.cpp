@@ -210,6 +210,20 @@ QDBusInterface *KFilePlacesModelTest::fakeDevice(const QString &udi)
 }
 #endif
 
+// KF6 bookmark managers aren't shared: each model has its own and follows the file through KDirWatch.
+// A test edits its own manager's copy, found by URL (the manager parses the file again whenever a
+// model saves, so earlier KBookmark objects go stale).
+static KBookmark findBookmark(KBookmarkManager &manager, const QUrl &url)
+{
+    const KBookmarkGroup root = manager.root();
+    for (KBookmark bookmark = root.first(); !bookmark.isNull(); bookmark = root.next(bookmark)) {
+        if (bookmark.url().matches(url, QUrl::StripTrailingSlash)) {
+            return bookmark;
+        }
+    }
+    return {};
+}
+
 static const QStringList initialListOfPlaces()
 {
     return QStringList{QDir::homePath(), QStringLiteral("trash:/")};
@@ -381,8 +395,6 @@ void KFilePlacesModelTest::testReparse()
 
 void KFilePlacesModelTest::testInternalBookmarksHaveIds()
 {
-    QSKIP("TODO testInternalBookmarksHaveIds doesn't pass FIXME");
-
     KBookmarkManager bookmarkManager(bookmarksFile());
     KBookmarkGroup root = bookmarkManager.root();
 
@@ -406,13 +418,16 @@ void KFilePlacesModelTest::testInternalBookmarksHaveIds()
     QCOMPARE(foo.text(), QStringLiteral("Foo"));
     QVERIFY(foo.metaDataItem(QStringLiteral("ID")).isEmpty());
     bookmarkManager.emitChanged(root);
-    QCOMPARE(foo.text(), QStringLiteral("Foo"));
-    QVERIFY(!foo.metaDataItem(QStringLiteral("ID")).isEmpty());
+    // Bookmark managers aren't shared in KF6: the model sees the saved file and gives its own copy an id.
+    const QUrl fooUrl(QStringLiteral("file:/foo"));
+    QTRY_VERIFY(!m_places->bookmarkForUrl(fooUrl).isNull());
+    QCOMPARE(m_places->bookmarkForUrl(fooUrl).text(), QStringLiteral("Foo"));
+    QVERIFY(!m_places->bookmarkForUrl(fooUrl).metaDataItem(QStringLiteral("ID")).isEmpty());
 
     // Verify that all the ids are different
-    bookmark = root.first();
     QSet<QString> ids;
-    while (!bookmark.isNull()) {
+    for (int row = 0; row < m_places->rowCount(); ++row) {
+        bookmark = m_places->bookmarkForIndex(m_places->index(row, 0));
         QString id;
         if (!bookmark.metaDataItem(QStringLiteral("UDI")).isEmpty()) {
             id = bookmark.metaDataItem(QStringLiteral("UDI"));
@@ -429,12 +444,18 @@ void KFilePlacesModelTest::testInternalBookmarksHaveIds()
             QVERIFY2(!ids.contains(id), qPrintable("Duplicated ID found: " + id));
         }
         ids << id;
-        bookmark = root.next(bookmark);
     }
 
-    // Cleanup foo
-    root.deleteBookmark(foo);
+    // Cleanup foo. The model's save made this manager parse the file again, so look foo up afresh.
+    root = bookmarkManager.root();
+    for (bookmark = root.first(); !bookmark.isNull(); bookmark = root.next(bookmark)) {
+        if (bookmark.url() == fooUrl) {
+            root.deleteBookmark(bookmark);
+            break;
+        }
+    }
     bookmarkManager.emitChanged(root);
+    QTRY_VERIFY(m_places->bookmarkForUrl(fooUrl).isNull());
 }
 
 void KFilePlacesModelTest::testHiding()
@@ -489,8 +510,6 @@ void KFilePlacesModelTest::testHiding()
 
 void KFilePlacesModelTest::testMove()
 {
-    QSKIP("TODO testMove doesn't pass FIXME");
-
     QList<QVariant> args;
     QSignalSpy spy_inserted(m_places, &QAbstractItemModel::rowsInserted);
     QSignalSpy spy_removed(m_places, &QAbstractItemModel::rowsRemoved);
@@ -498,7 +517,9 @@ void KFilePlacesModelTest::testMove()
     KBookmarkManager bookmarkManager(bookmarksFile());
     KBookmarkGroup root = bookmarkManager.root();
 
-    KBookmark system_home = m_places->bookmarkForIndex(m_places->index(0, 0));
+    const QUrl homeUrl = m_places->url(m_places->index(0, 0));
+    KBookmark system_home = findBookmark(bookmarkManager, homeUrl);
+    QVERIFY(!system_home.isNull());
 
     // Trying move the root at the end of the list, should move it to the end of places section instead
     // to keep it grouped
@@ -513,6 +534,8 @@ void KFilePlacesModelTest::testMove()
     urls << QStringLiteral("trash:/") << QDir::homePath() << initialListOfShared() << initialListOfRecent() << initialListOfDevices()
          << initialListOfRemovableDevices();
 
+    QTRY_COMPARE(placesUrls(), urls);
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 1);
     args = spy_inserted.takeFirst();
@@ -526,10 +549,15 @@ void KFilePlacesModelTest::testMove()
     QCOMPARE(args.at(2).toInt(), 0);
 
     // Move home at the beginning of the list (at its original place)
+    root = bookmarkManager.root();
+    system_home = findBookmark(bookmarkManager, homeUrl);
+    QVERIFY(!system_home.isNull());
     root.moveBookmark(system_home, KBookmark());
     bookmarkManager.emitChanged(root);
     urls.clear();
     urls << initialListOfPlaces() << initialListOfShared() << initialListOfRecent() << initialListOfDevices() << initialListOfRemovableDevices();
+    QTRY_COMPARE(placesUrls(), urls);
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 1);
     args = spy_inserted.takeFirst();
@@ -545,8 +573,6 @@ void KFilePlacesModelTest::testMove()
 
 void KFilePlacesModelTest::testDragAndDrop()
 {
-    QSKIP("TODO testDragAndDrop doesn't pass FIXME");
-
     QList<QVariant> args;
     QSignalSpy spy_moved(m_places, &QAbstractItemModel::rowsMoved);
 
@@ -564,6 +590,8 @@ void KFilePlacesModelTest::testDragAndDrop()
     QStringList urls;
     urls << QStringLiteral("trash:/") << QDir::homePath() << initialListOfShared() << initialListOfRecent() << initialListOfDevices()
          << initialListOfRemovableDevices();
+    // m_places2 follows through the saved file.
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 0);
     QCOMPARE(spy_removed.count(), 0);
@@ -584,6 +612,7 @@ void KFilePlacesModelTest::testDragAndDrop()
     urls.clear();
     urls << QDir::homePath() << QStringLiteral("trash:/") << initialListOfShared() << initialListOfRecent() << initialListOfDevices()
          << initialListOfRemovableDevices();
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 0);
     QCOMPARE(spy_removed.count(), 0);
@@ -608,8 +637,6 @@ void KFilePlacesModelTest::testDragAndDrop()
 
 void KFilePlacesModelTest::testPlacesLifecycle()
 {
-    QSKIP("TODO testPlacesLifecycle doesn't pass FIXME");
-
     QList<QVariant> args;
     QSignalSpy spy_inserted(m_places, &QAbstractItemModel::rowsInserted);
     QSignalSpy spy_removed(m_places, &QAbstractItemModel::rowsRemoved);
@@ -620,6 +647,7 @@ void KFilePlacesModelTest::testPlacesLifecycle()
     QStringList urls;
     urls << initialListOfPlaces() << QStringLiteral("/home/foo") << initialListOfShared() << initialListOfRecent() << initialListOfDevices()
          << initialListOfRemovableDevices();
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 1);
     args = spy_inserted.takeFirst();
@@ -630,8 +658,10 @@ void KFilePlacesModelTest::testPlacesLifecycle()
 
     KBookmarkManager bookmarkManager(bookmarksFile());
     KBookmarkGroup root = bookmarkManager.root();
-    KBookmark before_trash = m_places->bookmarkForIndex(m_places->index(0, 0));
-    KBookmark foo = m_places->bookmarkForIndex(m_places->index(2, 0));
+    KBookmark before_trash = findBookmark(bookmarkManager, QUrl::fromLocalFile(QDir::homePath()));
+    KBookmark foo = findBookmark(bookmarkManager, QUrl::fromLocalFile(QStringLiteral("/home/foo")));
+    QVERIFY(!before_trash.isNull());
+    QVERIFY(!foo.isNull());
 
     root.moveBookmark(foo, before_trash);
     bookmarkManager.emitChanged(root);
@@ -639,6 +669,8 @@ void KFilePlacesModelTest::testPlacesLifecycle()
     urls.clear();
     urls << QDir::homePath() << QStringLiteral("/home/foo") << QStringLiteral("trash:/") << initialListOfShared() << initialListOfRecent()
          << initialListOfDevices() << initialListOfRemovableDevices();
+    QTRY_COMPARE(placesUrls(), urls);
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 1);
     args = spy_inserted.takeFirst();
@@ -651,15 +683,19 @@ void KFilePlacesModelTest::testPlacesLifecycle()
     QCOMPARE(args.at(1).toInt(), 1);
     QCOMPARE(args.at(2).toInt(), 1);
 
+    // The reload after the move above emitted dataChanged for every row.
+    spy_changed.clear();
     m_places->editPlace(m_places->index(1, 0), QStringLiteral("Foo"), QUrl::fromLocalFile(QStringLiteral("/mnt/foo")));
 
     urls.clear();
     urls << QDir::homePath() << QStringLiteral("/mnt/foo") << QStringLiteral("trash:/") << initialListOfShared() << initialListOfRecent()
          << initialListOfDevices() << initialListOfRemovableDevices();
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 0);
     QCOMPARE(spy_removed.count(), 0);
-    QCOMPARE(spy_changed.count(), 1);
+    // The edit changes its row first; the model's file watcher may add one dataChanged per row afterwards.
+    QVERIFY(spy_changed.count() >= 1);
     args = spy_changed.takeFirst();
     QCOMPARE(args.at(0).toModelIndex(), m_places->index(1, 0));
     QCOMPARE(args.at(1).toModelIndex(), m_places->index(1, 0));
@@ -674,16 +710,14 @@ void KFilePlacesModelTest::testPlacesLifecycle()
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 0);
     QCOMPARE(spy_removed.count(), 0);
-    QCOMPARE(spy_changed.count(), m_hasRecentlyUsedKio ? 11 : 9);
-    args = spy_changed[2];
-    QCOMPARE(args.at(0).toModelIndex(), m_places->index(2, 0));
-    QCOMPARE(args.at(1).toModelIndex(), m_places->index(2, 0));
+    // Items keep the title they loaded, so a title changed in memory only shows after a reload.
     spy_changed.clear();
 
     m_places->removePlace(m_places->index(1, 0));
 
     urls.clear();
     urls << initialListOfPlaces() << initialListOfShared() << initialListOfRecent() << initialListOfDevices() << initialListOfRemovableDevices();
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 0);
     QCOMPARE(spy_removed.count(), 1);
@@ -697,6 +731,7 @@ void KFilePlacesModelTest::testPlacesLifecycle()
     urls.clear();
     urls << QDir::homePath() << QStringLiteral("/home/foo") << QStringLiteral("trash:/") << initialListOfShared() << initialListOfRecent()
          << initialListOfDevices() << initialListOfRemovableDevices();
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
     QCOMPARE(spy_inserted.count(), 1);
     args = spy_inserted.takeFirst();
@@ -706,12 +741,11 @@ void KFilePlacesModelTest::testPlacesLifecycle()
     QCOMPARE(spy_removed.count(), 0);
 
     m_places->removePlace(m_places->index(1, 0));
+    QTRY_COMPARE(placesUrls(m_places2), initialListOfUrls());
 }
 
 void KFilePlacesModelTest::testDevicePlugging()
 {
-    QSKIP("TODO testDevicePlugging doesn't pass FIXME");
-
 #ifdef WITH_QTDBUS
     QList<QVariant> args;
     QSignalSpy spy_inserted(m_places, &QAbstractItemModel::rowsInserted);
@@ -742,40 +776,22 @@ void KFilePlacesModelTest::testDevicePlugging()
     QCOMPARE(args.at(2).toInt(), m_hasRecentlyUsedKio ? 8 : 6);
     QCOMPARE(spy_removed.count(), 0);
 
-    // Move the device in the list, and check that it memorizes the position across plug/unplug
-
-    KBookmarkManager bookmarkManager(bookmarksFile());
-    KBookmarkGroup root = bookmarkManager.root();
-    KBookmark before_floppy;
-
-    KBookmark device = root.first(); // The device we'll move is the 6th bookmark
-    const int count = m_hasRecentlyUsedKio ? 7 : 5;
-    for (int i = 0; i < count; i++) {
-        if (i == 2) {
-            // store item before to be able to move it back to original position
-            device = before_floppy = root.next(device);
-        } else {
-            device = root.next(device);
-        }
-    }
-
-    root.moveBookmark(device, before_floppy);
-    bookmarkManager.emitChanged(root);
+    // Move the device in the list, and check that it memorizes the position across plug/unplug.
+    // Device bookmarks live in the model's own manager until it saves, so move through the model.
+    QSignalSpy spy_moved(m_places, &QAbstractItemModel::rowsMoved);
+    const int xoRow = m_hasRecentlyUsedKio ? 8 : 6;
+    QCOMPARE(m_places->url(m_places->index(xoRow, 0)).toLocalFile(), QStringLiteral("/media/XO-Y4"));
+    QVERIFY(m_places->movePlace(xoRow, xoRow - 1));
 
     urls.clear();
     urls << initialListOfPlaces() << initialListOfShared() << initialListOfRecent() << initialListOfDevices() << QStringLiteral("/media/XO-Y4")
          << QStringLiteral("/media/floppy0") << QStringLiteral("/media/cdrom");
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
-    QCOMPARE(spy_inserted.count(), 1);
-    args = spy_inserted.takeFirst();
-    QCOMPARE(args.at(0).toModelIndex(), QModelIndex());
-    QCOMPARE(args.at(1).toInt(), m_hasRecentlyUsedKio ? 8 : 6);
-    QCOMPARE(args.at(2).toInt(), m_hasRecentlyUsedKio ? 8 : 6);
-    QCOMPARE(spy_removed.count(), 1);
-    args = spy_removed.takeFirst();
-    QCOMPARE(args.at(0).toModelIndex(), QModelIndex());
-    QCOMPARE(args.at(1).toInt(), m_hasRecentlyUsedKio ? 7 : 5);
-    QCOMPARE(args.at(2).toInt(), m_hasRecentlyUsedKio ? 7 : 5);
+    QCOMPARE(spy_moved.count(), 1);
+    spy_moved.clear();
+    spy_inserted.clear();
+    spy_removed.clear();
 
     fakeManager()->call(QStringLiteral("unplug"), "/org/kde/solid/fakehw/volume_part1_size_993284096");
 
@@ -803,26 +819,16 @@ void KFilePlacesModelTest::testDevicePlugging()
     QCOMPARE(args.at(2).toInt(), m_hasRecentlyUsedKio ? 7 : 5);
     QCOMPARE(spy_removed.count(), 0);
 
-    KBookmark seventh = root.first();
-    for (int i = 0; i < count; i++) {
-        seventh = root.next(seventh);
-    }
-    root.moveBookmark(device, seventh);
-    bookmarkManager.emitChanged(root);
+    // Move it back between the floppy and the cdrom.
+    QVERIFY(m_places->movePlace(xoRow - 1, xoRow + 1));
 
     urls.clear();
     urls << initialListOfPlaces() << initialListOfShared() << initialListOfRecent() << initialListOfDevices() << initialListOfRemovableDevices();
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
-    QCOMPARE(spy_inserted.count(), 1);
-    args = spy_inserted.takeFirst();
-    QCOMPARE(args.at(0).toModelIndex(), QModelIndex());
-    QCOMPARE(args.at(1).toInt(), m_hasRecentlyUsedKio ? 8 : 6);
-    QCOMPARE(args.at(2).toInt(), m_hasRecentlyUsedKio ? 8 : 6);
-    QCOMPARE(spy_removed.count(), 1);
-    args = spy_removed.takeFirst();
-    QCOMPARE(args.at(0).toModelIndex(), QModelIndex());
-    QCOMPARE(args.at(1).toInt(), m_hasRecentlyUsedKio ? 7 : 5);
-    QCOMPARE(args.at(2).toInt(), m_hasRecentlyUsedKio ? 7 : 5);
+    QCOMPARE(spy_moved.count(), 1);
+    QCOMPARE(spy_inserted.count(), 0);
+    QCOMPARE(spy_removed.count(), 0);
 #endif
 }
 
@@ -900,8 +906,6 @@ void KFilePlacesModelTest::testRemoteUrls_data()
 
 void KFilePlacesModelTest::testRemoteUrls()
 {
-    QSKIP("TODO testRemoteUrls doesn't pass FIXME");
-
     QFETCH(QUrl, url);
     QFETCH(int, expectedRow);
     QFETCH(QString, expectedGroup);
@@ -917,6 +921,7 @@ void KFilePlacesModelTest::testRemoteUrls()
     urls << QDir::homePath() << QStringLiteral("trash:/") // places
          << QStringLiteral("remote:/") << QStringLiteral("/media/nfs") << url.toString() << initialListOfRecent() << QStringLiteral("/foreign")
          << QStringLiteral("/media/floppy0") << QStringLiteral("/media/XO-Y4") << QStringLiteral("/media/cdrom");
+    QTRY_COMPARE(placesUrls(m_places2), urls);
     CHECK_PLACES_URLS(urls);
 
     // check if the new url was inserted in the right position (end of "Remote" section)
@@ -931,16 +936,15 @@ void KFilePlacesModelTest::testRemoteUrls()
     QCOMPARE(index.data(KFilePlacesModel::GroupRole).toString(), expectedGroup);
 
     m_places->removePlace(index);
+    QTRY_COMPARE(placesUrls(m_places2), initialListOfUrls());
 }
 
 void KFilePlacesModelTest::testRefresh()
 {
-    QSKIP("TODO testRefresh doesn't pass FIXME");
-
-    KBookmarkManager bookmarkManager(bookmarksFile());
-    KBookmarkGroup root = bookmarkManager.root();
-    KBookmark homePlace = root.first();
+    // refresh() reloads the model's own bookmarks, as handed out by bookmarkForIndex().
     const QModelIndex homePlaceIndex = m_places->index(0, 0);
+    KBookmark homePlace = m_places->bookmarkForIndex(homePlaceIndex);
+    const QString originalText = homePlace.fullText();
 
     QCOMPARE(m_places->text(homePlaceIndex), homePlace.fullText());
 
@@ -951,6 +955,11 @@ void KFilePlacesModelTest::testRefresh()
     // reload bookmark data
     m_places->refresh();
     QCOMPARE(m_places->text(homePlaceIndex), homePlace.fullText());
+
+    // Put the title back for the tests that follow.
+    homePlace.setFullText(originalText);
+    m_places->refresh();
+    QCOMPARE(m_places->text(homePlaceIndex), originalText);
 }
 
 void KFilePlacesModelTest::testConvertedUrl_data()
@@ -1042,8 +1051,6 @@ void KFilePlacesModelTest::testIconRole_data()
 
 void KFilePlacesModelTest::testIconRole()
 {
-    QSKIP("TODO testIconRole doesn't pass FIXME");
-
     QFETCH(QModelIndex, index);
     QFETCH(QString, expectedIconName);
 
@@ -1052,8 +1059,6 @@ void KFilePlacesModelTest::testIconRole()
 
 void KFilePlacesModelTest::testMoveFunction()
 {
-    QSKIP("TODO testMoveFunction doesn't pass FIXME");
-
     QList<QVariant> args;
     QStringList urls = initialListOfUrls();
     QSignalSpy rowsMoved(m_places, &KFilePlacesModel::rowsMoved);
@@ -1103,24 +1108,27 @@ void KFilePlacesModelTest::testMoveFunction()
     QCOMPARE(placesUrls(), urls);
     rowsMoved.clear();
 
-    QVERIFY(m_places->movePlace(m_hasRecentlyUsedKio ? 8 : 7, m_hasRecentlyUsedKio ? 6 : 5));
-    urls.move(m_hasRecentlyUsedKio ? 8 : 7, m_hasRecentlyUsedKio ? 6 : 5);
+    // Move the cdrom before the floppy, inside the removable devices group. The two recently used
+    // places come before the devices, so they shift these rows by two.
+    const int recent = m_hasRecentlyUsedKio ? 2 : 0;
+    QVERIFY(m_places->movePlace(7 + recent, 5 + recent));
+    urls.move(7 + recent, 5 + recent);
     QTRY_COMPARE(rowsMoved.count(), 1);
     args = rowsMoved.takeFirst();
-    QCOMPARE(args.at(1).toInt(), m_hasRecentlyUsedKio ? 8 : 7); // start
-    QCOMPARE(args.at(2).toInt(), m_hasRecentlyUsedKio ? 8 : 7); // end
-    QCOMPARE(args.at(4).toInt(), m_hasRecentlyUsedKio ? 6 : 5); // row (destination)
+    QCOMPARE(args.at(1).toInt(), 7 + recent); // start
+    QCOMPARE(args.at(2).toInt(), 7 + recent); // end
+    QCOMPARE(args.at(4).toInt(), 5 + recent); // row (destination)
     QCOMPARE(placesUrls(), urls);
     rowsMoved.clear();
 
     // move it back
-    QVERIFY(m_places->movePlace(m_hasRecentlyUsedKio ? 6 : 5, m_hasRecentlyUsedKio ? 9 : 8));
-    urls.move(m_hasRecentlyUsedKio ? 6 : 5, m_hasRecentlyUsedKio ? 8 : 7);
+    QVERIFY(m_places->movePlace(5 + recent, 8 + recent));
+    urls.move(5 + recent, 7 + recent);
     QTRY_COMPARE(rowsMoved.count(), 1);
     args = rowsMoved.takeFirst();
-    QCOMPARE(args.at(1).toInt(), m_hasRecentlyUsedKio ? 6 : 5); // start
-    QCOMPARE(args.at(2).toInt(), m_hasRecentlyUsedKio ? 6 : 5); // end
-    QCOMPARE(args.at(4).toInt(), m_hasRecentlyUsedKio ? 9 : 8); // row (destination)
+    QCOMPARE(args.at(1).toInt(), 5 + recent); // start
+    QCOMPARE(args.at(2).toInt(), 5 + recent); // end
+    QCOMPARE(args.at(4).toInt(), 8 + recent); // row (destination)
     QCOMPARE(placesUrls(), urls);
     rowsMoved.clear();
 
@@ -1135,8 +1143,6 @@ void KFilePlacesModelTest::testMoveFunction()
 
 void KFilePlacesModelTest::testPlaceGroupHidden()
 {
-    QSKIP("TODO testPlaceGroupHidden doesn't pass FIXME");
-
     // GIVEN
     QCOMPARE(m_places->hiddenCount(), 0);
 
@@ -1204,8 +1210,6 @@ void KFilePlacesModelTest::testPlaceGroupHiddenVsPlaceChildShown()
 
 void KFilePlacesModelTest::testPlaceGroupHiddenAndShownWithHiddenChild()
 {
-    QSKIP("TODO testPlaceGroupHiddenAndShownWithHiddenChild doesn't pass FIXME");
-
     // GIVEN
     QCOMPARE(m_places->hiddenCount(), 0);
 
@@ -1243,8 +1247,6 @@ void KFilePlacesModelTest::testPlaceGroupHiddenAndShownWithHiddenChild()
 
 void KFilePlacesModelTest::testPlaceGroupHiddenGroupIndexesIntegrity()
 {
-    QSKIP("TODO testPlaceGroupHiddenGroupIndexesIntegrity doesn't pass FIXME");
-
     // GIVEN
     m_places->setGroupHidden(KFilePlacesModel::PlacesType, true);
     QVERIFY(m_places->groupIndexes(KFilePlacesModel::UnknownType).isEmpty());
@@ -1294,8 +1296,6 @@ void KFilePlacesModelTest::testPlaceGroupHiddenSignal()
 
 void KFilePlacesModelTest::testPlaceGroupHiddenRole()
 {
-    QSKIP("TODO testPlaceGroupHiddenRole doesn't pass FIXME");
-
     // on startup all groups are visible
     for (int r = 0, rMax = m_places->rowCount(); r < rMax; r++) {
         const QModelIndex index = m_places->index(r, 0);
@@ -1327,8 +1327,6 @@ void KFilePlacesModelTest::testPlaceGroupHiddenRole()
 
 void KFilePlacesModelTest::testSupportedSchemes()
 {
-    QSKIP("TODO testSupportedSchemes doesn't pass FIXME");
-
     QCoreApplication::processEvents(); // support running this test on its own
 
     QCOMPARE(m_places->supportedSchemes(), QStringList());
