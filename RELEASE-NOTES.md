@@ -2,17 +2,25 @@
 
 Sonic Frameworks IO is the file access layer behind SonicDE, letting apps open, copy and browse files locally and over the network.
 
+## Unreleased
+
+- Opening a remote file in an app that can't read it directly now hands the downloaded copy to the background helper every time, instead of leaving a copy around for three minutes and asking twice whether to upload changes when the helper wasn't running yet.
+- A file operation started right after another one now shows its progress from the start, instead of sometimes skipping the first update.
+- Places you rearrange in the Places panel now stay where you put them. Some moves, such as reordering drives and other devices, used to jump back after a restart or never reach other open windows.
+- The Places panel and file dialogs no longer show places that need a file indexer, such as Search For, Tags and Modified Today, even when KDE's indexer is installed. Recent Files and Recent Locations are still there, and KDE keeps its own places.
+- Behind the scenes: the password manager service now writes its messages to the SonicDE log, alongside the rest of the desktop's, and the background file service registers with the desktop portal without a warning.
+
 ## 6.31.0.1 (2026-11-10)
 
 - Behind the scenes: a developer documentation fix.
 
 ## 6.31.0 (2026-10-20)
 
-- Behind the scenes: version number updated for this release.
+No SonicDE-specific changes in this release; it brings the package up to date with upstream.
 
 ## 6.30.0 (2026-09-12)
 
-- Behind the scenes: version number updated for this release.
+No SonicDE-specific changes in this release; it brings the package up to date with upstream.
 
 ## 6.29.0.1 (2026-08-20)
 

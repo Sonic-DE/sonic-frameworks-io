@@ -409,15 +409,12 @@ public:
     Q_INVOKABLE void refresh() const;
 
     /*!
-     * Converts the URL, which contains "virtual" URLs for system-items like
-     *         "timeline:/lastmonth" into a Query-URL "timeline:/2017-10"
-     *         that will be handled by the corresponding KIO worker.
-     *         Virtual URLs for bookmarks are used to be independent from
-     *         internal format changes.
+     * Returns \a url as a URL a KIO worker can handle.
      *
-     * \a an url
+     * Upstream converts the file indexer's "virtual" place URLs, such as "timeline:/lastmonth",
+     * into query URLs. SonicDE has no file indexer and doesn't show those places, so it returns
+     * \a url unchanged.
      *
-     * Returns the converted URL, which can be handled by a KIO worker
      * \since 5.41
      */
     static QUrl convertedUrl(const QUrl &url);

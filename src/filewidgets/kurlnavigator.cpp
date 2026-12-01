@@ -912,7 +912,6 @@ void KUrlNavigatorPrivate::updateButtonVisibility()
         // Check whether going upwards is possible. If this is the case, show the drop-down button.
         QUrl url(m_navButtons.front()->url());
         const bool visible = !url.matches(KIO::upUrl(url), QUrl::StripTrailingSlash) //
-            && url.scheme() != QLatin1String("baloosearch") //
             && url.scheme() != QLatin1String("filenamesearch");
         m_dropDownButton->setVisible(visible);
     }
@@ -1465,7 +1464,7 @@ void KUrlNavigator::paintEvent(QPaintEvent *event)
         if (underMouse()) {
             option.state |= QStyle::State_MouseOver;
         }
-        style()->drawPrimitive(QStyle::PE_FrameLineEdit, &option, &painter, this);
+        style()->drawPrimitive(QStyle::PE_PanelLineEdit, &option, &painter, this);
     }
 }
 

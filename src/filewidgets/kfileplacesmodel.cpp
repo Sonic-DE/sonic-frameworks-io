@@ -11,7 +11,6 @@
 #include "kfileplacesitem_p.h"
 #include "kfileplacesmodel_p.h"
 
-#include <KCoreDirLister>
 #include <KLazyLocalizedString>
 #include <KListOpenFilesJob>
 #include <KLocalizedString>
@@ -21,8 +20,6 @@
 #include <kprotocolinfo.h>
 
 #include <KBookmarkManager>
-#include <KConfig>
-#include <KConfigGroup>
 #include <KUrlMimeData>
 
 #include <solid/block.h>
@@ -69,121 +66,11 @@ QString stateNameForGroupType(KFilePlacesModel::GroupType type)
     }
 }
 
-static bool isFileIndexingEnabled()
-{
-    KConfig config(QStringLiteral("baloofilerc"));
-    KConfigGroup basicSettings = config.group(QStringLiteral("Basic Settings"));
-    return basicSettings.readEntry("Indexing-Enabled", true);
-}
-
-static QString timelineDateString(int year, int month, int day = 0)
-{
-    const QString dateFormat = QStringLiteral("%1-%2");
-
-    QString date = dateFormat.arg(year).arg(month, 2, 10, QLatin1Char('0'));
-    if (day > 0) {
-        date += QStringLiteral("-%1").arg(day, 2, 10, QLatin1Char('0'));
-    }
-    return date;
-}
-
-static QUrl createTimelineUrl(const QUrl &url)
-{
-    // based on dolphin urls
-    const QString timelinePrefix = QLatin1String("timeline:") + QLatin1Char('/');
-    QUrl timelineUrl;
-
-    const QString path = url.toDisplayString(QUrl::PreferLocalFile);
-    if (path.endsWith(QLatin1String("/yesterday"))) {
-        const QDate date = QDate::currentDate().addDays(-1);
-        const int year = date.year();
-        const int month = date.month();
-        const int day = date.day();
-
-        timelineUrl = QUrl(timelinePrefix + timelineDateString(year, month) + QLatin1Char('/') + timelineDateString(year, month, day));
-    } else if (path.endsWith(QLatin1String("/thismonth"))) {
-        const QDate date = QDate::currentDate();
-        timelineUrl = QUrl(timelinePrefix + timelineDateString(date.year(), date.month()));
-    } else if (path.endsWith(QLatin1String("/lastmonth"))) {
-        const QDate date = QDate::currentDate().addMonths(-1);
-        timelineUrl = QUrl(timelinePrefix + timelineDateString(date.year(), date.month()));
-    } else {
-        timelineUrl = url;
-    }
-
-    return timelineUrl;
-}
-
-static QUrl createSearchUrl(const QUrl &url)
-{
-    QUrl searchUrl = url;
-
-    const QString path = url.toDisplayString(QUrl::PreferLocalFile);
-
-    const QStringList validSearchPaths = {QStringLiteral("/documents"), QStringLiteral("/images"), QStringLiteral("/audio"), QStringLiteral("/videos")};
-
-    for (const QString &validPath : validSearchPaths) {
-        if (path.endsWith(validPath)) {
-            searchUrl.setScheme(QStringLiteral("baloosearch"));
-            return searchUrl;
-        }
-    }
-
-    qWarning() << "Invalid search url:" << url;
-
-    return searchUrl;
-}
 }
 
 KFilePlacesModelPrivate::KFilePlacesModelPrivate(KFilePlacesModel *qq)
     : q(qq)
-    , fileIndexingEnabled(isFileIndexingEnabled())
-    , tagsLister(new KCoreDirLister(q))
 {
-    if (fileIndexingEnabled && KProtocolInfo::isKnownProtocol(QStringLiteral("tags"))) {
-        QObject::connect(tagsLister, &KCoreDirLister::itemsAdded, q, [this](const QUrl &, const KFileItemList &items) {
-            if (!supportedSchemes.isEmpty() && !supportedSchemes.contains(QLatin1String("tags"))) {
-                return;
-            }
-
-            if (tags.isEmpty()) {
-                QList<QUrl> existingBookmarks;
-
-                KBookmarkGroup root = bookmarkManager->root();
-                KBookmark bookmark = root.first();
-
-                while (!bookmark.isNull()) {
-                    existingBookmarks.append(bookmark.url());
-                    bookmark = root.next(bookmark);
-                }
-
-                if (!existingBookmarks.contains(QUrl(tagsUrlBase))) {
-                    KBookmark alltags = KFilePlacesItem::createSystemBookmark(bookmarkManager,
-                                                                              kli18nc("KFile System Bookmarks", "All tags").untranslatedText(),
-                                                                              QUrl(tagsUrlBase),
-                                                                              QStringLiteral("tag"));
-                }
-            }
-
-            for (const KFileItem &item : items) {
-                const QString name = item.name();
-
-                if (!tags.contains(name)) {
-                    tags.append(name);
-                }
-            }
-            reloadBookmarks();
-        });
-
-        QObject::connect(tagsLister, &KCoreDirLister::itemsDeleted, q, [this](const KFileItemList &items) {
-            for (const KFileItem &item : items) {
-                tags.removeAll(item.name());
-            }
-            reloadBookmarks();
-        });
-
-        tagsLister->openUrl(QUrl(tagsUrlBase), KCoreDirLister::OpenUrlFlag::Reload);
-    }
 }
 
 QString KFilePlacesModelPrivate::ignoreMimeType()
@@ -409,28 +296,6 @@ KFilePlacesModel::KFilePlacesModel(QObject *parent)
             root.moveBookmark(recentFilesBookmark, trashBookmark);
             root.moveBookmark(recentDirectoriesBookmark, recentFilesBookmark);
         }
-
-        d->bookmarkManager->save();
-    }
-
-    // if baloo is enabled, add new urls even if the bookmark file is not empty
-    if (d->fileIndexingEnabled && root.metaDataItem(QStringLiteral("withBaloo")) != QLatin1String("true")) {
-        root.setMetaDataItem(QStringLiteral("withBaloo"), QStringLiteral("true"));
-
-        // don't add by default "Modified Today" and "Modified Yesterday" when recentlyused:/ is present
-        if (root.metaDataItem(QStringLiteral("withRecentlyUsed")) != QLatin1String("true")) {
-            KFilePlacesItem::createSystemBookmark(d->bookmarkManager,
-                                                  kli18nc("KFile System Bookmarks", "Modified Today").untranslatedText(),
-                                                  QUrl(QStringLiteral("timeline:/today")),
-                                                  QStringLiteral("go-jump-today"));
-            KFilePlacesItem::createSystemBookmark(d->bookmarkManager,
-                                                  kli18nc("KFile System Bookmarks", "Modified Yesterday").untranslatedText(),
-                                                  QUrl(QStringLiteral("timeline:/yesterday")),
-                                                  QStringLiteral("view-calendar-day"));
-        }
-
-        setDefaultMetadataItemForGroup(SearchForType);
-        setDefaultMetadataItemForGroup(RecentlySavedType);
 
         d->bookmarkManager->save();
     }
@@ -876,10 +741,11 @@ void KFilePlacesModelPrivate::reloadBookmarks()
     Q_EMIT q->reloaded();
 }
 
-bool KFilePlacesModelPrivate::isBalooUrl(const QUrl &url) const
+bool KFilePlacesModelPrivate::isIndexerUrl(const QUrl& url)
 {
-    const QString scheme = url.scheme();
-    return ((scheme == QLatin1String("timeline")) || (scheme == QLatin1String("search")));
+    // Places for the file indexer SonicDE doesn't ship; KDE shares the bookmark file, so they stay in it.
+    static const QStringList schemes{QStringLiteral("timeline"), QStringLiteral("search"), QStringLiteral("baloosearch"), QStringLiteral("tags")};
+    return schemes.contains(url.scheme());
 }
 
 QList<KFilePlacesItem *> KFilePlacesModelPrivate::loadBookmarkList()
@@ -889,7 +755,6 @@ QList<KFilePlacesItem *> KFilePlacesModelPrivate::loadBookmarkList()
     KBookmarkGroup root = bookmarkManager->root();
     KBookmark bookmark = root.first();
     QList<Solid::Device> devices{availableDevices};
-    QList<QString> tagsList = tags;
 
     while (!bookmark.isNull()) {
         KFilePlacesItem *item = nullptr;
@@ -914,19 +779,14 @@ QList<KFilePlacesItem *> KFilePlacesModelPrivate::loadBookmarkList()
                 }
                 devices.erase(it);
             }
-        } else if (const QString tag = bookmark.metaDataItem(QStringLiteral("tag")); !tag.isEmpty()) {
-            auto it = std::find(tagsList.begin(), tagsList.end(), tag);
-            if (it != tagsList.end()) {
-                tagsList.erase(it);
-                item = new KFilePlacesItem(bookmarkManager, bookmark.address(), QString(), q);
-            }
+        } else if (!bookmark.metaDataItem(QStringLiteral("tag")).isEmpty()) {
+            // Tag places list the file indexer's tags, so they aren't shown either.
         } else if (const QUrl url = bookmark.url(); url.isValid()) {
             QString appName = bookmark.metaDataItem(QStringLiteral("OnlyInApp"));
             bool allowedHere = appName.isEmpty() || appName == QCoreApplication::instance()->applicationName();
-            bool isSupportedUrl = isBalooUrl(url) ? fileIndexingEnabled : true;
             bool isSupportedScheme = supportedSchemes.isEmpty() || supportedSchemes.contains(url.scheme());
 
-            if (isSupportedScheme && isSupportedUrl && allowedHere) {
+            if (isSupportedScheme && !isIndexerUrl(url) && allowedHere) {
                 // TODO: Update bookmark internal element
                 item = new KFilePlacesItem(bookmarkManager, bookmark.address(), QString(), q);
             }
@@ -951,17 +811,6 @@ QList<KFilePlacesItem *> KFilePlacesModelPrivate::loadBookmarkList()
                 itemChanged(id, roles);
             });
             // TODO: Update bookmark internal element
-            items << item;
-        }
-    }
-
-    for (const QString &tag : tagsList) {
-        bookmark = KFilePlacesItem::createTagBookmark(bookmarkManager, tag);
-        if (!bookmark.isNull()) {
-            KFilePlacesItem *item = new KFilePlacesItem(bookmarkManager, bookmark.address(), tag, q);
-            QObject::connect(item, &KFilePlacesItem::itemChanged, q, [this](const QString &id, const QList<int> &roles) {
-                itemChanged(id, roles);
-            });
             items << item;
         }
     }
@@ -1166,14 +1015,8 @@ void KFilePlacesModel::refresh() const
 
 QUrl KFilePlacesModel::convertedUrl(const QUrl &url)
 {
-    QUrl newUrl = url;
-    if (url.scheme() == QLatin1String("timeline")) {
-        newUrl = createTimelineUrl(url);
-    } else if (url.scheme() == QLatin1String("search")) {
-        newUrl = createSearchUrl(url);
-    }
-
-    return newUrl;
+    // The virtual URLs this converted belonged to the file indexer's places, which aren't shown any more.
+    return url;
 }
 
 void KFilePlacesModel::addPlace(const QString &text, const QUrl &url, const QString &iconName, const QString &appName)
@@ -1307,29 +1150,12 @@ void KFilePlacesModel::setGroupHidden(const GroupType type, bool hidden)
 
 bool KFilePlacesModel::movePlace(int itemRow, int row)
 {
-    KBookmark afterBookmark;
-
     if ((itemRow < 0) || (itemRow >= d->items.count())) {
         return false;
     }
 
     if (row >= d->items.count()) {
         row = -1;
-    }
-
-    if (row == -1) {
-        // The dropped item is moved or added to the last position
-
-        KFilePlacesItem *lastItem = d->items.last();
-        afterBookmark = lastItem->bookmark();
-
-    } else {
-        // The dropped item is moved or added before position 'row', ie after position 'row-1'
-
-        if (row > 0) {
-            KFilePlacesItem *afterItem = d->items[row - 1];
-            afterBookmark = afterItem->bookmark();
-        }
     }
 
     KFilePlacesItem *item = d->items[itemRow];
@@ -1345,8 +1171,24 @@ bool KFilePlacesModel::movePlace(int itemRow, int row)
         return false;
     }
 
+    // The list is sorted by group, so it isn't in bookmark file order, and only the order within a group
+    // survives a reload. Anchor on a neighbour from the same group: after the item before the new
+    // position, or else right before the item after it.
+    KBookmarkGroup root = d->bookmarkManager->root();
+    KBookmark afterBookmark;
+    const auto group = item->groupType();
+    if (destRow > 0 && d->items[destRow - 1]->groupType() == group) {
+        afterBookmark = d->items[destRow - 1]->bookmark();
+    } else if (destRow < d->items.count() && d->items[destRow]->groupType() == group) {
+        afterBookmark = root.previous(d->items[destRow]->bookmark());
+    } else {
+        afterBookmark = bookmark;
+    }
+
     beginMoveRows(QModelIndex(), itemRow, itemRow, QModelIndex(), destRow);
-    d->bookmarkManager->root().moveBookmark(bookmark, afterBookmark);
+    if (!(afterBookmark == bookmark)) {
+        root.moveBookmark(bookmark, afterBookmark);
+    }
     // Move item ourselves so that reloadBookmarks() does not consider
     // the move as a remove + insert.
     //
@@ -1356,6 +1198,9 @@ bool KFilePlacesModel::movePlace(int itemRow, int row)
     // adjust if necessary.
     d->items.move(itemRow, itemRow < destRow ? (destRow - 1) : destRow);
     endMoveRows();
+
+    // Save, so the new order lasts and other places views pick it up.
+    d->reloadAndSignal();
 
     return true;
 }
