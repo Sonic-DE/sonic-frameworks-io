@@ -50,15 +50,9 @@ public:
     Solid::Predicate predicate;
     KBookmarkManager *bookmarkManager;
 
-    const bool fileIndexingEnabled;
-
     void reloadAndSignal();
     QList<KFilePlacesItem *> loadBookmarkList();
     int findNearestPosition(int source, int target);
-
-    QList<QString> tags;
-    const QString tagsUrlBase = QStringLiteral("tags:/");
-    KCoreDirLister *tagsLister = nullptr;
 
     void initDeviceList();
     void deviceAdded(const QString &udi);
@@ -69,7 +63,7 @@ public:
     void storageTeardownDone(const QString &filePath, Solid::ErrorType error, const QVariant &errorData, QObject *sender);
 
 private:
-    bool isBalooUrl(const QUrl &url) const;
+    static bool isIndexerUrl(const QUrl& url);
 };
 
 #endif // KFILEPLACESMODEL_P_H
