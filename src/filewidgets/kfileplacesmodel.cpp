@@ -1150,29 +1150,12 @@ void KFilePlacesModel::setGroupHidden(const GroupType type, bool hidden)
 
 bool KFilePlacesModel::movePlace(int itemRow, int row)
 {
-    KBookmark afterBookmark;
-
     if ((itemRow < 0) || (itemRow >= d->items.count())) {
         return false;
     }
 
     if (row >= d->items.count()) {
         row = -1;
-    }
-
-    if (row == -1) {
-        // The dropped item is moved or added to the last position
-
-        KFilePlacesItem *lastItem = d->items.last();
-        afterBookmark = lastItem->bookmark();
-
-    } else {
-        // The dropped item is moved or added before position 'row', ie after position 'row-1'
-
-        if (row > 0) {
-            KFilePlacesItem *afterItem = d->items[row - 1];
-            afterBookmark = afterItem->bookmark();
-        }
     }
 
     KFilePlacesItem *item = d->items[itemRow];
@@ -1188,8 +1171,24 @@ bool KFilePlacesModel::movePlace(int itemRow, int row)
         return false;
     }
 
+    // The list is sorted by group, so it isn't in bookmark file order, and only the order within a group
+    // survives a reload. Anchor on a neighbour from the same group: after the item before the new
+    // position, or else right before the item after it.
+    KBookmarkGroup root = d->bookmarkManager->root();
+    KBookmark afterBookmark;
+    const auto group = item->groupType();
+    if (destRow > 0 && d->items[destRow - 1]->groupType() == group) {
+        afterBookmark = d->items[destRow - 1]->bookmark();
+    } else if (destRow < d->items.count() && d->items[destRow]->groupType() == group) {
+        afterBookmark = root.previous(d->items[destRow]->bookmark());
+    } else {
+        afterBookmark = bookmark;
+    }
+
     beginMoveRows(QModelIndex(), itemRow, itemRow, QModelIndex(), destRow);
-    d->bookmarkManager->root().moveBookmark(bookmark, afterBookmark);
+    if (!(afterBookmark == bookmark)) {
+        root.moveBookmark(bookmark, afterBookmark);
+    }
     // Move item ourselves so that reloadBookmarks() does not consider
     // the move as a remove + insert.
     //
@@ -1199,6 +1198,9 @@ bool KFilePlacesModel::movePlace(int itemRow, int row)
     // adjust if necessary.
     d->items.move(itemRow, itemRow < destRow ? (destRow - 1) : destRow);
     endMoveRows();
+
+    // Save, so the new order lasts and other places views pick it up.
+    d->reloadAndSignal();
 
     return true;
 }
