@@ -59,7 +59,7 @@ private Q_SLOTS:
     void testDevicePlugging();
     void testDragAndDrop();
     void testDeviceSetupTeardown();
-    void testEnableBaloo();
+    void testIndexerPlacesHidden();
     void testRemoteUrls_data();
     void testRemoteUrls();
     void testRefresh();
@@ -115,12 +115,6 @@ void KFilePlacesModelTest::initTestCase()
 
     // Ensure we'll have a clean bookmark file to start
     QFile::remove(bookmarksFile());
-
-    // disable baloo by default
-    KConfig config(QStringLiteral("baloofilerc"));
-    KConfigGroup basicSettings = config.group(QStringLiteral("Basic Settings"));
-    basicSettings.writeEntry("Indexing-Enabled", false);
-    config.sync();
 
     qRegisterMetaType<QModelIndex>();
     qRegisterMetaType<KFilePlacesModel::GroupType>();
@@ -854,23 +848,40 @@ void KFilePlacesModelTest::testDeviceSetupTeardown()
 #endif
 }
 
-void KFilePlacesModelTest::testEnableBaloo()
+void KFilePlacesModelTest::testIndexerPlacesHidden()
 {
-    KConfig config(QStringLiteral("baloofilerc"));
-    KConfigGroup basicSettings = config.group(QStringLiteral("Basic Settings"));
-    basicSettings.writeEntry("Indexing-Enabled", true);
-    config.sync();
-
-    KFilePlacesModel places_with_baloo;
-    QStringList urls;
-    for (int row = 0; row < places_with_baloo.rowCount(); ++row) {
-        QModelIndex index = places_with_baloo.index(row, 0);
-        urls << places_with_baloo.url(index).toDisplayString(QUrl::PreferLocalFile);
+    // Places KDE's file indexer adds to the bookmark file both share: never shown, never removed.
+    const QStringList indexerUrls{QStringLiteral("timeline:/today"),
+                                  QStringLiteral("search:/documents"),
+                                  QStringLiteral("baloosearch:/documents"),
+                                  QStringLiteral("tags:/")};
+    {
+        KFilePlacesModel places;
+        const int rows = places.rowCount();
+        for (const QString &url : indexerUrls) {
+            places.addPlace(url, QUrl(url));
+        }
+        QCOMPARE(places.rowCount(), rows);
     }
 
+    KFilePlacesModel places;
+    QStringList urls;
+    for (int row = 0; row < places.rowCount(); ++row) {
+        urls << places.url(places.index(row, 0)).toString();
+    }
+    for (const QString &url : indexerUrls) {
+        QVERIFY2(!urls.contains(url), qPrintable(url));
+    }
     if (m_hasRecentlyUsedKio) {
         QVERIFY(urls.contains("recentlyused:/files"));
         QVERIFY(urls.contains("recentlyused:/locations"));
+    }
+
+    QFile bookmarks(bookmarksFile());
+    QVERIFY(bookmarks.open(QIODevice::ReadOnly));
+    const QByteArray contents = bookmarks.readAll();
+    for (const QString &url : indexerUrls) {
+        QVERIFY2(contents.contains(url.toUtf8()), qPrintable(url));
     }
 }
 
@@ -950,15 +961,9 @@ void KFilePlacesModelTest::testConvertedUrl_data()
     // places
     QTest::newRow("Places - Home") << QUrl::fromLocalFile(QDir::homePath()) << QUrl::fromLocalFile(QDir::homePath());
 
-    // baloo -search
-    QTest::newRow("Baloo - Documents") << QUrl("search:/documents") << QUrl("baloosearch:/documents");
-
-    QTest::newRow("Baloo - Unknown Type") << QUrl("search:/unknown") << QUrl("search:/unknown");
-
-    // baloo - timeline
-    const QDate lastMonthDate = QDate::currentDate().addMonths(-1);
-    QTest::newRow("Baloo - Last Month") << QUrl("timeline:/lastmonth")
-                                        << QUrl(QString("timeline:/%1-%2").arg(lastMonthDate.year()).arg(lastMonthDate.month(), 2, 10, QLatin1Char('0')));
+    // The file indexer's virtual URLs are no longer converted.
+    QTest::newRow("Indexer - Documents") << QUrl("search:/documents") << QUrl("search:/documents");
+    QTest::newRow("Indexer - Last Month") << QUrl("timeline:/lastmonth") << QUrl("timeline:/lastmonth");
 
     // devices
     QTest::newRow("Devices - Floppy") << QUrl("file:///media/floppy0") << QUrl("file:///media/floppy0");

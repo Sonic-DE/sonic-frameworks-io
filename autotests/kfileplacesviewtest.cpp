@@ -55,11 +55,6 @@ void KFilePlacesViewTest::initTestCase()
 
     cleanupTestCase();
 
-    KConfig config(QStringLiteral("baloofilerc"));
-    KConfigGroup basicSettings = config.group(QStringLiteral("Basic Settings"));
-    basicSettings.writeEntry("Indexing-Enabled", true);
-    config.sync();
-
     qRegisterMetaType<QModelIndex>();
 
     // Debug code, to help understanding the actual test
@@ -84,9 +79,6 @@ void KFilePlacesViewTest::testUrlChanged_data()
     if (KProtocolInfo::isKnownProtocol(QStringLiteral("recentlyused"))) {
         QTest::newRow("Recent Files") << idx++ << QStringLiteral("recentlyused:/files");
         QTest::newRow("Recent Locations") << idx++ << QStringLiteral("recentlyused:/locations");
-    } else {
-        QTest::newRow("Modified Today") << idx++ << QStringLiteral("timeline:/today");
-        ++idx; // Modified Yesterday gets turned into "timeline:/2020-06/2020-06-05"
     }
 }
 
