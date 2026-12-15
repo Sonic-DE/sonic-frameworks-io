@@ -70,8 +70,8 @@ class KFileItemListProperties;
  *
  * \note The plugin should be installed in the "kf5/kfileitemaction" subfolder of $QT_PLUGIN_PATH.
  *
- * \note If the plugin has a lower priority and should show up in the "Actions" submenu,
- * you can set the X-KDE-Show-In-Submenu property to true.
+ * \note With the X-KDE-Show-In-Submenu property set to true, the plugin's actions are listed
+ * with the service menu actions instead of after them.
  *
  * \since 4.6.1
  */
