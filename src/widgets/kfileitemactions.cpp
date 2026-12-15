@@ -242,18 +242,8 @@ void KFileItemActions::addActionsTo(QMenu *mainMenu, MenuActionSources sources, 
         d->addPluginActionsTo(mainMenuHolder, actionsMenuHolder, excludeList);
     }
 
-    QMenu *actionsMenu;
-    if (actionsMenuHolder->actions().size() > 4) {
-        actionsMenu = new QMenu(i18nc("@title:menu", "&Actions"), mainMenu);
-        actionsMenu->setIcon(QIcon::fromTheme(QStringLiteral("view-more-symbolic")));
-        actionsMenu->menuAction()->setObjectName(QStringLiteral("actions_submenu")); // for the unittest
-        mainMenu->addMenu(actionsMenu);
-    } else {
-        actionsMenu = mainMenu;
-    }
-
     for (QAction *action : actionsMenuHolder->actions()) {
-        actionsMenu->addAction(action);
+        mainMenu->addAction(action);
     }
     for (QAction *action : mainMenuHolder->actions()) {
         mainMenu->addAction(action);

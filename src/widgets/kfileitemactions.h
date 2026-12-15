@@ -188,8 +188,8 @@ public:
      *
      * \a sources sources from which the actions should be fetched. By default all sources are used.
      *
-     * \a additionalActions additional actions that should be added to the "Actions" submenu or
-     * top level menu if there are less than three entries in total.
+     * \a additionalActions additional actions that should be added to the menu, before the
+     * service and plugin actions.
      *
      * \a excludeList list of action names or plugin ids that should be excluded
      *
