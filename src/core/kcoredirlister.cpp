@@ -13,7 +13,6 @@
 #include "kcoredirlister_p.h"
 
 #include "../utils_p.h"
-#include "kiocoredebug.h"
 #include <kio/listjob.h>
 
 #include <KJobUiDelegate>
@@ -28,9 +27,9 @@
 #include <QTextStream>
 #include <QThreadStorage>
 
-#include <QLoggingCategory>
-Q_DECLARE_LOGGING_CATEGORY(KIO_CORE_DIRLISTER)
-Q_LOGGING_CATEGORY(KIO_CORE_DIRLISTER, "kf.kio.core.dirlister", QtWarningMsg)
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.core")
 
 // Enable this to get printDebug() called often, to see the contents of the cache
 // #define DEBUG_CACHE
@@ -62,7 +61,7 @@ KCoreDirListerCache::KCoreDirListerCache()
     : itemsCached(s_maxCachedDirectories)
     , m_cacheHiddenFiles(s_maxCachedDotHiddenFiles)
 {
-    qCDebug(KIO_CORE_DIRLISTER);
+    sonicDebug();
 
     cachedDirectoryLifetime = s_cachedDirectoryLifetime;
     cachePruneTimer.setInterval(cachedDirectoryLifetime);
@@ -86,7 +85,7 @@ KCoreDirListerCache::KCoreDirListerCache()
 
 KCoreDirListerCache::~KCoreDirListerCache()
 {
-    qCDebug(KIO_CORE_DIRLISTER);
+    sonicDebug();
 
     qDeleteAll(itemsInUse);
     itemsInUse.clear();
@@ -142,7 +141,7 @@ bool KCoreDirListerCache::listDir(KCoreDirLister *lister, const QUrl &dirUrl, bo
         // Keep aliases for cached directories as well as active listers.
     }
 
-    qCDebug(KIO_CORE_DIRLISTER) << lister << "url=" << _url << "keep=" << _keep << "reload=" << _reload;
+    sonicDebug() << lister << "url=" << _url << "keep=" << _keep << "reload=" << _reload;
 #ifdef DEBUG_CACHE
     printDebug();
 #endif
@@ -193,10 +192,10 @@ bool KCoreDirListerCache::listDir(KCoreDirLister *lister, const QUrl &dirUrl, bo
         DirItem *itemFromCache = nullptr;
         if (itemU || (!_reload && (itemFromCache = itemsCached.take(_url)))) {
             if (itemU) {
-                qCDebug(KIO_CORE_DIRLISTER) << "Entry already in use:" << _url;
+                sonicDebug() << "Entry already in use:" << _url;
                 // if _reload is set, then we'll emit cached items and then updateDirectory.
             } else {
-                qCDebug(KIO_CORE_DIRLISTER) << "Entry in cache:" << _url;
+                sonicDebug() << "Entry in cache:" << _url;
                 itemsInUse.insert(_url, itemFromCache);
                 itemU = itemFromCache;
             }
@@ -218,10 +217,10 @@ bool KCoreDirListerCache::listDir(KCoreDirLister *lister, const QUrl &dirUrl, bo
         } else {
             // dir not in cache or _reload is true
             if (_reload) {
-                qCDebug(KIO_CORE_DIRLISTER) << "Reloading directory:" << _url;
+                sonicDebug() << "Reloading directory:" << _url;
                 itemsCached.remove(_url);
             } else {
-                qCDebug(KIO_CORE_DIRLISTER) << "Listing directory:" << _url;
+                sonicDebug() << "Listing directory:" << _url;
             }
 
             itemU = new DirItem(_url, resolved);
@@ -244,10 +243,10 @@ bool KCoreDirListerCache::listDir(KCoreDirLister *lister, const QUrl &dirUrl, bo
 
             Q_EMIT lister->started(_url);
 
-            qCDebug(KIO_CORE_DIRLISTER) << "Entry now being listed by" << dirData.listersByStatus(ListerStatus::Listing);
+            sonicDebug() << "Entry now being listed by" << dirData.listersByStatus(ListerStatus::Listing);
         }
     } else {
-        qCDebug(KIO_CORE_DIRLISTER) << "Entry currently being listed:" << _url << "by" << dirData.listersByStatus(ListerStatus::Listing);
+        sonicDebug() << "Entry currently being listed:" << _url << "by" << dirData.listersByStatus(ListerStatus::Listing);
 #ifdef DEBUG_CACHE
         printDebug();
 #endif
@@ -272,7 +271,7 @@ bool KCoreDirListerCache::listDir(KCoreDirLister *lister, const QUrl &dirUrl, bo
 
         // List existing items in a delayed manner, just like things would happen
         // if we were not using the cache.
-        qCDebug(KIO_CORE_DIRLISTER) << "Listing" << itemU->lstItems.count() << "cached items soon";
+        sonicDebug() << "Listing" << itemU->lstItems.count() << "cached items soon";
         auto *cachedItemsJob = new KCoreDirListerPrivate::CachedItemsJob(lister, _url, _reload);
         if (job) {
             // The ListJob will take care of emitting completed.
@@ -305,9 +304,9 @@ KCoreDirListerPrivate::CachedItemsJob::CachedItemsJob(KCoreDirLister *lister, co
     , m_reload(reload)
     , m_emitCompleted(true)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << "Creating CachedItemsJob" << this << "for lister" << lister << url;
+    sonicDebug() << "Creating CachedItemsJob" << this << "for lister" << lister << url;
     if (lister->d->cachedItemsJobForUrl(url)) {
-        qCWarning(KIO_CORE) << "Lister" << lister << "has a cached items job already for" << url;
+        sonicWarning() << "Lister" << lister << "has a cached items job already for" << url;
     }
     lister->d->m_cachedItemsJobs.append(this);
     setAutoDelete(true);
@@ -326,7 +325,7 @@ void KCoreDirListerPrivate::CachedItemsJob::done()
 
 bool KCoreDirListerPrivate::CachedItemsJob::doKill()
 {
-    qCDebug(KIO_CORE_DIRLISTER) << this;
+    sonicDebug() << this;
     s_kDirListerCache.localData().forgetCachedItemsJob(this, m_lister, m_url);
     if (!property("_kdlc_silent").toBool()) {
         Q_EMIT m_lister->listingDirCanceled(m_url);
@@ -347,7 +346,7 @@ void KCoreDirListerCache::emitItemsFromCache(KCoreDirListerPrivate::CachedItemsJ
 
     DirItem *itemU = s_kDirListerCache.localData().itemsInUse.value(_url);
     if (!itemU) {
-        qCWarning(KIO_CORE) << "Can't find item for directory" << _url << "anymore";
+        sonicWarning() << "Can't find item for directory" << _url << "anymore";
     } else {
         const QList<KFileItem> items = itemU->lstItems;
         const KFileItem rootItem = itemU->rootItem;
@@ -357,7 +356,7 @@ void KCoreDirListerCache::emitItemsFromCache(KCoreDirListerPrivate::CachedItemsJ
             lister->d->rootFileItem = rootItem;
         }
         if (!items.isEmpty()) {
-            qCDebug(KIO_CORE_DIRLISTER) << "emitting" << items.count() << "for lister" << lister;
+            sonicDebug() << "emitting" << items.count() << "for lister" << lister;
             lister->d->addNewItems(_url, items);
             lister->d->emitItems();
         }
@@ -394,16 +393,16 @@ void KCoreDirListerCache::forgetCachedItemsJob(KCoreDirListerPrivate::CachedItem
     KIO::ListJob *listJob = jobForUrl(_url);
     if (!listJob) {
         Q_ASSERT(!dirData.contains(lister, ListerStatus::Holding));
-        qCDebug(KIO_CORE_DIRLISTER) << "Moving from listing to holding, because no more job" << lister << _url;
+        sonicDebug() << "Moving from listing to holding, because no more job" << lister << _url;
         dirData.insertOrModifyLister(lister, ListerStatus::Holding);
     } else {
-        qCDebug(KIO_CORE_DIRLISTER) << "Still having a listjob" << listJob << ", so not moving to currently-holding.";
+        sonicDebug() << "Still having a listjob" << listJob << ", so not moving to currently-holding.";
     }
 }
 
 void KCoreDirListerCache::stop(KCoreDirLister *lister, bool silent)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << "lister:" << lister << "silent=" << silent;
+    sonicDebug() << "lister:" << lister << "silent=" << silent;
 
     const QList<QUrl> urls = lister->d->lstDirs;
     for (const QUrl &url : urls) {
@@ -425,7 +424,7 @@ void KCoreDirListerCache::stopListingUrl(KCoreDirLister *lister, const QUrl &_u,
     }
 
     // TODO: consider to stop all the "child jobs" of url as well
-    qCDebug(KIO_CORE_DIRLISTER) << lister << " url=" << url;
+    sonicDebug() << lister << " url=" << url;
 
     const auto dirit = directoryData.find(url);
     if (dirit == directoryData.end()) {
@@ -434,7 +433,7 @@ void KCoreDirListerCache::stopListingUrl(KCoreDirLister *lister, const QUrl &_u,
     KCoreDirListerCacheDirectoryData &dirData = dirit.value();
     auto listersCurrentlyListing = dirData.listersByStatus(ListerStatus::Listing);
     if (listersCurrentlyListing.contains(lister)) {
-        qCDebug(KIO_CORE_DIRLISTER) << " found lister" << lister << "in list - for" << url;
+        sonicDebug() << " found lister" << lister << "in list - for" << url;
         if (listersCurrentlyListing.count() == 1) {
             // This was the only dirlister interested in the list job -> kill the job
             stopListJob(url, silent);
@@ -463,7 +462,7 @@ void KCoreDirListerCache::stopListJob(const QUrl &url, bool silent)
 
     KIO::ListJob *job = jobForUrl(url);
     if (job) {
-        qCDebug(KIO_CORE_DIRLISTER) << "Killing list job" << job << "for" << url;
+        sonicDebug() << "Killing list job" << job << "for" << url;
         if (silent) {
             job->setProperty("_kdlc_silent", true);
         }
@@ -488,7 +487,7 @@ void KCoreDirListerCache::setAutoUpdate(KCoreDirLister *lister, bool enable)
 
 void KCoreDirListerCache::forgetDirs(KCoreDirLister *lister)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << lister;
+    sonicDebug() << lister;
 
     Q_EMIT lister->clear();
     // clear lister->d->lstDirs before calling forgetDirs(), so that
@@ -498,7 +497,7 @@ void KCoreDirListerCache::forgetDirs(KCoreDirLister *lister)
     const QList<QUrl> lstDirsCopy = lister->d->lstDirs;
     lister->d->lstDirs.clear();
 
-    qCDebug(KIO_CORE_DIRLISTER) << "Iterating over dirs" << lstDirsCopy;
+    sonicDebug() << "Iterating over dirs" << lstDirsCopy;
     for (const QUrl &dir : lstDirsCopy) {
         forgetDirs(lister, dir, false);
     }
@@ -506,7 +505,7 @@ void KCoreDirListerCache::forgetDirs(KCoreDirLister *lister)
 
 void KCoreDirListerCache::forgetDirs(KCoreDirLister *lister, const QUrl &_url, bool notify)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << lister << " _url: " << _url;
+    sonicDebug() << lister << " _url: " << _url;
 
     const QUrl url = cleanUpTrailingSlash(_url);
 
@@ -535,7 +534,7 @@ void KCoreDirListerCache::forgetDirs(KCoreDirLister *lister, const QUrl &_url, b
         // this job is a running update which nobody cares about anymore
         if (job) {
             killJob(job);
-            qCDebug(KIO_CORE_DIRLISTER) << "Killing update job for " << url;
+            sonicDebug() << "Killing update job for " << url;
 
             // Well, the user of KCoreDirLister doesn't really care that we're stopping
             // a background-running job from a previous URL (in listDir) -> commented out.
@@ -568,7 +567,7 @@ void KCoreDirListerCache::forgetDirs(KCoreDirLister *lister, const QUrl &_url, b
 
     // Inserting into QCache must be done last, since it might delete the item
     if (item && insertIntoCache) {
-        qCDebug(KIO_CORE_DIRLISTER) << lister << "item moved into cache:" << url;
+        sonicDebug() << lister << "item moved into cache:" << url;
         item->lastWanted = std::chrono::steady_clock::now();
         itemsCached.insert(url, item);
 #ifdef BUILD_TESTING
@@ -583,7 +582,7 @@ void KCoreDirListerCache::forgetDirs(KCoreDirLister *lister, const QUrl &_url, b
 
 void KCoreDirListerCache::updateDirectory(const QUrl &_dir)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << _dir;
+    sonicDebug() << _dir;
 
     QUrl dir = cleanUpTrailingSlash(_dir);
     if (!checkUpdate(dir)) {
@@ -605,7 +604,7 @@ void KCoreDirListerCache::updateDirectory(const QUrl &_dir)
     const QList<KCoreDirLister *> listers = dirData.listersByStatus(ListerStatus::Listing);
     const QList<KCoreDirLister *> holders = dirData.listersByStatus(ListerStatus::Holding);
 
-    qCDebug(KIO_CORE_DIRLISTER) << dir << "listers=" << listers << "holders=" << holders;
+    sonicDebug() << dir << "listers=" << listers << "holders=" << holders;
 
     bool killed = false;
     KIO::ListJob *job = jobForUrl(dir);
@@ -627,17 +626,17 @@ void KCoreDirListerCache::updateDirectory(const QUrl &_dir)
             }
         }
     }
-    qCDebug(KIO_CORE_DIRLISTER) << "Killed=" << killed;
+    sonicDebug() << "Killed=" << killed;
 
     // we don't need to emit canceled signals since we only replaced the job,
     // the listing is continuing.
 
     if (!(listers.isEmpty() || killed)) {
-        qCWarning(KIO_CORE) << "The unexpected happened.";
-        qCWarning(KIO_CORE) << "listers for" << dir << "=" << listers;
-        qCWarning(KIO_CORE) << "job=" << job;
+        sonicWarning() << "The unexpected happened.";
+        sonicWarning() << "listers for" << dir << "=" << listers;
+        sonicWarning() << "job=" << job;
         for (const KCoreDirLister *lister : listers) {
-            qCDebug(KIO_CORE_DIRLISTER) << "lister" << lister << "m_cachedItemsJobs=" << lister->d->m_cachedItemsJobs;
+            sonicDebug() << "lister" << lister << "m_cachedItemsJobs=" << lister->d->m_cachedItemsJobs;
         }
 #ifndef NDEBUG
         printDebug();
@@ -663,7 +662,7 @@ void KCoreDirListerCache::updateDirectory(const QUrl &_dir)
     connect(job, &KIO::ListJob::entries, this, &KCoreDirListerCache::slotUpdateEntries);
     connect(job, &KJob::result, this, &KCoreDirListerCache::slotUpdateResult);
 
-    qCDebug(KIO_CORE_DIRLISTER) << "update started in" << dir;
+    sonicDebug() << "update started in" << dir;
 
     for (KCoreDirLister *lister : listers) {
         lister->jobStarted(job);
@@ -691,10 +690,10 @@ bool KCoreDirListerCache::checkUpdate(const QUrl &_dir)
             item->complete = false;
             item->watchedWhileInCache = false;
             item->decAutoUpdate();
-            qCDebug(KIO_CORE_DIRLISTER) << "directory " << _dir << " not in use, marked dirty.";
+            sonicDebug() << "directory " << _dir << " not in use, marked dirty.";
         }
         // else
-        qCDebug(KIO_CORE_DIRLISTER) << "aborted, directory " << _dir << " not in cache.";
+        sonicDebug() << "aborted, directory " << _dir << " not in cache.";
         return false;
     } else {
         return true;
@@ -726,7 +725,7 @@ void KCoreDirListerCache::pruneCachedDirectories()
     for (const QUrl &url : cached) {
         const DirItem *item = itemsCached.object(url);
         if (item && now - item->lastWanted >= cachedDirectoryLifetime) {
-            qCDebug(KIO_CORE_DIRLISTER) << "dropping" << url << "from the cache";
+            sonicDebug() << "dropping" << url << "from the cache";
             itemsCached.remove(url);
         }
     }
@@ -803,7 +802,7 @@ void KCoreDirListerCache::slotFilesAdded(const QString &dir /*url*/) // from KDi
 
 void KCoreDirListerCache::itemsAddedInDirectory(const QUrl &urlDir)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << urlDir;
+    sonicDebug() << urlDir;
     const QList<QUrl> urls = directoriesForCanonicalPath(urlDir);
     for (const QUrl &u : urls) {
         updateDirectory(u);
@@ -817,7 +816,7 @@ void KCoreDirListerCache::slotFilesRemoved(const QStringList &fileList) // from 
 
 void KCoreDirListerCache::slotFilesRemoved(const QList<QUrl> &fileList)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << fileList.count();
+    sonicDebug() << fileList.count();
     // Group notifications by parent dirs (usually there would be only one parent dir)
     QMap<QUrl, KFileItemList> removedItemsByDir;
     QList<QUrl> deletedSubdirs;
@@ -918,13 +917,13 @@ void KCoreDirListerCache::slotFilesRemoved(const QList<QUrl> &fileList)
 
 void KCoreDirListerCache::slotFilesChanged(const QStringList &fileList) // from KDirNotify signals
 {
-    qCDebug(KIO_CORE_DIRLISTER) << fileList;
+    sonicDebug() << fileList;
     QList<QUrl> dirsToUpdate;
     for (const QString &fileUrl : fileList) {
         const QUrl url(fileUrl);
         const KFileItem &fileitem = findByUrl(nullptr, url);
         if (fileitem.isNull()) {
-            qCDebug(KIO_CORE_DIRLISTER) << "item not found for" << url;
+            sonicDebug() << "item not found for" << url;
             continue;
         }
         if (url.isLocalFile()) {
@@ -997,7 +996,7 @@ void KCoreDirListerCache::slotFileRenamed(const QString &_src, const QString &_d
 {
     QUrl src(_src);
     QUrl dst(_dst);
-    qCDebug(KIO_CORE_DIRLISTER) << src << "->" << dst;
+    sonicDebug() << src << "->" << dst;
 #ifdef DEBUG_CACHE
     printDebug();
 #endif
@@ -1007,7 +1006,7 @@ void KCoreDirListerCache::slotFileRenamed(const QString &_src, const QString &_d
     if (fileitem.isNull()) {
         // findByUrl() looks in the parent directory alone, which a search result is not.
         if (!renameItemInForeignUrlListings(oldurl, dst, dstPath)) {
-            qCDebug(KIO_CORE_DIRLISTER) << "Item not found:" << oldurl;
+            sonicDebug() << "Item not found:" << oldurl;
         }
         return;
     }
@@ -1020,7 +1019,7 @@ void KCoreDirListerCache::slotFileRenamed(const QString &_src, const QString &_d
     // kdirmodel will delete the new (renamed) one!
     const KFileItem &existingDestItem = findByUrl(nullptr, dst);
     if (!existingDestItem.isNull()) {
-        qCDebug(KIO_CORE_DIRLISTER) << dst << "already existed, let's delete it";
+        sonicDebug() << dst << "already existed, let's delete it";
         slotFilesRemoved(QList<QUrl>{dst});
     }
 
@@ -1074,7 +1073,7 @@ void KCoreDirListerCache::slotFileRenamed(const QString &_src, const QString &_d
 
 std::set<KCoreDirLister *> KCoreDirListerCache::emitRefreshItem(const KFileItem &oldItem, const KFileItem &fileitem)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << "old:" << oldItem.name() << oldItem.url() << "new:" << fileitem.name() << fileitem.url();
+    sonicDebug() << "old:" << oldItem.name() << oldItem.url() << "new:" << fileitem.name() << fileitem.url();
     // Look whether this item was shown in any view, i.e. held by any dirlister
     const QUrl parentDir = cleanUpTrailingSlash(oldItem.url().adjusted(QUrl::RemoveFilename));
     DirectoryDataHash::iterator dit = directoryData.find(parentDir);
@@ -1127,7 +1126,7 @@ QList<QUrl> KCoreDirListerCache::directoriesForCanonicalPath(const QUrl &dir) co
     dirs.append(urlList);
 
     if (dirs.count() > 1) {
-        qCDebug(KIO_CORE_DIRLISTER) << dir << "known as" << dirs;
+        sonicDebug() << dir << "known as" << dirs;
     }
     return dirs;
 }
@@ -1138,7 +1137,7 @@ QList<QUrl> KCoreDirListerCache::directoriesForCanonicalPath(const QUrl &dir) co
 // but it can also be called for a file.
 void KCoreDirListerCache::slotFileDirty(const QString &path)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << path;
+    sonicDebug() << path;
     QUrl url = cleanUpTrailingSlash(QUrl::fromLocalFile(path));
     // File or dir?
     bool isDir;
@@ -1180,9 +1179,9 @@ void KCoreDirListerCache::handleDirDirty(const QUrl &url)
 
     for (auto pendingIt = pendingUpdates.cbegin(); pendingIt != pendingUpdates.cend(); /* */) {
         const QString updPath = *pendingIt;
-        qCDebug(KIO_CORE_DIRLISTER) << "had pending update" << updPath;
+        sonicDebug() << "had pending update" << updPath;
         if (updPath.startsWith(dirPath) && updPath.indexOf(QLatin1Char('/'), dirPath.length()) == -1) { // direct child item
-            qCDebug(KIO_CORE_DIRLISTER) << "forgetting about individual update to" << updPath;
+            sonicDebug() << "forgetting about individual update to" << updPath;
             pendingIt = pendingUpdates.erase(pendingIt);
         } else {
             ++pendingIt;
@@ -1220,7 +1219,7 @@ void KCoreDirListerCache::handleFileDirty(const QUrl &url)
 
 void KCoreDirListerCache::slotFileCreated(const QString &path) // from KDirWatch
 {
-    qCDebug(KIO_CORE_DIRLISTER) << path;
+    sonicDebug() << path;
     // XXX: how to avoid a complete rescan here?
     // We'd need to stat that one file separately and refresh the item(s) for it.
     QUrl fileUrl(QUrl::fromLocalFile(path));
@@ -1229,7 +1228,7 @@ void KCoreDirListerCache::slotFileCreated(const QString &path) // from KDirWatch
 
 void KCoreDirListerCache::slotFileDeleted(const QString &path) // from KDirWatch
 {
-    qCDebug(KIO_CORE_DIRLISTER) << path;
+    sonicDebug() << path;
     const QString fileName = QFileInfo(path).fileName();
     QUrl dirUrl(QUrl::fromLocalFile(path));
     QStringList fileUrls;
@@ -1247,25 +1246,25 @@ void KCoreDirListerCache::slotEntries(KIO::Job *job, const KIO::UDSEntryList &en
     QUrl url(joburl(static_cast<KIO::ListJob *>(job)));
     url = cleanUpTrailingSlash(url);
 
-    qCDebug(KIO_CORE_DIRLISTER) << "new entries for " << url;
+    sonicDebug() << "new entries for " << url;
 
     DirItem *dir = itemsInUse.value(url);
     if (!dir) {
-        qCWarning(KIO_CORE) << "Internal error: job is listing" << url << "but itemsInUse only knows about" << itemsInUse.keys();
+        sonicWarning() << "Internal error: job is listing" << url << "but itemsInUse only knows about" << itemsInUse.keys();
         Q_ASSERT(dir);
         return;
     }
 
     DirectoryDataHash::iterator dit = directoryData.find(url);
     if (dit == directoryData.end()) {
-        qCWarning(KIO_CORE) << "Internal error: job is listing" << url << "but directoryData doesn't know about that url, only about:" << directoryData.keys();
+        sonicWarning() << "Internal error: job is listing" << url << "but directoryData doesn't know about that url, only about:" << directoryData.keys();
         Q_ASSERT(dit != directoryData.end());
         return;
     }
     KCoreDirListerCacheDirectoryData &dirData = *dit;
     const QList<KCoreDirLister *> listers = dirData.listersByStatus(ListerStatus::Listing);
     if (listers.isEmpty()) {
-        qCWarning(KIO_CORE) << "Internal error: job is listing" << url << "but directoryData says no listers are currently listing " << url;
+        sonicWarning() << "Internal error: job is listing" << url << "but directoryData says no listers are currently listing " << url;
 #ifndef NDEBUG
         printDebug();
 #endif
@@ -1319,7 +1318,7 @@ void KCoreDirListerCache::slotEntries(KIO::Job *job, const KIO::UDSEntryList &en
             // Adopting the duplicate would permanently corrupt the cache.
             const QString key = seenKey(entry, name);
             if (newItemKeys.contains(key) || std::binary_search(dir->lstItems.cbegin(), dir->lstItems.cend(), item)) {
-                qCDebug(KIO_CORE_DIRLISTER) << "Skipping duplicated entry" << item.url();
+                sonicDebug() << "Skipping duplicated entry" << item.url();
                 continue;
             }
             newItemKeys.insert(key);
@@ -1339,7 +1338,7 @@ void KCoreDirListerCache::slotEntries(KIO::Job *job, const KIO::UDSEntryList &en
                 item.setHidden();
             }
 
-            qCDebug(KIO_CORE_DIRLISTER) << "Adding item: " << item.url();
+            sonicDebug() << "Adding item: " << item.url();
             newItems.append(item);
         }
     }
@@ -1372,11 +1371,11 @@ void KCoreDirListerCache::slotResult(KJob *j)
     QUrl jobUrl(joburl(job));
     jobUrl = cleanUpTrailingSlash(jobUrl); // need remove trailing slashes again, in case of redirections
 
-    qCDebug(KIO_CORE_DIRLISTER) << "finished listing" << jobUrl;
+    sonicDebug() << "finished listing" << jobUrl;
 
     const auto dit = directoryData.find(jobUrl);
     if (dit == directoryData.end()) {
-        qCWarning(KIO_CORE) << "Nothing found in directoryData for URL" << jobUrl;
+        sonicWarning() << "Nothing found in directoryData for URL" << jobUrl;
 #ifndef NDEBUG
         printDebug();
 #endif
@@ -1385,7 +1384,7 @@ void KCoreDirListerCache::slotResult(KJob *j)
     }
     KCoreDirListerCacheDirectoryData &dirData = *dit;
     if (dirData.listerCountByStatus(ListerStatus::Listing) == 0) {
-        qCWarning(KIO_CORE) << "OOOOPS, nothing in directoryData.listersCurrentlyListing for" << jobUrl;
+        sonicWarning() << "OOOOPS, nothing in directoryData.listersCurrentlyListing for" << jobUrl;
         // We're about to assert; dump the current state...
 #ifndef NDEBUG
         printDebug();
@@ -1466,14 +1465,14 @@ void KCoreDirListerCache::slotRedirection(KIO::Job *j, const QUrl &url)
     newUrl = cleanUpTrailingSlash(newUrl);
 
     if (oldUrl == newUrl) {
-        qCDebug(KIO_CORE_DIRLISTER) << "New redirection url same as old, giving up.";
+        sonicDebug() << "New redirection url same as old, giving up.";
         return;
     } else if (newUrl.isEmpty()) {
-        qCDebug(KIO_CORE_DIRLISTER) << "New redirection url is empty, giving up.";
+        sonicDebug() << "New redirection url is empty, giving up.";
         return;
     }
 
-    qCDebug(KIO_CORE_DIRLISTER) << oldUrl << "->" << newUrl;
+    sonicDebug() << oldUrl << "->" << newUrl;
 
     // The directory moves to newUrl below.
     setJobUrl(job, newUrl);
@@ -1528,7 +1527,7 @@ void KCoreDirListerCache::slotRedirection(KIO::Job *j, const QUrl &url)
 
     // Do not list files again if the jobForUrl is the current job.
     if (newDir && oldJob) {
-        qCDebug(KIO_CORE_DIRLISTER) << newUrl << "already in use";
+        sonicDebug() << newUrl << "already in use";
 
         // only in this case there can newUrl already be in listersCurrentlyListing or listersCurrentlyHolding
         delete dir;
@@ -1539,7 +1538,7 @@ void KCoreDirListerCache::slotRedirection(KIO::Job *j, const QUrl &url)
 
         QList<KCoreDirLister *> curListers = newDirData.listersByStatus(ListerStatus::Listing);
         if (!curListers.isEmpty()) {
-            qCDebug(KIO_CORE_DIRLISTER) << "and it is currently listed";
+            sonicDebug() << "and it is currently listed";
 
             Q_ASSERT(oldJob); // ?!
 
@@ -1565,7 +1564,7 @@ void KCoreDirListerCache::slotRedirection(KIO::Job *j, const QUrl &url)
         // holders of newUrl: use the already running job which will be converted to an updateJob
         QList<KCoreDirLister *> curHolders = newDirData.listersByStatus(ListerStatus::Holding);
         if (!curHolders.isEmpty()) {
-            qCDebug(KIO_CORE_DIRLISTER) << "and it is currently held.";
+            sonicDebug() << "and it is currently held.";
 
             for (KCoreDirLister *holder : std::as_const(curHolders)) { // holders of newUrl
                 holder->jobStarted(job);
@@ -1591,7 +1590,7 @@ void KCoreDirListerCache::slotRedirection(KIO::Job *j, const QUrl &url)
             lister->d->emitItems();
         }
     } else if ((cachedDir = itemsCached.take(newUrl))) {
-        qCDebug(KIO_CORE_DIRLISTER) << newUrl << "is unused, but already in the cache.";
+        sonicDebug() << newUrl << "is unused, but already in the cache.";
 
         delete dir;
         itemsInUse.insert(newUrl, cachedDir);
@@ -1609,7 +1608,7 @@ void KCoreDirListerCache::slotRedirection(KIO::Job *j, const QUrl &url)
             lister->d->emitItems();
         }
     } else {
-        qCDebug(KIO_CORE_DIRLISTER) << newUrl << "has not been listed yet.";
+        sonicDebug() << newUrl << "has not been listed yet.";
 
         if (newDir) {
             delete newDir;
@@ -1658,7 +1657,7 @@ struct KCoreDirListerCache::ItemInUseChange {
 
 void KCoreDirListerCache::renameDir(const QUrl &oldUrl, const QUrl &newUrl)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << oldUrl << "->" << newUrl;
+    sonicDebug() << oldUrl << "->" << newUrl;
 
     std::vector<ItemInUseChange> itemsToChange;
     std::set<KCoreDirLister *> listers;
@@ -1667,7 +1666,7 @@ void KCoreDirListerCache::renameDir(const QUrl &oldUrl, const QUrl &newUrl)
     for (auto itu = itemsInUse.begin(), ituend = itemsInUse.end(); itu != ituend; ++itu) {
         DirItem *dir = itu.value();
         const QUrl &oldDirUrl = itu.key();
-        qCDebug(KIO_CORE_DIRLISTER) << "itemInUse:" << oldDirUrl;
+        sonicDebug() << "itemInUse:" << oldDirUrl;
         // Check if this dir is oldUrl, or a subfolder of it
         if (oldDirUrl == oldUrl || oldUrl.isParentOf(oldDirUrl)) {
             // TODO should use KUrl::cleanpath like isParentOf does
@@ -1677,7 +1676,7 @@ void KCoreDirListerCache::renameDir(const QUrl &oldUrl, const QUrl &newUrl)
             if (!relPath.isEmpty()) {
                 newDirUrl.setPath(Utils::concatPaths(newDirUrl.path(), relPath)); // add unchanged relative path
             }
-            qCDebug(KIO_CORE_DIRLISTER) << "new url=" << newDirUrl;
+            sonicDebug() << "new url=" << newDirUrl;
 
             // Update URL in dir item and in itemsInUse
             dir->redirect(newDirUrl);
@@ -1692,7 +1691,7 @@ void KCoreDirListerCache::renameDir(const QUrl &oldUrl, const QUrl &newUrl)
                 const QUrl &oldItemUrl = oldItem.url();
                 QUrl newItemUrl(oldItemUrl);
                 newItemUrl.setPath(Utils::concatPaths(newDirUrl.path(), oldItemUrl.fileName()));
-                qCDebug(KIO_CORE_DIRLISTER) << "renaming" << oldItemUrl << "to" << newItemUrl;
+                sonicDebug() << "renaming" << oldItemUrl << "to" << newItemUrl;
                 newItem.setUrl(newItemUrl);
 
                 listers.merge(emitRefreshItem(oldItem, newItem));
@@ -1725,7 +1724,7 @@ void KCoreDirListerCache::renameDir(const QUrl &oldUrl, const QUrl &newUrl)
 // helper for renameDir, not used for redirections from KIO::listDir().
 void KCoreDirListerCache::emitRedirections(const QUrl &_oldUrl, const QUrl &_newUrl)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << _oldUrl << "->" << _newUrl;
+    sonicDebug() << _oldUrl << "->" << _newUrl;
     const QUrl oldUrl = cleanUpTrailingSlash(_oldUrl);
     const QUrl newUrl = cleanUpTrailingSlash(_newUrl);
 
@@ -1780,7 +1779,7 @@ void KCoreDirListerCache::emitRedirections(const QUrl &_oldUrl, const QUrl &_new
 
 void KCoreDirListerCache::removeDirFromCache(const QUrl &dir)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << dir;
+    sonicDebug() << dir;
     const QList<QUrl> cachedDirs = itemsCached.keys(); // seems slow, but there's no qcache iterator...
     for (const QUrl &cachedDir : cachedDirs) {
         if (dir == cachedDir || dir.isParentOf(cachedDir)) {
@@ -1802,7 +1801,7 @@ void KCoreDirListerCache::slotUpdateResult(KJob *j)
     QUrl jobUrl(joburl(job));
     jobUrl = cleanUpTrailingSlash(jobUrl); // need remove trailing slashes again, in case of redirections
 
-    qCDebug(KIO_CORE_DIRLISTER) << "finished update" << jobUrl;
+    sonicDebug() << "finished update" << jobUrl;
 
     KCoreDirListerCacheDirectoryData &dirData = directoryData[jobUrl];
     // Collect the dirlisters which were listing the URL using that ListJob
@@ -1815,7 +1814,7 @@ void KCoreDirListerCache::slotUpdateResult(KJob *j)
 
     DirItem *dir = itemsInUse.value(jobUrl, nullptr);
     if (!dir) {
-        qCWarning(KIO_CORE) << "Internal error: itemsInUse did not contain" << jobUrl;
+        sonicWarning() << "Internal error: itemsInUse did not contain" << jobUrl;
 #ifndef NDEBUG
         printDebug();
 #endif
@@ -1949,7 +1948,7 @@ void KCoreDirListerCache::slotUpdateResult(KJob *j)
                     pendingUpdates.erase(pu_it);
                 }
 
-                qCDebug(KIO_CORE_DIRLISTER) << "file changed:" << tmp.name();
+                sonicDebug() << "file changed:" << tmp.name();
 
                 reinsert(item, tmp.url());
                 for (KCoreDirLister *lister : listers) {
@@ -1959,7 +1958,7 @@ void KCoreDirListerCache::slotUpdateResult(KJob *j)
             // Seen, remove
             fileItems.erase(fiit);
         } else { // this is a new file
-            qCDebug(KIO_CORE_DIRLISTER) << "new file:" << name;
+            sonicDebug() << "new file:" << name;
             newItems.append(item);
         }
     }
@@ -2048,7 +2047,7 @@ void KCoreDirListerCache::deleteUnmarkedItems(const QList<KCoreDirLister *> &lis
     for (auto kit = itemsToDelete.cbegin(), endIt = itemsToDelete.cend(); kit != endIt; ++kit) {
         const KFileItem item = kit.value();
         deletedItems.append(item);
-        qCDebug(KIO_CORE_DIRLISTER) << "deleted:" << item.name() << item;
+        sonicDebug() << "deleted:" << item.name() << item;
     }
 
     // Delete all remaining items
@@ -2075,7 +2074,7 @@ void KCoreDirListerCache::itemsDeleted(const QList<KCoreDirLister *> &listers, c
 
 void KCoreDirListerCache::deleteDir(const QUrl &_dirUrl)
 {
-    qCDebug(KIO_CORE_DIRLISTER) << _dirUrl;
+    sonicDebug() << _dirUrl;
     // unregister and remove the children of the deleted item.
     // Idea: tell all the KCoreDirListers that they should forget the dir
     //       and then remove it from the cache.
@@ -2148,7 +2147,7 @@ void KCoreDirListerCache::processPendingUpdates()
     std::set<KCoreDirLister *> listers;
     QList<QUrl> removedUrls;
     for (const QString &file : pendingUpdates) { // always a local path
-        qCDebug(KIO_CORE_DIRLISTER) << file;
+        sonicDebug() << file;
         QUrl u = QUrl::fromLocalFile(file);
         KFileItem item = findByUrl(nullptr, u); // search all items
         if (!item.isNull()) {
@@ -2186,18 +2185,18 @@ void KCoreDirListerCache::processPendingUpdates()
 #ifndef NDEBUG
 void KCoreDirListerCache::printDebug()
 {
-    qCDebug(KIO_CORE_DIRLISTER) << "Items in use:";
+    sonicDebug() << "Items in use:";
     auto itu = itemsInUse.constBegin();
     const auto ituend = itemsInUse.constEnd();
     for (; itu != ituend; ++itu) {
-        qCDebug(KIO_CORE_DIRLISTER) << "   " << itu.key() << "URL:" << itu.value()->url
-                                    << "rootItem:" << (!itu.value()->rootItem.isNull() ? itu.value()->rootItem.url() : QUrl())
-                                    << "autoUpdates refcount:" << itu.value()->autoUpdates << "complete:" << itu.value()->complete
-                                    << QStringLiteral("with %1 items.").arg(itu.value()->lstItems.count());
+        sonicDebug() << "   " << itu.key() << "URL:" << itu.value()->url
+                     << "rootItem:" << (!itu.value()->rootItem.isNull() ? itu.value()->rootItem.url() : QUrl())
+                     << "autoUpdates refcount:" << itu.value()->autoUpdates << "complete:" << itu.value()->complete
+                     << QStringLiteral("with %1 items.").arg(itu.value()->lstItems.count());
     }
 
     QList<KCoreDirLister *> listersWithoutJob;
-    qCDebug(KIO_CORE_DIRLISTER) << "Directory data:";
+    sonicDebug() << "Directory data:";
     auto dit = directoryData.constBegin();
     for (; dit != directoryData.constEnd(); ++dit) {
         QString list;
@@ -2205,12 +2204,12 @@ void KCoreDirListerCache::printDebug()
         for (KCoreDirLister *listit : listers) {
             list += QLatin1String(" 0x") + QString::number(reinterpret_cast<qlonglong>(listit), 16);
         }
-        qCDebug(KIO_CORE_DIRLISTER) << "  " << dit.key() << listers.count() << "listers:" << list;
+        sonicDebug() << "  " << dit.key() << listers.count() << "listers:" << list;
         for (KCoreDirLister *listit : listers) {
             if (!listit->d->m_cachedItemsJobs.isEmpty()) {
-                qCDebug(KIO_CORE_DIRLISTER) << "  Lister" << listit << "has CachedItemsJobs" << listit->d->m_cachedItemsJobs;
+                sonicDebug() << "  Lister" << listit << "has CachedItemsJobs" << listit->d->m_cachedItemsJobs;
             } else if (KIO::ListJob *listJob = jobForUrl(dit.key())) {
-                qCDebug(KIO_CORE_DIRLISTER) << "  Lister" << listit << "has ListJob" << listJob;
+                sonicDebug() << "  Lister" << listit << "has ListJob" << listJob;
             } else {
                 listersWithoutJob.append(listit);
             }
@@ -2221,27 +2220,27 @@ void KCoreDirListerCache::printDebug()
         for (KCoreDirLister *listit : holders) {
             list += QLatin1String(" 0x") + QString::number(reinterpret_cast<qlonglong>(listit), 16);
         }
-        qCDebug(KIO_CORE_DIRLISTER) << "  " << dit.key() << holders.count() << "holders:" << list;
+        sonicDebug() << "  " << dit.key() << holders.count() << "holders:" << list;
     }
 
     QMap<KIO::ListJob *, KIO::UDSEntryList>::Iterator jit = runningListJobs.begin();
-    qCDebug(KIO_CORE_DIRLISTER) << "Jobs:";
+    sonicDebug() << "Jobs:";
     for (; jit != runningListJobs.end(); ++jit) {
-        qCDebug(KIO_CORE_DIRLISTER) << "   " << jit.key() << "listing" << joburl(jit.key()) << ":" << (*jit).count() << "entries.";
+        sonicDebug() << "   " << jit.key() << "listing" << joburl(jit.key()) << ":" << (*jit).count() << "entries.";
     }
 
-    qCDebug(KIO_CORE_DIRLISTER) << "Items in cache:";
+    sonicDebug() << "Items in cache:";
     const QList<QUrl> cachedDirs = itemsCached.keys();
     for (const QUrl &cachedDir : cachedDirs) {
         DirItem *dirItem = itemsCached.object(cachedDir);
-        qCDebug(KIO_CORE_DIRLISTER) << "   " << cachedDir
-                                    << "rootItem:" << (!dirItem->rootItem.isNull() ? dirItem->rootItem.url().toString() : QStringLiteral("NULL")) << "with"
-                                    << dirItem->lstItems.count() << "items.";
+        sonicDebug() << "   " << cachedDir
+                     << "rootItem:" << (!dirItem->rootItem.isNull() ? dirItem->rootItem.url().toString() : QStringLiteral("NULL")) << "with"
+                     << dirItem->lstItems.count() << "items.";
     }
 
     // Abort on listers without jobs -after- showing the full dump. Easier debugging.
     for (KCoreDirLister *listit : std::as_const(listersWithoutJob)) {
-        qCWarning(KIO_CORE) << "Fatal Error: HUH? Lister" << listit << "is supposed to be listing, but has no job!";
+        sonicWarning() << "Fatal Error: HUH? Lister" << listit << "is supposed to be listing, but has no job!";
         abort();
     }
 }
@@ -2251,7 +2250,7 @@ KCoreDirLister::KCoreDirLister(QObject *parent)
     : QObject(parent)
     , d(new KCoreDirListerPrivate(this))
 {
-    qCDebug(KIO_CORE_DIRLISTER) << "+KCoreDirLister";
+    sonicDebug() << "+KCoreDirLister";
 
     d->complete = true;
 
@@ -2262,7 +2261,7 @@ KCoreDirLister::KCoreDirLister(QObject *parent)
 
 KCoreDirLister::~KCoreDirLister()
 {
-    qCDebug(KIO_CORE_DIRLISTER) << "~KCoreDirLister" << this;
+    sonicDebug() << "~KCoreDirLister" << this;
 
     // Stop all running jobs, remove lister from lists
     if (!qApp->closingDown()) {
@@ -2643,7 +2642,7 @@ bool KCoreDirListerPrivate::doMimeFilter(const QMimeType &mime, const QStringLis
         return false;
     }
 
-    qCDebug(KIO_CORE_DIRLISTER) << "doMimeFilter: investigating:" << mime.name();
+    sonicDebug() << "doMimeFilter: investigating:" << mime.name();
     return std::any_of(filters.cbegin(), filters.cend(), [&mime](const QString &filter) {
         return mime.inherits(filter);
     });
@@ -2664,7 +2663,7 @@ void KCoreDirListerPrivate::addNewItem(const QUrl &directoryUrl, const KFileItem
         return; // No reason to continue... bailing out here prevents a MIME type scan.
     }
 
-    qCDebug(KIO_CORE_DIRLISTER) << "in" << directoryUrl << "item:" << item.url();
+    sonicDebug() << "in" << directoryUrl << "item:" << item.url();
 
     if (matchesMimeFilter(item)) {
         Q_ASSERT(!item.isNull());
@@ -2831,10 +2830,10 @@ uint KCoreDirListerPrivate::numJobs()
 {
 #ifdef DEBUG_CACHE
     // This code helps detecting stale entries in the jobData map.
-    qCDebug(KIO_CORE_DIRLISTER) << q << "numJobs:" << jobData.count();
+    sonicDebug() << q << "numJobs:" << jobData.count();
     for (auto it = jobData.cbegin(); it != jobData.cend(); ++it) {
-        qCDebug(KIO_CORE_DIRLISTER) << (void *)it.key();
-        qCDebug(KIO_CORE_DIRLISTER) << it.key();
+        sonicDebug() << (void*)it.key();
+        sonicDebug() << it.key();
     }
 #endif
 
@@ -2926,7 +2925,7 @@ void KCoreDirListerPrivate::redirect(const QUrl &oldUrl, const QUrl &newUrl, boo
 
     const int idx = lstDirs.indexOf(oldUrl);
     if (idx == -1) {
-        qCWarning(KIO_CORE) << "Unexpected redirection from" << oldUrl << "to" << newUrl << "but this dirlister is currently listing/holding" << lstDirs;
+        sonicWarning() << "Unexpected redirection from" << oldUrl << "to" << newUrl << "but this dirlister is currently listing/holding" << lstDirs;
     } else {
         lstDirs[idx] = newUrl;
     }
@@ -2959,7 +2958,7 @@ void KCoreDirListerCacheDirectoryData::moveListersWithoutCachedItemsJob(const QU
             insertOrModifyLister(lister, ListerStatus::Holding);
             it = listers.erase(it);
         } else {
-            qCDebug(KIO_CORE_DIRLISTER) << "Not moving" << lister << "to listersCurrentlyHolding because it still has job" << lister->d->m_cachedItemsJobs;
+            sonicDebug() << "Not moving" << lister << "to listersCurrentlyHolding because it still has job" << lister->d->m_cachedItemsJobs;
             ++it;
         }
     }

@@ -14,13 +14,11 @@
 #include <KLocalizedString>
 #include <KPluginFactory>
 
-#include <QLoggingCategory>
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.urifilters.ikws")
 
 using namespace KIO;
-namespace
-{
-Q_LOGGING_CATEGORY(category, "kf.kio.urifilters.ikws", QtWarningMsg)
-}
 
 K_PLUGIN_CLASS_WITH_JSON(KAutoWebSearch, "kuriikwsfilter.json")
 
@@ -66,7 +64,7 @@ void KAutoWebSearch::populateProvidersList(QList<KUriFilterSearchProvider *> &se
 
 bool KAutoWebSearch::filterUri(KUriFilterData &data) const
 {
-    qCDebug(category) << data.typedString();
+    sonicDebug() << data.typedString();
 
     KUriFilterData::SearchFilterOptions option = data.searchFilteringOptions();
 

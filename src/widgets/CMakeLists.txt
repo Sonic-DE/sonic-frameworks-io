@@ -129,6 +129,7 @@ target_link_libraries(KF6KIOWidgets
     KF6::WindowSystem # KStartupInfo
     KF6::ColorScheme
     Qt6::GuiPrivate
+    Sonic::Logging
 )
 if (HAVE_QTDBUS)
     target_link_libraries(KF6KIOWidgets PRIVATE ${DBUS_LIB})
