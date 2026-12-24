@@ -18,6 +18,7 @@ ecm_qt_export_logging_category(
 target_link_libraries(kuriikwsfilter
     KF6::I18n
     kuriikwsfiltereng_private
+    Sonic::Logging
 )
 
 kcoreaddons_add_plugin(kurisearchfilter SOURCES kurisearchfilter.cpp INSTALL_NAMESPACE "kf6/urifilters")

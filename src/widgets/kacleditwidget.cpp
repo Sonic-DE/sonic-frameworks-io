@@ -7,7 +7,6 @@
 
 #include "kacleditwidget.h"
 #include "kacleditwidget_p.h"
-#include "kio_widgets_debug.h"
 
 #if HAVE_POSIX_ACL
 
@@ -26,6 +25,7 @@
 #include <QRadioButton>
 #include <QScrollBar>
 #include <QStackedWidget>
+#include <Sonic/Logging/Logging>
 
 #include <KLocalizedString>
 #include <kfileitem.h>
@@ -538,7 +538,7 @@ void EditACLEntryDialog::slotOk()
 {
     KACLListView::EntryType type = static_cast<KACLListView::EntryType>(m_buttonIds[m_buttonGroup->checkedButton()]);
 
-    qCWarning(KIO_WIDGETS) << "Type 2: " << type;
+    sonicWarning() << "Type 2: " << type;
 
     QString qualifier;
     if (type == KACLListView::NamedUser) {
