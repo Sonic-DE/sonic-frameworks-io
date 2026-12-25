@@ -6,6 +6,7 @@
 */
 
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 #include <kfileitem.h>
 
@@ -55,7 +56,7 @@ public:
                 randInt[i].replace(rd1, randInt[i].at(rd2));
                 randInt[i].replace(rd2, swap);
             }
-            // qDebug() << randInt[i];
+            // sonicDebug() << randInt[i];
         }
     }
 private Q_SLOTS:

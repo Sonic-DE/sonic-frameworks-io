@@ -21,11 +21,11 @@
 #include <QDBusConnection>
 #endif
 
-#include <QLoggingCategory>
 #include <QRegularExpression>
 #include <QStringEncoder>
+#include <Sonic/Logging/Log>
 
-Q_LOGGING_CATEGORY(category, "kf.kio.urifilters.ikws", QtWarningMsg)
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.urifilters.ikwsengine")
 using namespace KIO;
 
 /*!
@@ -69,7 +69,7 @@ SearchProvider *KURISearchFilterEngine::webShortcutQuery(const QString &typedStr
             provider = m_registry.findByKey(key);
             if (provider) {
                 if (!m_bUseOnlyPreferredWebShortcuts || m_preferredWebShortcuts.contains(provider->desktopEntryName())) {
-                    qCDebug(category) << "found provider" << provider->desktopEntryName() << "searchTerm=" << searchTerm;
+                    sonicDebug() << "found provider" << provider->desktopEntryName() << "searchTerm=" << searchTerm;
                 } else {
                     provider = nullptr;
                 }
@@ -111,7 +111,7 @@ SearchProvider *KURISearchFilterEngine::webShortcutQuery(const QString &typedStr
             provider = getProviderForKey(key);
         }
 
-        qCDebug(category) << "m_cKeywordDelimiter=" << QLatin1Char(m_cKeywordDelimiter) << "key=" << key << "typedString=" << typedString;
+        sonicDebug() << "m_cKeywordDelimiter=" << QLatin1Char(m_cKeywordDelimiter) << "key=" << key << "typedString=" << typedString;
     }
 
     return provider;
@@ -187,7 +187,7 @@ QStringList KURISearchFilterEngine::modifySubstitutionMap(SubstMap &map, const Q
     userquery.replace(QLatin1String("%20"), QLatin1String(" "));
     l.replaceInStrings(QStringLiteral("%20"), QStringLiteral(" "));
 
-    qCDebug(category) << "Generating substitution map:\n";
+    sonicDebug() << "Generating substitution map:\n";
     // Generate substitution map from user query:
     for (int i = 0; i <= l.count(); i++) {
         int pos = 0;
@@ -391,7 +391,7 @@ QUrl KURISearchFilterEngine::formatResult(const QString &url,
 
 void KURISearchFilterEngine::configure()
 {
-    qCDebug(category) << "Keywords Engine: Loading config...";
+    sonicDebug() << "Keywords Engine: Loading config...";
 
     // Load the config.
     KConfig config(QString::fromUtf8(name()) + QLatin1String("rc"), KConfig::NoGlobals);
@@ -413,9 +413,9 @@ void KURISearchFilterEngine::configure()
         m_cKeywordDelimiter = ':';
     }
 
-    qCDebug(category) << "Web Shortcuts Enabled: " << m_bWebShortcutsEnabled;
-    qCDebug(category) << "Default Shortcut: " << m_defaultWebShortcut;
-    qCDebug(category) << "Keyword Delimiter: " << m_cKeywordDelimiter;
+    sonicDebug() << "Web Shortcuts Enabled: " << m_bWebShortcutsEnabled;
+    sonicDebug() << "Default Shortcut: " << m_defaultWebShortcut;
+    sonicDebug() << "Keyword Delimiter: " << m_cKeywordDelimiter;
     if (m_reloadRegistry) {
         m_registry.reload();
     }

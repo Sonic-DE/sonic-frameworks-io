@@ -10,8 +10,8 @@
 
 #include "config-kiogui.h"
 
-#include "kio_widgets_debug.h"
 #include "paste.h"
+#include <Sonic/Logging/Log>
 
 #include <QGuiApplication>
 #include <QMimeData>
@@ -61,7 +61,7 @@ QList<QUrl> sanitizeUrls(const QList<QUrl> &urls)
         if (url.isValid() && !url.scheme().isEmpty()) {
             result << url;
         } else {
-            qCWarning(KIO_WIDGETS) << "PasteJob: Ignoring invalid URL" << url;
+            sonicWarning() << "PasteJob: Ignoring invalid URL" << url;
         }
     }
     return result;

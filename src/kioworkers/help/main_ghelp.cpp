@@ -3,7 +3,6 @@
 
 #include <docbookxslt.h>
 
-#include <QDebug>
 
 #include <libxml/xmlversion.h>
 
@@ -22,7 +21,7 @@ Q_DECL_EXPORT int kdemain(int argc, char **argv)
 {
     KDocTools::setupStandardDirs();
 
-    // qDebug() << "Starting " << getpid();
+    // sonicDebug() << "Starting " << getpid();
 
     if (argc != 4) {
         fprintf(stderr, "Usage: kio_ghelp protocol domain-socket1 domain-socket2\n");
@@ -35,7 +34,7 @@ Q_DECL_EXPORT int kdemain(int argc, char **argv)
     HelpProtocol worker(true, argv[2], argv[3]);
     worker.dispatchLoop();
 
-    // qDebug() << "Done";
+    // sonicDebug() << "Done";
     return 0;
 }
 }

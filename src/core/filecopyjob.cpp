@@ -111,7 +111,7 @@ public:
 
     static inline FileCopyJob *newJob(const QUrl &src, const QUrl &dest, int permissions, bool move, JobFlags flags)
     {
-        // qDebug() << src << "->" << dest;
+        // sonicDebug() << src << "->" << dest;
         FileCopyJob *job = new FileCopyJob(*new FileCopyJobPrivate(src, dest, permissions, move, flags));
         job->setProperty("destUrl", dest.toString());
         job->setUiDelegate(KIO::createDefaultJobUiDelegate());
@@ -225,7 +225,7 @@ void FileCopyJobPrivate::startCopyJob()
 void FileCopyJobPrivate::startCopyJob(const QUrl &workerUrl)
 {
     Q_Q(FileCopyJob);
-    // qDebug();
+    // sonicDebug();
     KIO_ARGS << m_src << m_dest << m_permissions << (qint8)(m_flags & Overwrite);
     auto job = new DirectCopyJob(workerUrl, packedArgs);
     m_copyJob = job;
@@ -331,14 +331,14 @@ bool FileCopyJob::doResume()
 void FileCopyJobPrivate::startDataPump()
 {
     Q_Q(FileCopyJob);
-    // qDebug();
+    // sonicDebug();
 
     m_canResume = false;
     m_resumeAnswerSent = false;
     m_getJob = nullptr; // for now
     m_putJob = put(m_dest, m_permissions, (m_flags | HideProgressInfo) /* no GUI */);
     m_putJob->setParentJob(q);
-    // qDebug() << "m_putJob=" << m_putJob << "m_dest=" << m_dest;
+    // sonicDebug() << "m_putJob=" << m_putJob << "m_dest=" << m_dest;
     if (m_modificationTime.isValid()) {
         m_putJob->setModificationTime(m_modificationTime);
     }
@@ -364,14 +364,14 @@ void FileCopyJobPrivate::slotCanResume(KIO::Job *job, KIO::filesize_t offset)
     if (job == m_getJob) {
         // Cool, the get job said ok, we can resume
         m_canResume = true;
-        // qDebug() << "'can resume' from the GET job -> we can resume";
+        // sonicDebug() << "'can resume' from the GET job -> we can resume";
 
         jobWorker(m_getJob)->setOffset(jobWorker(m_putJob)->offset());
         return;
     }
 
     if (job == m_putJob || job == m_copyJob) {
-        // qDebug() << "'can resume' from PUT job. offset=" << KIO::number(offset);
+        // sonicDebug() << "'can resume' from PUT job. offset=" << KIO::number(offset);
         if (offset == 0) {
             m_resumeAnswerSent = true; // No need for an answer
         } else {
@@ -408,7 +408,7 @@ void FileCopyJobPrivate::slotCanResume(KIO::Job *job, KIO::filesize_t offset)
         return;
     }
 
-    qCWarning(KIO_CORE) << "unknown job=" << job << "m_getJob=" << m_getJob << "m_putJob=" << m_putJob;
+    sonicWarning() << "unknown job=" << job << "m_getJob=" << m_getJob << "m_putJob=" << m_putJob;
 }
 
 void FileCopyJobPrivate::processCanResumeResult(KIO::Job *job, RenameDialog_Result result, KIO::filesize_t offset)
@@ -439,7 +439,7 @@ void FileCopyJobPrivate::processCanResumeResult(KIO::Job *job, RenameDialog_Resu
     if (job == m_putJob) {
         m_getJob = KIO::get(m_src, NoReload, HideProgressInfo /* no GUI */);
         m_getJob->setParentJob(q);
-        // qDebug() << "m_getJob=" << m_getJob << m_src;
+        // sonicDebug() << "m_getJob=" << m_getJob << m_src;
         m_getJob->addMetaData(QStringLiteral("AllowCompressedPage"), QStringLiteral("false"));
         // Set size in subjob. This helps if the worker doesn't emit totalSize.
         if (m_sourceSize != (KIO::filesize_t)-1) {
@@ -447,7 +447,7 @@ void FileCopyJobPrivate::processCanResumeResult(KIO::Job *job, RenameDialog_Resu
         }
 
         if (offset) {
-            // qDebug() << "Setting metadata for resume to" << (unsigned long) offset;
+            // sonicDebug() << "Setting metadata for resume to" << (unsigned long) offset;
             m_getJob->addMetaData(QStringLiteral("range-start"), KIO::number(offset));
 
             // Might or might not get emitted
@@ -473,7 +473,7 @@ void FileCopyJobPrivate::processCanResumeResult(KIO::Job *job, RenameDialog_Resu
 
 void FileCopyJobPrivate::slotData(KIO::Job *, const QByteArray &data)
 {
-    // qDebug() << "data size:" << data.size();
+    // sonicDebug() << "data size:" << data.size();
     Q_ASSERT(m_putJob);
     if (!m_putJob) {
         return; // Don't crash
@@ -486,7 +486,7 @@ void FileCopyJobPrivate::slotData(KIO::Job *, const QByteArray &data)
     // decision about resuming
     if (!m_resumeAnswerSent) {
         m_resumeAnswerSent = true;
-        // qDebug() << "(first time) -> send resume answer " << m_canResume;
+        // sonicDebug() << "(first time) -> send resume answer " << m_canResume;
         jobWorker(m_putJob)->sendResumeAnswer(m_canResume);
     }
 }
@@ -494,7 +494,7 @@ void FileCopyJobPrivate::slotData(KIO::Job *, const QByteArray &data)
 void FileCopyJobPrivate::slotDataReq(KIO::Job *, QByteArray &data)
 {
     Q_Q(FileCopyJob);
-    // qDebug();
+    // sonicDebug();
     if (!m_resumeAnswerSent && !m_getJob) {
         // This can't happen
         q->setError(ERR_INTERNAL);
@@ -522,7 +522,7 @@ void FileCopyJobPrivate::slotMimetype(KIO::Job *, const QString &type)
 void FileCopyJob::slotResult(KJob *job)
 {
     Q_D(FileCopyJob);
-    // qDebug() << "this=" << this << "job=" << job;
+    // sonicDebug() << "this=" << this << "job=" << job;
     removeSubjob(job);
 
     // If result comes from copyjob then we are not writing anymore.
@@ -596,7 +596,7 @@ void FileCopyJob::slotResult(KJob *job)
     }
 
     if (job == d->m_getJob) {
-        // qDebug() << "m_getJob finished";
+        // sonicDebug() << "m_getJob finished";
         d->m_getJob = nullptr; // No action required
         if (d->m_putJob) {
             d->m_putJob->d_func()->internalResume();
@@ -604,7 +604,7 @@ void FileCopyJob::slotResult(KJob *job)
     }
 
     if (job == d->m_putJob) {
-        // qDebug() << "m_putJob finished";
+        // sonicDebug() << "m_putJob finished";
         d->m_putJob = nullptr;
         if (d->m_getJob) {
             // The get job is still running, probably after emitting data(QByteArray())

@@ -6,6 +6,7 @@ target_link_libraries(ktelnetservice6
    Qt6::Widgets
    KF6::I18n
    KF6::KIOGui
+   Sonic::Logging
 )
 
 install(TARGETS ktelnetservice6 ${KF_INSTALL_TARGETS_DEFAULT_ARGS})

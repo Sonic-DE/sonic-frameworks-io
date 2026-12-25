@@ -29,6 +29,7 @@
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 QTEST_GUILESS_MAIN(OpenUrlJobTest)
 
@@ -118,7 +119,7 @@ static QString readFile(const QString &path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
-        qWarning() << "Could not open file in readonly" << path;
+        sonicWarning() << "Could not open file in readonly" << path;
         exit(1);
     }
     return QString::fromLocal8Bit(file.readAll()).trimmed();

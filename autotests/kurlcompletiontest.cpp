@@ -6,12 +6,12 @@
 
 #include <KUser>
 #include <QApplication>
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
+#include <Sonic/Logging/Log>
 #include <kurlcompletion.h>
 #include <qplatformdefs.h>
 
@@ -58,7 +58,7 @@ private:
 
 void KUrlCompletionTest::setup()
 {
-    qDebug();
+    sonicDebug();
     m_completion = new KUrlCompletion;
     m_completionWithMimeFilter = new KUrlCompletion;
     m_completionWithMimeFilter->setMimeTypeFilters({QStringLiteral("text/x-c++src")});
@@ -66,7 +66,7 @@ void KUrlCompletionTest::setup()
     m_dir = m_tempDir->path();
     m_dir += QLatin1String("/Dir With#Spaces/");
     QDir().mkdir(m_dir);
-    qDebug() << "m_dir=" << m_dir;
+    sonicDebug() << "m_dir=" << m_dir;
     m_completion->setDir(QUrl::fromLocalFile(m_dir));
     m_completionWithMimeFilter->setDir(m_completion->dir());
     m_dirURL = QUrl::fromLocalFile(m_dir);
@@ -125,12 +125,12 @@ void KUrlCompletionTest::waitForCompletion(KUrlCompletion *completion)
 
 void KUrlCompletionTest::testLocalRelativePath()
 {
-    qDebug();
+    sonicDebug();
     // Completion from relative path, with two matches
     m_completion->makeCompletion(QStringLiteral("f"));
     waitForCompletion(m_completion);
     QStringList comp1all = m_completion->allMatches();
-    qDebug() << comp1all;
+    sonicDebug() << comp1all;
     QCOMPARE(comp1all.count(), 4);
     QVERIFY(comp1all.contains(QLatin1String("file1")));
     QVERIFY(comp1all.contains(QLatin1String("file#a")));
@@ -145,18 +145,18 @@ void KUrlCompletionTest::testLocalRelativePath()
     QCOMPARE(comp1, QStringLiteral("file1"));
 
     // Completion from relative path
-    qDebug() << "\nnow completing on 'file#'";
+    sonicDebug() << "\nnow completing on 'file#'";
     m_completion->makeCompletion(QStringLiteral("file#"));
     QVERIFY(!m_completion->isRunning()); // last listing reused
     QStringList compall = m_completion->allMatches();
-    qDebug() << compall;
+    sonicDebug() << compall;
     QCOMPARE(compall.count(), 1);
     QCOMPARE(compall.first(), QStringLiteral("file#a"));
     QString comp2 = m_completion->replacedPath(compall.first()); // like KUrlRequester does
     QCOMPARE(comp2, QStringLiteral("file#a"));
 
     // Completion with empty string
-    qDebug() << "\nnow completing on ''";
+    sonicDebug() << "\nnow completing on ''";
     m_completion->makeCompletion(QLatin1String(""));
     waitForCompletion(m_completion);
     QStringList compEmpty = m_completion->allMatches();
@@ -203,11 +203,11 @@ void KUrlCompletionTest::testLocalRelativePath()
 void KUrlCompletionTest::testLocalAbsolutePath()
 {
     // Completion from absolute path
-    qDebug() << m_dir + "file#";
+    sonicDebug() << m_dir + "file#";
     m_completion->makeCompletion(m_dir + "file#");
     waitForCompletion(m_completion);
     QStringList compall = m_completion->allMatches();
-    qDebug() << compall;
+    sonicDebug() << compall;
     QCOMPARE(compall.count(), 1);
     QString comp = compall.first();
     QCOMPARE(comp, QString(m_dir + "file#a"));
@@ -256,33 +256,33 @@ void KUrlCompletionTest::testLocalAbsolutePath()
 void KUrlCompletionTest::testLocalURL()
 {
     // Completion from URL
-    qDebug();
+    sonicDebug();
     QUrl url = QUrl::fromLocalFile(m_dirURL.toLocalFile() + "file");
     m_completion->makeCompletion(url.toString());
     waitForCompletion(m_completion);
     QStringList comp1all = m_completion->allMatches();
-    qDebug() << comp1all;
+    sonicDebug() << comp1all;
     QCOMPARE(comp1all.count(), 4);
-    qDebug() << "Looking for" << m_dirURL.toString() + "file1";
+    sonicDebug() << "Looking for" << m_dirURL.toString() + "file1";
     QVERIFY(comp1all.contains(m_dirURL.toString() + "file1"));
 #ifdef Q_OS_WINDOWS
-    qDebug() << "Looking for" << m_dirURL.toString() + "file";
+    sonicDebug() << "Looking for" << m_dirURL.toString() + "file";
     QVERIFY(comp1all.contains(m_dirURL.toString() + "file"));
 #else
-    qDebug() << "Looking for" << m_dirURL.toString() + "file.";
+    sonicDebug() << "Looking for" << m_dirURL.toString() + "file.";
     QVERIFY(comp1all.contains(m_dirURL.toString() + "file."));
 #endif
     QVERIFY(comp1all.contains(m_dirURL.toString() + "file_subdir/"));
     QString filehash = m_dirURL.toString() + "file%23a";
-    qDebug() << "Looking for" << filehash;
+    sonicDebug() << "Looking for" << filehash;
     QVERIFY(comp1all.contains(filehash));
     QString filehashPath = m_completion->replacedPath(filehash); // note that it returns a path!!
-    qDebug() << filehashPath;
+    sonicDebug() << filehashPath;
     QCOMPARE(filehashPath, QString(m_dirURL.toLocalFile() + "file#a"));
 
     // Completion from URL with no match
     url = QUrl::fromLocalFile(m_dirURL.toLocalFile() + "foobar");
-    qDebug() << "makeCompletion(" << url << ")";
+    sonicDebug() << "makeCompletion(" << url << ")";
     QString comp2 = m_completion->makeCompletion(url.toString());
     QVERIFY(comp2.isEmpty());
     waitForCompletion(m_completion);
@@ -291,13 +291,13 @@ void KUrlCompletionTest::testLocalURL()
     // Completion from URL with a ref -> no match
     url = QUrl::fromLocalFile(m_dirURL.toLocalFile() + 'f');
     url.setFragment(QStringLiteral("ref"));
-    qDebug() << "makeCompletion(" << url << ")";
+    sonicDebug() << "makeCompletion(" << url << ")";
     m_completion->makeCompletion(url.toString());
     waitForCompletion(m_completion);
     QVERIFY(m_completion->allMatches().isEmpty());
 
     // Completion with '.', should find all hidden folders
-    qDebug() << "makeCompletion(" << (m_dirURL.toString() + QLatin1Char('.')) << ")";
+    sonicDebug() << "makeCompletion(" << (m_dirURL.toString() + QLatin1Char('.')) << ")";
     m_completion->makeCompletion(m_dirURL.toString() + QLatin1Char('.'));
     waitForCompletion(m_completion);
     const auto compAllHidden = m_completion->allMatches();
@@ -307,7 +307,7 @@ void KUrlCompletionTest::testLocalURL()
 
     // Completion with '.2', should find only hidden folders starting with '2'
     url = QUrl::fromLocalFile(m_dirURL.toLocalFile() + ".2");
-    qDebug() << "makeCompletion(" << url << ")";
+    sonicDebug() << "makeCompletion(" << url << ")";
     m_completion->makeCompletion(url.toString());
     waitForCompletion(m_completion);
     const auto compHiddenStartingWith2 = m_completion->allMatches();
@@ -317,7 +317,7 @@ void KUrlCompletionTest::testLocalURL()
 #ifndef Q_OS_WINDOWS
     // Completion with 'file.', should only find one file
     url = QUrl::fromLocalFile(m_dirURL.toLocalFile() + QStringLiteral("file."));
-    qDebug() << "makeCompletion(" << url << ")";
+    sonicDebug() << "makeCompletion(" << url << ")";
     m_completion->makeCompletion(url.toString());
     waitForCompletion(m_completion);
     const auto compFileEndingWithDot = m_completion->allMatches();
@@ -343,7 +343,7 @@ void KUrlCompletionTest::testLocalURL()
 void KUrlCompletionTest::testEmptyCwd()
 {
     // Completion with empty string (with a KUrlCompletion whose cwd is "")
-    qDebug() << "\nnow completing on '' with empty cwd";
+    sonicDebug() << "\nnow completing on '' with empty cwd";
     m_completionEmptyCwd->makeCompletion(QLatin1String(""));
     waitForCompletion(m_completionEmptyCwd);
     QStringList compEmpty = m_completionEmptyCwd->allMatches();
@@ -395,7 +395,7 @@ void KUrlCompletionTest::testCancel()
     comp.makeCompletion(QStringLiteral("g"));
     const QStringList matchesG = comp.allMatches();
     // We get many matches in a normal run, and usually 0 matches when testing "no wait" (thread is sleeping) -> this is where this method can test cancelling
-    // qDebug() << "got" << matchesG.count() << "matches";
+    // sonicDebug() << "got" << matchesG.count() << "matches";
     bool done = !comp.isRunning();
 
     // Doing the same search again, should hopefully not restart everything from scratch
@@ -413,7 +413,7 @@ void KUrlCompletionTest::testCancel()
         QVERIFY(!comp.isRunning()); // it had no reason to restart
     }
     const QStringList matchesA = comp.allMatches();
-    // qDebug() << "got" << matchesA.count() << "matches";
+    // sonicDebug() << "got" << matchesA.count() << "matches";
     for (const QString &match : matchesA) {
         QVERIFY2(!match.startsWith(QLatin1Char('g')), qPrintable(match));
     }

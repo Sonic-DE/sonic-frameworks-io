@@ -9,7 +9,7 @@ Sonic Frameworks IO is the file access layer behind SonicDE, letting apps open, 
 - Places you rearrange in the Places panel now stay where you put them. Some moves, such as reordering drives and other devices, used to jump back after a restart or never reach other open windows.
 - The Places panel and file dialogs no longer show places that need a file indexer, such as Search For, Tags and Modified Today, even when KDE's indexer is installed. Recent Files and Recent Locations are still there, and KDE keeps its own places.
 - Right-click menus keep every extra action, such as Open Terminal Here and installed service menus, in the menu itself instead of hiding them in an Actions submenu once there are more than four.
-- Behind the scenes: the password manager service now writes its messages to the SonicDE log, alongside the rest of the desktop's, and so do folder listings, file views, the permissions editor and web search shortcuts; the background file service registers with the desktop portal without a warning.
+- Behind the scenes: the whole file access layer, including the password manager service, the file workers and the helper programs, now writes its messages to the SonicDE log, alongside the rest of the desktop's; the background file service registers with the desktop portal without a warning.
 
 ## 6.31.0.1 (2026-11-10)
 

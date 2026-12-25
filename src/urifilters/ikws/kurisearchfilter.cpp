@@ -18,14 +18,11 @@
 #include <QDBusConnection>
 #endif
 
-#include <QLoggingCategory>
+#include <Sonic/Logging/Log>
 
 K_PLUGIN_CLASS_WITH_JSON(KUriSearchFilter, "kurisearchfilter.json")
 
-namespace
-{
-Q_LOGGING_CATEGORY(category, "kf.kio.urifilters.ikws", QtWarningMsg)
-}
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.urifilters.search")
 
 KUriSearchFilter::~KUriSearchFilter()
 {
@@ -33,7 +30,7 @@ KUriSearchFilter::~KUriSearchFilter()
 
 bool KUriSearchFilter::filterUri(KUriFilterData &data) const
 {
-    qCDebug(category) << data.typedString() << ":" << data.uri() << ", type =" << data.uriType();
+    sonicDebug() << data.typedString() << ":" << data.uri() << ", type =" << data.uriType();
 
     // some URLs like gg:www.kde.org are not accepted by QUrl, but we still want them
     // This means we also have to allow KUriFilterData::Error

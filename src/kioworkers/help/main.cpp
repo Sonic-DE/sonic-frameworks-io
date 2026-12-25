@@ -2,7 +2,6 @@
 
 #include <docbookxslt.h>
 
-#include <QDebug>
 
 #include <QCoreApplication>
 #include <QString>
@@ -29,7 +28,7 @@ Q_DECL_EXPORT int kdemain(int argc, char **argv)
 
     KDocTools::setupStandardDirs();
 
-    // qDebug() << "Starting " << getpid();
+    // sonicDebug() << "Starting " << getpid();
 
     if (argc != 4) {
         fprintf(stderr, "Usage: kio_help protocol domain-socket1 domain-socket2\n");
@@ -42,7 +41,7 @@ Q_DECL_EXPORT int kdemain(int argc, char **argv)
     HelpProtocol worker(false, argv[2], argv[3]);
     worker.dispatchLoop();
 
-    // qDebug() << "Done";
+    // sonicDebug() << "Done";
     return 0;
 }
 }

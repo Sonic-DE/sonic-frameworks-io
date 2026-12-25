@@ -10,9 +10,9 @@
 #include <KIO/UDSEntry>
 // Qt
 #include <QCoreApplication>
-#include <QDebug>
 #include <QMap>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 // Pseudo plugin class to embed meta data
 class KIOPluginForMetaData : public QObject
@@ -292,7 +292,7 @@ KIO::WorkerResult MessageBoxWorker::listDir(const QUrl &url)
                                  typeNames.value(type),
                                  QStringLiteral("Primary"),
                                  QStringLiteral("Secondary"));
-    qDebug() << "MESSAGEBOX REPLY" << buttonCodeToDisplayString(reply);
+    sonicDebug() << "MESSAGEBOX REPLY" << buttonCodeToDisplayString(reply);
 
     redirection(QUrl(QStringLiteral("messagebox:")));
     return KIO::WorkerResult::pass();

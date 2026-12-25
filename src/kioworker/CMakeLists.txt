@@ -8,6 +8,7 @@ target_sources(kioworker PRIVATE
 
 target_link_libraries(kioworker
    KF6::KIOCore
+   Sonic::Logging
 )
 
 install(TARGETS kioworker DESTINATION ${KDE_INSTALL_LIBEXECDIR_KF})

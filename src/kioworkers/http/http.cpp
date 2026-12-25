@@ -13,7 +13,6 @@
 */
 
 #include "http.h"
-#include "debug.h"
 #include "kioglobal_p.h"
 
 #include <QAuthenticator>
@@ -29,6 +28,7 @@
 #include <QTemporaryFile>
 
 #include <KLocalizedString>
+#include <Sonic/Logging/Log>
 
 #include <authinfo.h>
 #include <ksslcertificatemanager.h>
@@ -36,6 +36,8 @@
 #ifndef Q_OS_WIN
 #include <sys/utsname.h>
 #endif
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.workers.http")
 
 // Pseudo plugin class to embed meta data
 class KIOPluginForMetaData : public QObject
@@ -257,7 +259,7 @@ void HTTPProtocol::handleSslErrors(QNetworkReply *reply, const QList<QSslError> 
 
     const QList<QSslError> fatalErrors = KSslCertificateManager::nonIgnorableErrors(sslErrors);
     if (!fatalErrors.isEmpty()) {
-        qCWarning(KIOHTTP_LOG) << "SSL errors that cannot be ignored occurred" << fatalErrors;
+        sonicWarning() << "SSL errors that cannot be ignored occurred" << fatalErrors;
         Q_EMIT errorOut(KIO::ERR_CANNOT_CONNECT);
         return;
     }
@@ -921,7 +923,7 @@ KIO::WorkerResult HTTPProtocol::davStatList(const QUrl &url, bool stat)
             if (entry.stringValue(KIO::UDSEntry::UDS_MIME_TYPE).isEmpty() && entry.numberValue(KIO::UDSEntry::UDS_FILE_TYPE) != S_IFDIR) {
                 QMimeType mime = db.mimeTypeForFile(thisURL.path(), QMimeDatabase::MatchExtension);
                 if (mime.isValid() && !mime.isDefault()) {
-                    // qCDebug(KIO_HTTP) << "Setting" << mime.name() << "as guessed MIME type for" << thisURL.path();
+                    // sonicDebug() << "Setting" << mime.name() << "as guessed MIME type for" << thisURL.path();
                     entry.fastInsert(KIO::UDSEntry::UDS_GUESSED_MIME_TYPE, mime.name());
                 }
             }
@@ -933,7 +935,7 @@ KIO::WorkerResult HTTPProtocol::davStatList(const QUrl &url, bool stat)
             }
             listEntry(entry);
         } else {
-            // qCDebug(KIO_HTTP) << "Error: no URL contained in response to PROPFIND on" << url;
+            // sonicDebug() << "Error: no URL contained in response to PROPFIND on" << url;
         }
     }
 
@@ -960,20 +962,20 @@ void HTTPProtocol::davParsePropstats(const QDomNodeList &propstats, KIO::UDSEntr
         QDomElement status = propstat.namedItem(QStringLiteral("status")).toElement();
         if (status.isNull()) {
             // error, no status code in this propstat
-            // qCDebug(KIO_HTTP) << "Error, no status code in this propstat";
+            // sonicDebug() << "Error, no status code in this propstat";
             return;
         }
 
         int code = codeFromResponse(status.text());
 
         if (code != 200) {
-            // qCDebug(KIO_HTTP) << "Got status code" << code << "(this may mean that some properties are unavailable)";
+            // sonicDebug() << "Got status code" << code << "(this may mean that some properties are unavailable)";
             continue;
         }
 
         QDomElement prop = propstat.namedItem(QStringLiteral("prop")).toElement();
         if (prop.isNull()) {
-            // qCDebug(KIO_HTTP) << "Error: no prop segment in this propstat.";
+            // sonicDebug() << "Error: no prop segment in this propstat.";
             return;
         }
 
@@ -1001,7 +1003,7 @@ void HTTPProtocol::davParsePropstats(const QDomNodeList &propstats, KIO::UDSEntr
                 if (datetime.isValid()) {
                     entry.replace(KIO::UDSEntry::UDS_CREATION_TIME, datetime.toSecsSinceEpoch());
                 } else {
-                    qWarning() << "Failed to parse creationdate" << property.text() << property.attribute(QStringLiteral("dt"));
+                    sonicWarning() << "Failed to parse creationdate" << property.text() << property.attribute(QStringLiteral("dt"));
                 }
             } else if (property.tagName() == QLatin1String("getcontentlength")) {
                 // Content length (file size)
@@ -1042,7 +1044,7 @@ void HTTPProtocol::davParsePropstats(const QDomNodeList &propstats, KIO::UDSEntr
                     entry.replace(KIO::UDSEntry::UDS_MODIFICATION_TIME, datetime.toSecsSinceEpoch());
                     entry.replace(KIO::UDSEntry::UDS_MODIFICATION_TIME_NS_OFFSET, datetime.time().msec() * 1000000);
                 } else {
-                    qWarning() << "Failed to parse getlastmodified" << property.text() << property.attribute(QStringLiteral("dt"));
+                    sonicWarning() << "Failed to parse getlastmodified" << property.text() << property.attribute(QStringLiteral("dt"));
                 }
             } else if (property.tagName() == QLatin1String("getetag")) {
                 // Entity tag
@@ -1090,7 +1092,7 @@ void HTTPProtocol::davParsePropstats(const QDomNodeList &propstats, KIO::UDSEntr
                     quotaAvailable = available;
                 }
             } else {
-                // qCDebug(KIO_HTTP) << "Found unknown webdav property:" << property.tagName();
+                // sonicDebug() << "Found unknown webdav property:" << property.tagName();
             }
         }
     }
@@ -1336,10 +1338,10 @@ bool HTTPProtocol::davDestinationExists(const QUrl &url)
 
     if (response.httpCode >= 200 && response.httpCode < 300) {
         // 2XX means the file exists. This includes 207 (multi-status response).
-        // qCDebug(KIO_HTTP) << "davDestinationExists: file exists. code:" << m_request.responseCode;
+        // sonicDebug() << "davDestinationExists: file exists. code:" << m_request.responseCode;
         return true;
     } else {
-        // qCDebug(KIO_HTTP) << "davDestinationExists: file does not exist. code:" << m_request.responseCode;
+        // sonicDebug() << "davDestinationExists: file does not exist. code:" << m_request.responseCode;
     }
 
     return false;
@@ -1358,7 +1360,7 @@ KIO::WorkerResult HTTPProtocol::davGeneric(const QUrl &url, KIO::HTTP_METHOD met
             depth = metaData(QStringLiteral("davDepth")).toInt();
         } else {
             // TODO is warning here appropriate?
-            qWarning() << "Performing DAV PROPFIND or REPORT without specifying davDepth";
+            sonicWarning() << "Performing DAV PROPFIND or REPORT without specifying davDepth";
         }
 
         extraHeaders.insert("Depth", QByteArray::number(depth));

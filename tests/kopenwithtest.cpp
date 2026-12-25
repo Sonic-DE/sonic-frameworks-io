@@ -7,8 +7,8 @@
 */
 
 #include <QApplication>
-#include <QDebug>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 #include <kopenwithdialog.h>
 
 int main(int argc, char **argv)
@@ -22,9 +22,9 @@ int main(int argc, char **argv)
     // Test with one URL
     KOpenWithDialog *dlg = new KOpenWithDialog(list, QString(), QString());
     if (dlg->exec()) {
-        qDebug() << "Dialog ended successfully\ntext: " << dlg->text();
+        sonicDebug() << "Dialog ended successfully\ntext: " << dlg->text();
     } else {
-        qDebug() << "Dialog was canceled.";
+        sonicDebug() << "Dialog was canceled.";
     }
     delete dlg;
 
@@ -32,9 +32,9 @@ int main(int argc, char **argv)
     list += QUrl(QStringLiteral("http://www.kde.org/index.html"));
     dlg = new KOpenWithDialog(list, QString(), QString(), nullptr);
     if (dlg->exec()) {
-        qDebug() << "Dialog ended successfully\ntext: " << dlg->text();
+        sonicDebug() << "Dialog ended successfully\ntext: " << dlg->text();
     } else {
-        qDebug() << "Dialog was canceled.";
+        sonicDebug() << "Dialog was canceled.";
     }
     delete dlg;
 
@@ -42,9 +42,9 @@ int main(int argc, char **argv)
     QString mimetype = QStringLiteral("text/plain");
     dlg = new KOpenWithDialog(mimetype, QStringLiteral("kwrite"), nullptr);
     if (dlg->exec()) {
-        qDebug() << "Dialog ended successfully\ntext: " << dlg->text();
+        sonicDebug() << "Dialog ended successfully\ntext: " << dlg->text();
     } else {
-        qDebug() << "Dialog was canceled.";
+        sonicDebug() << "Dialog was canceled.";
     }
     delete dlg;
 

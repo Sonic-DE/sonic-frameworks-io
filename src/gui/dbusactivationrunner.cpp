@@ -7,8 +7,8 @@
 
 #include "dbusactivationrunner_p.h"
 
-#include "kiogui_debug.h"
 #include <KWindowSystem>
+#include <Sonic/Logging/Log>
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -23,15 +23,15 @@ bool DBusActivationRunner::activationPossible(const KService::Ptr service, KIO::
     }
     if (service->property<bool>(QStringLiteral("DBusActivatable"))) {
         if (service->desktopEntryName().count(QLatin1Char('.')) < 2) {
-            qCWarning(KIO_GUI) << "Cannot activate" << service->desktopEntryName() << "doesn't have enough '.' for a well-formed service name";
+            sonicWarning() << "Cannot activate" << service->desktopEntryName() << "doesn't have enough '.' for a well-formed service name";
             return false;
         }
         if (!suggestedFileName.isEmpty()) {
-            qCDebug(KIO_GUI) << "Cannot activate" << service->desktopEntryName() << "because suggestedFileName is set";
+            sonicDebug() << "Cannot activate" << service->desktopEntryName() << "because suggestedFileName is set";
             return false;
         }
         if (flags & KIO::ApplicationLauncherJob::DeleteTemporaryFiles) {
-            qCDebug(KIO_GUI) << "Cannot activate" << service->desktopEntryName() << "because DeleteTemporaryFiles is set";
+            sonicDebug() << "Cannot activate" << service->desktopEntryName() << "because DeleteTemporaryFiles is set";
             return false;
         }
         return true;

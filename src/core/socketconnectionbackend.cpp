@@ -20,7 +20,7 @@
 #include <QTemporaryFile>
 #include <cerrno>
 
-#include "kiocoreconnectiondebug.h"
+#include <Sonic/Logging/Log>
 
 using namespace KIO;
 
@@ -52,10 +52,10 @@ void SocketConnectionBackend::setSuspended(bool enable)
     Q_ASSERT(!localServer); // !tcpServer as well
 
     if (enable) {
-        // qCDebug(KIO_CORE) << socket << "suspending";
+        // sonicDebug() << socket << "suspending";
         socket->setReadBufferSize(1);
     } else {
-        // qCDebug(KIO_CORE) << socket << "resuming";
+        // sonicDebug() << socket << "resuming";
         // On Unix, growing the read buffer re-enables the read notifier by itself,
         // so data that arrived while suspended is picked up again.
         socket->setReadBufferSize(StandardBufferSize);
@@ -187,7 +187,7 @@ bool SocketConnectionBackend::sendCommand(int cmd, const QByteArray &data)
 
     // The header holds the size in six hex digits, so that is as much as one message can carry.
     if (data.size() > 0xffffff) {
-        qCWarning(KIO_CORE_CONNECTION) << "Message of" << data.size() << "bytes is too much for one command";
+        sonicWarning() << "Message of" << data.size() << "bytes is too much for one command";
         return false;
     }
 
@@ -196,7 +196,7 @@ bool SocketConnectionBackend::sendCommand(int cmd, const QByteArray &data)
     socket->write(buffer, HeaderSize);
     socket->write(data);
 
-    // qCDebug(KIO_CORE) << this << "Sending command" << hex << cmd << "of"
+    // sonicDebug() << this << "Sending command" << hex << cmd << "of"
     //         << data.size() << "bytes (" << socket->bytesToWrite()
     //         << "bytes left to write )";
 
@@ -206,7 +206,7 @@ bool SocketConnectionBackend::sendCommand(int cmd, const QByteArray &data)
     }
 
     if (socket->state() != QLocalSocket::LocalSocketState::ConnectedState) {
-        qCWarning(KIO_CORE_CONNECTION) << "Socket not connected" << socket->error();
+        sonicWarning() << "Socket not connected" << socket->error();
     }
 
     return socket->state() == QLocalSocket::LocalSocketState::ConnectedState;
@@ -218,12 +218,12 @@ ConnectionBackend *SocketConnectionBackend::nextPendingConnection()
     Q_ASSERT(localServer);
     Q_ASSERT(!socket);
 
-    qCDebug(KIO_CORE_CONNECTION) << "Got a new connection";
+    sonicDebug() << "Got a new connection";
 
     QLocalSocket *newSocket = localServer->nextPendingConnection();
 
     if (!newSocket) {
-        qCDebug(KIO_CORE_CONNECTION) << "... nevermind";
+        sonicDebug() << "... nevermind";
         return nullptr; // there was no connection...
     }
 
@@ -247,7 +247,7 @@ void SocketConnectionBackend::socketReadyRead()
             return;
         }
 
-        qCDebug(KIO_CORE_CONNECTION) << this << "Got" << socket->bytesAvailable() << "bytes";
+        sonicDebug() << this << "Got" << socket->bytesAvailable() << "bytes";
         if (!pendingTask.has_value()) {
             // We have to read the header
             char buffer[HeaderSize];
@@ -277,14 +277,14 @@ void SocketConnectionBackend::socketReadyRead()
             pendingData.clear();
             pendingData.reserve(len);
 
-            qCDebug(KIO_CORE_CONNECTION) << this << "Beginning of command" << pendingTask->cmd << "of size" << pendingLen;
+            sonicDebug() << this << "Beginning of command" << pendingTask->cmd << "of size" << pendingLen;
         }
 
         QPointer<ConnectionBackend> that = this;
 
         const auto alreadyRead = pendingData.size();
         const auto toRead = std::min<off_t>(socket->bytesAvailable(), pendingLen - alreadyRead);
-        qCDebug(KIO_CORE_CONNECTION) << socket << "Want to read" << toRead << "bytes; appending to already existing bytes" << alreadyRead;
+        sonicDebug() << socket << "Want to read" << toRead << "bytes; appending to already existing bytes" << alreadyRead;
         // Read into the buffer the command is collected in, rather than into one of its own.
         pendingData.resize(alreadyRead + toRead);
         const auto wasRead = socket->read(pendingData.data() + alreadyRead, toRead);
@@ -292,7 +292,7 @@ void SocketConnectionBackend::socketReadyRead()
 
         if (pendingData.size() == pendingLen) { // read all data of this task -> emit it and reset
             signalEmitted = true;
-            qCDebug(KIO_CORE_CONNECTION) << "emitting task" << pendingTask->cmd << pendingData.size();
+            sonicDebug() << "emitting task" << pendingTask->cmd << pendingData.size();
             pendingTask->payload = std::move(pendingData);
             Q_EMIT commandReceived(pendingTask.value());
 

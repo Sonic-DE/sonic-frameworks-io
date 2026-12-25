@@ -7,6 +7,7 @@
 #include <QCommandLineParser>
 #include <QGuiApplication>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 #include <KIO/FavIconRequestJob>
 
@@ -19,7 +20,7 @@ int main(int argc, char **argv)
     parser.process(app);
 
     if (parser.positionalArguments().length() != 1) {
-        qWarning() << "Wrong number of arguments";
+        sonicWarning() << "Wrong number of arguments";
         return 2;
     }
 

@@ -9,7 +9,7 @@
 #include "krecentdocument.h"
 #include "krecentdocument_p.h"
 
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 
 #include <QCoreApplication>
 #include <QDir>
@@ -120,12 +120,12 @@ static bool removeOldestEntries(int &maxEntries)
     QLockFile lockFile(xbelPath() + QLatin1String(".lock"));
     lockFile.setStaleLockTime(0);
     if (!lockFile.tryLock(100)) { // give it 100ms
-        qCWarning(KIO_CORE) << "Failed to lock recently used";
+        sonicWarning() << "Failed to lock recently used";
         return false;
     }
 
     if (!input.open(QIODevice::ReadOnly)) {
-        qCWarning(KIO_CORE) << "Failed to open existing recently used" << input.errorString();
+        sonicWarning() << "Failed to open existing recently used" << input.errorString();
         return false;
     }
 
@@ -135,7 +135,7 @@ static bool removeOldestEntries(int &maxEntries)
 
     auto xbelTags = document.elementsByTagName(xbelTag);
     if (xbelTags.length() != 1) {
-        qCWarning(KIO_CORE) << "Invalid Xbel file, missing xbel element";
+        sonicWarning() << "Invalid Xbel file, missing xbel element";
         return false;
     }
     auto xbelElement = xbelTags.item(0);
@@ -177,7 +177,7 @@ static bool addToXbel(const QUrl &url,
                       const QString &mimeTypeHint = {})
 {
     if (!QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))) {
-        qCWarning(KIO_CORE) << "Could not create GenericDataLocation";
+        sonicWarning() << "Could not create GenericDataLocation";
         return false;
     }
 
@@ -185,7 +185,7 @@ static bool addToXbel(const QUrl &url,
     QLockFile lockFile(xbelPath() + QLatin1String(".lock"));
     lockFile.setStaleLockTime(0);
     if (!lockFile.tryLock(100)) { // give it 100ms
-        qCWarning(KIO_CORE) << "Failed to lock recently used";
+        sonicWarning() << "Failed to lock recently used";
         return false;
     }
 
@@ -194,9 +194,9 @@ static bool addToXbel(const QUrl &url,
     if (input.open(QIODevice::ReadOnly)) {
         existingContent = input.readAll();
     } else if (!input.exists()) { // That it doesn't exist is a very uncommon case
-        qCDebug(KIO_CORE) << input.fileName() << "does not exist, creating new";
+        sonicDebug() << input.fileName() << "does not exist, creating new";
     } else {
-        qCWarning(KIO_CORE) << "Failed to open existing recently used" << input.errorString();
+        sonicWarning() << "Failed to open existing recently used" << input.errorString();
         return false;
     }
 
@@ -205,16 +205,16 @@ static bool addToXbel(const QUrl &url,
     xml.readNextStartElement();
     if (!existingContent.isEmpty()) {
         if (xml.name().isEmpty() || xml.name() != xbelTag || !xml.attributes().hasAttribute(versionAttribute)) {
-            qCDebug(KIO_CORE) << "The recently-used.xbel is not an XBEL file, overwriting.";
+            sonicDebug() << "The recently-used.xbel is not an XBEL file, overwriting.";
         } else if (xml.attributes().value(versionAttribute) != expectedVersion) {
-            qCDebug(KIO_CORE) << "The recently-used.xbel is not an XBEL version 1.0 file but has version: " << xml.attributes().value(versionAttribute)
-                              << ", overwriting.";
+            sonicDebug() << "The recently-used.xbel is not an XBEL version 1.0 file but has version: " << xml.attributes().value(versionAttribute)
+                         << ", overwriting.";
         }
     }
 
     QSaveFile outputFile(xbelPath());
     if (!outputFile.open(QIODevice::WriteOnly)) {
-        qCWarning(KIO_CORE) << "Failed to recently-used.xbel for writing:" << outputFile.errorString();
+        sonicWarning() << "Failed to recently-used.xbel for writing:" << outputFile.errorString();
         return false;
     }
 
@@ -350,10 +350,10 @@ static bool addToXbel(const QUrl &url,
             output.writeComment(xml.text().toString());
             break;
         case QXmlStreamReader::EndDocument:
-            qCWarning(KIO_CORE) << "Malformed, got end document before end of xbel" << xml.tokenString() << url;
+            sonicWarning() << "Malformed, got end document before end of xbel" << xml.tokenString() << url;
             return false;
         default:
-            qCWarning(KIO_CORE) << "unhandled token" << xml.tokenString() << url;
+            sonicWarning() << "unhandled token" << xml.tokenString() << url;
             break;
         }
     }
@@ -434,14 +434,14 @@ static QMap<QUrl, QDateTime> xbelRecentlyUsedList()
     QMap<QUrl, QDateTime> ret;
     QFile input(xbelPath());
     if (!input.open(QIODevice::ReadOnly)) {
-        qCWarning(KIO_CORE) << "Failed to open" << input.fileName() << input.errorString();
+        sonicWarning() << "Failed to open" << input.fileName() << input.errorString();
         return ret;
     }
 
     QXmlStreamReader xml(&input);
     xml.readNextStartElement();
     if (xml.name() != QLatin1String("xbel") || xml.attributes().value(QLatin1String("version")) != QLatin1String("1.0")) {
-        qCWarning(KIO_CORE) << "The file is not an XBEL version 1.0 file.";
+        sonicWarning() << "The file is not an XBEL version 1.0 file.";
         return ret;
     }
 
@@ -452,7 +452,7 @@ static QMap<QUrl, QDateTime> xbelRecentlyUsedList()
 
         const auto urlString = xml.attributes().value(QLatin1String("href"));
         if (urlString.isEmpty()) {
-            qCInfo(KIO_CORE) << "Invalid bookmark in" << input.fileName();
+            sonicInfo() << "Invalid bookmark in" << input.fileName();
             continue;
         }
         const QUrl url = QUrl::fromEncoded(urlString.toLatin1());
@@ -473,7 +473,7 @@ static QMap<QUrl, QDateTime> xbelRecentlyUsedList()
     }
 
     if (xml.hasError()) {
-        qCWarning(KIO_CORE) << "Failed to read" << input.fileName() << xml.errorString();
+        sonicWarning() << "Failed to read" << input.fileName() << xml.errorString();
     }
 
     return ret;
@@ -517,7 +517,7 @@ static void addImpl(const QUrl &url, const QString &desktopEntryName, KRecentDoc
         return; // inside tmp resource, do not save
     }
 
-    // qDebug() << "KRecentDocument::add for " << openStr;
+    // sonicDebug() << "KRecentDocument::add for " << openStr;
     KConfigGroup config = KSharedConfig::openConfig()->group("RecentDocuments"_L1);
     bool useRecent = config.readEntry("UseRecent"_L1, true);
     int maxEntries = config.readEntry("MaxEntries"_L1, 300);
@@ -532,7 +532,7 @@ static void addImpl(const QUrl &url, const QString &desktopEntryName, KRecentDoc
     }
 
     if (!addToXbel(url, desktopEntryName, groups, maxEntries, ignoreHidden, mimeTypeHint)) {
-        qCWarning(KIO_CORE) << "Failed to add to recently used bookmark file";
+        sonicWarning() << "Failed to add to recently used bookmark file";
     }
 }
 
@@ -568,12 +568,12 @@ void KRecentDocument::removeFile(const QUrl &url)
     QLockFile lockFile(xbelPath() + QLatin1String(".lock"));
     lockFile.setStaleLockTime(0);
     if (!lockFile.tryLock(100)) { // give it 100ms
-        qCWarning(KIO_CORE) << "Failed to lock recently used";
+        sonicWarning() << "Failed to lock recently used";
         return;
     }
 
     if (!input.open(QIODevice::ReadOnly)) {
-        qCWarning(KIO_CORE) << "Failed to open existing recently used" << input.errorString();
+        sonicWarning() << "Failed to open existing recently used" << input.errorString();
         return;
     }
 
@@ -583,7 +583,7 @@ void KRecentDocument::removeFile(const QUrl &url)
 
     auto xbelTags = document.elementsByTagName(xbelTag);
     if (xbelTags.length() != 1) {
-        qCWarning(KIO_CORE) << "Invalid Xbel file, missing xbel element";
+        sonicWarning() << "Invalid Xbel file, missing xbel element";
         return;
     }
     auto xbelElement = xbelTags.item(0);
@@ -595,7 +595,7 @@ void KRecentDocument::removeFile(const QUrl &url)
 
         const auto hrefValue = node.attributes().namedItem(hrefAttribute);
         if (!hrefValue.isAttr() || hrefValue.nodeValue().isEmpty()) {
-            qCInfo(KIO_CORE) << "Invalid bookmark in" << input.fileName() << "invalid href attribute";
+            sonicInfo() << "Invalid bookmark in" << input.fileName() << "invalid href attribute";
             continue;
         }
 
@@ -608,7 +608,7 @@ void KRecentDocument::removeFile(const QUrl &url)
 
     if (fileChanged) {
         if (!input.open(QIODevice::WriteOnly) || (input.write(document.toByteArray(2)) < 0)) {
-            qCWarning(KIO_CORE) << "Couldn't save bookmark file " << input.fileName();
+            sonicWarning() << "Couldn't save bookmark file " << input.fileName();
         }
     }
 }
@@ -624,12 +624,12 @@ void KRecentDocument::removeApplication(const QString &desktopEntryName)
     QLockFile lockFile(xbelPath() + QLatin1String(".lock"));
     lockFile.setStaleLockTime(0);
     if (!lockFile.tryLock(100)) { // give it 100ms
-        qCWarning(KIO_CORE) << "Failed to lock recently used";
+        sonicWarning() << "Failed to lock recently used";
         return;
     }
 
     if (!input.open(QIODevice::ReadOnly)) {
-        qCWarning(KIO_CORE) << "Failed to open existing recently used" << input.errorString();
+        sonicWarning() << "Failed to open existing recently used" << input.errorString();
         return;
     }
 
@@ -639,7 +639,7 @@ void KRecentDocument::removeApplication(const QString &desktopEntryName)
 
     auto xbelTags = document.elementsByTagName(xbelTag);
     if (xbelTags.length() != 1) {
-        qCWarning(KIO_CORE) << "Invalid Xbel file, missing xbel element";
+        sonicWarning() << "Invalid Xbel file, missing xbel element";
         return;
     }
     auto xbelElement = xbelTags.item(0);
@@ -650,18 +650,18 @@ void KRecentDocument::removeApplication(const QString &desktopEntryName)
         const auto bookmarkNode = bookmarkList.item(i);
         const auto infoNode = bookmarkNode.firstChild();
         if (!infoNode.isElement()) {
-            qCWarning(KIO_CORE) << "Invalid Xbel file, missing info element";
+            sonicWarning() << "Invalid Xbel file, missing info element";
             return;
         }
         const auto metadataElement = infoNode.firstChild();
         if (!metadataElement.isElement()) {
-            qCWarning(KIO_CORE) << "Invalid Xbel file, missing metadata element";
+            sonicWarning() << "Invalid Xbel file, missing metadata element";
             return;
         }
 
         auto bookmarksElement = metadataElement.firstChildElement(applicationsBookmarkTag);
         if (!bookmarksElement.isElement()) {
-            qCWarning(KIO_CORE) << "Invalid Xbel file, missing bookmarks element";
+            sonicWarning() << "Invalid Xbel file, missing bookmarks element";
             return;
         }
 
@@ -683,7 +683,7 @@ void KRecentDocument::removeApplication(const QString &desktopEntryName)
 
     if (fileChanged) {
         if (!input.open(QIODevice::WriteOnly) || (input.write(document.toByteArray(2)) < 0)) {
-            qCWarning(KIO_CORE) << "Couldn't save bookmark file " << input.fileName();
+            sonicWarning() << "Couldn't save bookmark file " << input.fileName();
         }
     }
 }
@@ -699,12 +699,12 @@ void KRecentDocument::removeBookmarksModifiedSince(const QDateTime &since)
     QLockFile lockFile(xbelPath() + QLatin1String(".lock"));
     lockFile.setStaleLockTime(0);
     if (!lockFile.tryLock(100)) { // give it 100ms
-        qCWarning(KIO_CORE) << "Failed to lock recently used";
+        sonicWarning() << "Failed to lock recently used";
         return;
     }
 
     if (!input.open(QIODevice::ReadOnly)) {
-        qCWarning(KIO_CORE) << "Failed to open existing recently used" << input.errorString();
+        sonicWarning() << "Failed to open existing recently used" << input.errorString();
         return;
     }
 
@@ -714,7 +714,7 @@ void KRecentDocument::removeBookmarksModifiedSince(const QDateTime &since)
 
     auto xbelTags = document.elementsByTagName(xbelTag);
     if (xbelTags.length() != 1) {
-        qCWarning(KIO_CORE) << "Invalid Xbel file, missing xbel element";
+        sonicWarning() << "Invalid Xbel file, missing xbel element";
         return;
     }
     auto xbelElement = xbelTags.item(0);
@@ -733,7 +733,7 @@ void KRecentDocument::removeBookmarksModifiedSince(const QDateTime &since)
     }
     if (fileChanged) {
         if (!input.open(QIODevice::WriteOnly) || (input.write(document.toByteArray(2)) < 0)) {
-            qCWarning(KIO_CORE) << "Couldn't save bookmark file " << input.fileName();
+            sonicWarning() << "Couldn't save bookmark file " << input.fileName();
         }
     }
 }

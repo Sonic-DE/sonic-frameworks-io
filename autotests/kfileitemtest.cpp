@@ -8,6 +8,7 @@
 #include "kfileitemtest.h"
 #include "ksycocatestmenu.h"
 #include <QTest>
+#include <Sonic/Logging/Log>
 #include <kfileitem.h>
 #include <kfileitemlistproperties.h>
 
@@ -376,7 +377,7 @@ void KFileItemTest::testMimeTypeOnDemand()
         QVERIFY(fileItem.currentMimeType().isDefault());
         QVERIFY(!fileItem.isMimeTypeKnown());
         QVERIFY(!fileItem.isFinalIconKnown());
-        // qDebug() << fileItem.determineMimeType().name();
+        // sonicDebug() << fileItem.determineMimeType().name();
         QCOMPARE(fileItem.determineMimeType().name(), QStringLiteral("application/x-zerosize"));
         QCOMPARE(fileItem.mimetype(), QStringLiteral("application/x-zerosize"));
         QVERIFY(fileItem.isMimeTypeKnown());
@@ -879,7 +880,7 @@ void KFileItemTest::testIconNameForUrl()
     QFETCH(QString, expectedIcon);
 
     if (KIO::iconNameForUrl(url) != expectedIcon) {
-        qDebug() << url;
+        sonicDebug() << url;
         QCOMPARE(KIO::iconNameForUrl(url), expectedIcon);
     }
 }

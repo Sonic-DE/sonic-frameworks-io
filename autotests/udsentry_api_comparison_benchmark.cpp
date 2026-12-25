@@ -7,6 +7,7 @@
 */
 
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 #include <QHash>
 #include <QList>
@@ -873,7 +874,7 @@ void printSpaceUsed(UdsEntryBenchmark *bench)
 {
     T entry;
     fillUDSEntries<T>(entry, bench->now_time_t, bench->nameStr, bench->groupStr);
-    qDebug() << typeid(T).name() << " memory used" << entry.spaceUsed();
+    sonicDebug() << typeid(T).name() << " memory used" << entry.spaceUsed();
 }
 
 void UdsEntryBenchmark::testspaceUsed()

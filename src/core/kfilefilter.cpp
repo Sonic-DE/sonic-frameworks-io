@@ -13,7 +13,7 @@
 #include <QMimeDatabase>
 #include <algorithm>
 
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 
 class KFileFilterPrivate : public QSharedData
 {
@@ -150,7 +150,7 @@ bool KFileFilter::isValid() const
 QString KFileFilter::toFilterString() const
 {
     if (!d->m_filePatterns.isEmpty() && !d->m_mimePatterns.isEmpty()) {
-        qCWarning(KIO_CORE) << "KFileFilters with both mime and file patterns cannot be converted to filter strings";
+        sonicWarning() << "KFileFilters with both mime and file patterns cannot be converted to filter strings";
         return QString();
     }
 
@@ -175,7 +175,7 @@ QString KFileFilter::toFilterString() const
 KFileFilter KFileFilter::fromMimeType(const QString &mimeType)
 {
     if (mimeType.isEmpty()) {
-        qCWarning(KIO_CORE) << "KFileFilter::fromMimeType() called with empty input";
+        sonicWarning() << "KFileFilter::fromMimeType() called with empty input";
 
         KFileFilter filter;
         filter.d->m_isValid = false;
@@ -189,7 +189,7 @@ KFileFilter KFileFilter::fromMimeType(const QString &mimeType)
         KFileFilter filter(type.comment(), {}, {mimeType});
         return filter;
     } else {
-        qCWarning(KIO_CORE) << "KFileFilter::fromMimeType() called with unknown MIME type" << mimeType;
+        sonicWarning() << "KFileFilter::fromMimeType() called with unknown MIME type" << mimeType;
 
         KFileFilter filter;
         filter.d->m_isValid = false;

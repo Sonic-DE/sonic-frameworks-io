@@ -17,7 +17,6 @@
 
 #include <KIconLoader>
 #include <KLocalizedString>
-#include <QDebug>
 #include <kio/global.h>
 
 #include <algorithm>
@@ -124,7 +123,7 @@ void KUrlComboBoxPrivate::init(KUrlComboBox::Mode mode)
 
 QStringList KUrlComboBox::urls() const
 {
-    // qDebug() << "::urls()";
+    // sonicDebug() << "::urls()";
     QStringList list;
     QString url;
     for (int i = static_cast<int>(d->defaultList.size()); i < count(); i++) {
@@ -301,7 +300,7 @@ void KUrlComboBoxPrivate::insertUrlItem(const KUrlComboItem *item)
 {
     Q_ASSERT(item);
 
-    // qDebug() << "insertURLItem " << d->textForItem(item);
+    // sonicDebug() << "insertURLItem " << d->textForItem(item);
     int id = m_parent->count();
     m_parent->KComboBox::insertItem(id, item->icon, textForItem(item));
     itemMapper.insert(id, item);

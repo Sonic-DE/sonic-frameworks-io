@@ -37,7 +37,6 @@
 #include <chrono>
 
 #include <KLocalizedString>
-#include <QDebug>
 #include <kmountpoint.h>
 
 #include <QDataStream>
@@ -140,12 +139,12 @@ bool FileProtocol::copyXattrs(const int src_fd, const int dest_fd, XattrNamespac
             continue;
         }
         if (listlen == 0) {
-            // qCDebug(KIO_FILE) << "the file doesn't have any xattr";
+            // sonicDebug() << "the file doesn't have any xattr";
             return true;
         }
         Q_ASSERT_X(listlen == -1, "copyXattrs", "unexpected return value from listxattr");
         if (listlen == -1 && errno == ENOTSUP) {
-            qCDebug(KIO_FILE) << "source filesystem does not support xattrs";
+            sonicDebug() << "source filesystem does not support xattrs";
         }
         return false;
     }
@@ -231,7 +230,7 @@ bool FileProtocol::copyXattrs(const int src_fd, const int dest_fd, XattrNamespac
         ssize_t destlen = extattr_set_fd(dest_fd, EXTATTR_NAMESPACE_USER, key.constData(), value.constData(), valuelen);
 #endif
         if (destlen == -1 && errno == ENOTSUP) {
-            qCDebug(KIO_FILE) << "Destination filesystem does not support xattrs";
+            sonicDebug() << "Destination filesystem does not support xattrs";
             return false;
         }
         if (destlen == -1 && (errno == ENOSPC || errno == EDQUOT)) {
@@ -707,7 +706,7 @@ void preserveAttrs([[maybe_unused]] int sourceFd,
             createdModeAlreadyCorrect = ::fstat(destFd, &created) == 0 && (created.st_mode & mode_t(07777)) == mode;
         }
         if (!createdModeAlreadyCorrect && ::fchmod(destFd, mode) != 0) {
-            qCWarning(KIO_FILE) << "copy: could not preserve permissions:" << strerror(errno);
+            sonicWarning() << "copy: could not preserve permissions:" << strerror(errno);
         }
     }
 
@@ -723,7 +722,7 @@ void preserveAttrs([[maybe_unused]] int sourceFd,
     ut[1].tv_usec = 0;
     if (::futimes(destFd, ut) != 0) {
 #endif
-        qCWarning(KIO_FILE) << "copy: could not preserve timestamps:" << strerror(errno);
+        sonicWarning() << "copy: could not preserve timestamps:" << strerror(errno);
     }
 
     // Group first, then owner, so a non-root worker still sets the group before a denied owner
@@ -733,11 +732,11 @@ void preserveAttrs([[maybe_unused]] int sourceFd,
         const bool groupComesFromDir = destDirGroup.imposedByDir;
         const bool groupAlreadyRight = groupComesFromDir || (destFreshlyCreated && st.st_gid == destDirGroup.createdGid);
         if (!groupAlreadyRight && ::fchown(destFd, -1 /*keep user*/, st.st_gid) != 0) {
-            qCWarning(KIO_FILE) << "copy: could not preserve group:" << strerror(errno);
+            sonicWarning() << "copy: could not preserve group:" << strerror(errno);
         }
         const bool ownerAlreadyRight = destFreshlyCreated && st.st_uid == euid;
         if (!ownerAlreadyRight && ::fchown(destFd, st.st_uid, -1 /*keep group*/) != 0) {
-            qCWarning(KIO_FILE) << "copy: could not preserve owner:" << strerror(errno);
+            sonicWarning() << "copy: could not preserve owner:" << strerror(errno);
         }
     }
 
@@ -748,7 +747,7 @@ void preserveAttrs([[maybe_unused]] int sourceFd,
     if (request.preserveAcl) {
         if (acl_t acl = acl_get_fd(sourceFd)) {
             if (FileProtocol::isExtendedACL(acl) && acl_set_fd(destFd, acl) != 0) {
-                qCWarning(KIO_FILE) << "copy: could not preserve ACL:" << strerror(errno);
+                sonicWarning() << "copy: could not preserve ACL:" << strerror(errno);
             }
             acl_free(acl);
         }
@@ -859,7 +858,7 @@ CopyReport copyFileAt(int srcDirFd,
     auto cleanupOutput = qScopeGuard([&] {
         const int e = errno; // the failure is what the caller reads
         if (::unlinkat(destDirFd, outName.constData(), 0) != 0 && errno != ENOENT) {
-            qCWarning(KIO_FILE) << "Could not delete partially copied file" << QFile::decodeName(outName);
+            sonicWarning() << "Could not delete partially copied file" << QFile::decodeName(outName);
         }
         errno = e;
         bytesCopied = bytesBefore;
@@ -912,7 +911,7 @@ CopyReport copyFileAt(int srcDirFd,
     }
     // The entry of the file in the folder, under its final name.
     if (flush && ::fsync(destDirFd) != 0) {
-        qCWarning(KIO_FILE) << "Could not flush the folder of" << QFile::decodeName(destName) << ":" << strerror(errno);
+        sonicWarning() << "Could not flush the folder of" << QFile::decodeName(destName) << ":" << strerror(errno);
     }
 
     cleanupOutput.dismiss();
@@ -1131,7 +1130,7 @@ void DestinationWriteback::flushFolder()
     }
     const int dirFd = ::open(QFile::encodeName(d->folder).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (dirFd < 0 || ::fsync(dirFd) != 0) {
-        qCWarning(KIO_FILE) << "Could not flush the folder" << d->folder << ":" << strerror(errno);
+        sonicWarning() << "Could not flush the folder" << d->folder << ":" << strerror(errno);
     }
     if (dirFd >= 0) {
         ::close(dirFd);
@@ -1527,7 +1526,7 @@ WorkerResult FileProtocol::copy(const QUrl &_srcUrl, const QUrl &_destUrl, int _
     const QUrl srcUrl = localFileWithoutHostname(_srcUrl);
     const QUrl destUrl = localFileWithoutHostname(_destUrl);
 
-    qCDebug(KIO_FILE) << "copy()" << srcUrl << "to" << destUrl << "mode=" << _mode;
+    sonicDebug() << "copy()" << srcUrl << "to" << destUrl << "mode=" << _mode;
 
     const QString src = srcUrl.toLocalFile();
     const QString dest = destUrl.toLocalFile();
@@ -1661,7 +1660,7 @@ WorkerResult FileProtocol::copy(const QUrl &_srcUrl, const QUrl &_destUrl, int _
         // transfer that had started leaves a destination file for copyFileAt to have removed.
         if (report.err == ECANCELED) {
             if (report.stage == CopyStage::Transfer) {
-                qCDebug(KIO_FILE) << "Clean dest file after KIO worker was killed:" << dest;
+                sonicDebug() << "Clean dest file after KIO worker was killed:" << dest;
             }
             return WorkerResult::fail(KIO::ERR_USER_CANCELED, dest);
         }
@@ -1676,7 +1675,7 @@ WorkerResult FileProtocol::copy(const QUrl &_srcUrl, const QUrl &_destUrl, int _
             }
             return WorkerResult::fail((report.err == ENOSPC || report.err == EDQUOT) ? KIO::ERR_DISK_FULL : KIO::ERR_CANNOT_WRITE, dest);
         case CopyStage::Publish:
-            qCWarning(KIO_FILE) << "Couldn't rename the copy of" << src << "over" << dest << "(" << strerror(report.err) << ")";
+            sonicWarning() << "Couldn't rename the copy of" << src << "over" << dest << "(" << strerror(report.err) << ")";
             return WorkerResult::fail(KIO::ERR_CANNOT_WRITE, dest);
         }
         break;

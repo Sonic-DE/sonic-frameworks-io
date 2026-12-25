@@ -11,11 +11,15 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDataStream>
-#include <QDebug>
 #include <QUrl>
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.ktrash")
 
 int main(int argc, char *argv[])
 {
+    // A command-line tool: its errors also go to stderr.
+    Sonic::Logging::install({.mirrorToStderr = true});
     QCoreApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("ktrash"));
     app.setApplicationVersion(QStringLiteral(PROJECT_VERSION));
@@ -39,7 +43,7 @@ int main(int argc, char *argv[])
         // (and the possibility of a central service at some point)
         KIO::Job *job = KIO::emptyTrash();
         if (!job->exec()) {
-            qCritical() << job->errorString();
+            sonicCritical() << job->errorString();
             return 1;
         }
         return 0;
@@ -53,7 +57,7 @@ int main(int argc, char *argv[])
 
         QUrl trashURL(restoreArg);
         if (!trashURL.isValid() || trashURL.scheme() != QLatin1String("trash")) {
-            qCritical() << "Invalid URL for restoring a trashed file, trash:// URL expected:" << trashURL;
+            sonicCritical() << "Invalid URL for restoring a trashed file, trash:// URL expected:" << trashURL;
             return 1;
         }
 
@@ -62,7 +66,7 @@ int main(int argc, char *argv[])
         stream << (int)3 << trashURL;
         KIO::Job *job = KIO::special(trashURL, packedArgs);
         if (!job->exec()) {
-            qCritical() << job->errorString();
+            sonicCritical() << job->errorString();
             return 1;
         }
         return 0;

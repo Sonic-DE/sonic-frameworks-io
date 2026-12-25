@@ -18,7 +18,7 @@
 #include <KSharedConfig>
 #include <KSslInfoDialog>
 #include <KStandardGuiItem>
-#include <kio_widgets_debug.h>
+#include <Sonic/Logging/Log>
 
 #include <QApplication>
 #include <QDialogButtonBox>
@@ -447,7 +447,7 @@ void KIO::WidgetsAskUserActionHandler::requestUserMessageBox(MessageDialogType t
         dontAskAgainText = QString{}; // No dontAskAgain checkbox
         break;
     default:
-        qCWarning(KIO_WIDGETS) << "Unknown message dialog type" << type;
+        sonicWarning() << "Unknown message dialog type" << type;
         return;
     }
 
@@ -484,7 +484,7 @@ void KIO::WidgetsAskUserActionHandler::requestUserMessageBox(MessageDialogType t
                 btnCode = KIO::WorkerBase::Ok;
                 break;
             default:
-                qCWarning(KIO_WIDGETS) << "Unknown message dialog result" << result;
+                sonicWarning() << "Unknown message dialog result" << result;
                 return;
             }
 

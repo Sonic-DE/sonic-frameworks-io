@@ -11,12 +11,12 @@
 
 #include "deletejob.h"
 #include "filecopyjob.h"
-#include "kiocoredebug.h"
 #include "listjob.h"
 #include "mimetypejob.h"
 #include "mkdirjob.h"
 #include "statjob.h"
 #include "transferjob.h"
+#include <Sonic/Logging/Log>
 
 #include <QEventLoop>
 #include <QMimeDatabase>
@@ -102,7 +102,7 @@ bool ForwardingWorkerBasePrivate::internalRewriteUrl(const QUrl &url, QUrl &newU
 void ForwardingWorkerBase::adjustUDSEntry(KIO::UDSEntry &entry, UDSEntryCreationMode creationMode) const
 {
     const bool listing = (creationMode == UDSEntryCreationInListDir);
-    // qDebug() << "listing==" << listing;
+    // sonicDebug() << "listing==" << listing;
 
     const QString name = entry.stringValue(KIO::UDSEntry::UDS_NAME);
     QString mimetype = entry.stringValue(KIO::UDSEntry::UDS_MIME_TYPE);
@@ -117,8 +117,8 @@ void ForwardingWorkerBase::adjustUDSEntry(KIO::UDSEntry &entry, UDSEntryCreation
         }
         // ## Didn't find a way to use an iterator instead of re-doing a key lookup
         entry.replace(KIO::UDSEntry::UDS_URL, new_url.toString());
-        // qDebug() << "URL =" << url;
-        // qDebug() << "New URL =" << new_url;
+        // sonicDebug() << "URL =" << url;
+        // sonicDebug() << "New URL =" << new_url;
     }
 
     if (mimetype.isEmpty()) {
@@ -134,7 +134,7 @@ void ForwardingWorkerBase::adjustUDSEntry(KIO::UDSEntry &entry, UDSEntryCreation
 
         entry.replace(KIO::UDSEntry::UDS_MIME_TYPE, mimetype);
 
-        // qDebug() << "New MIME type = " << mimetype;
+        // sonicDebug() << "New MIME type = " << mimetype;
     }
 
     if (d->m_processedURL.isLocalFile()) {
@@ -241,7 +241,7 @@ WorkerResult ForwardingWorkerBase::mkdir(const QUrl &url, int permissions)
 
 WorkerResult ForwardingWorkerBase::rename(const QUrl &src, const QUrl &dest, JobFlags flags)
 {
-    qCDebug(KIO_CORE) << "rename" << src << dest;
+    sonicDebug() << "rename" << src << dest;
 
     QUrl new_src;
     QUrl new_dest;
@@ -259,7 +259,7 @@ WorkerResult ForwardingWorkerBase::rename(const QUrl &src, const QUrl &dest, Job
 
 WorkerResult ForwardingWorkerBase::symlink(const QString &target, const QUrl &dest, JobFlags flags)
 {
-    qCDebug(KIO_CORE) << "symlink" << target << dest;
+    sonicDebug() << "symlink" << target << dest;
 
     QUrl new_dest;
     if (d->internalRewriteUrl(dest, new_dest)) {
@@ -297,7 +297,7 @@ WorkerResult ForwardingWorkerBase::setModificationTime(const QUrl &url, const QD
 
 WorkerResult ForwardingWorkerBase::copy(const QUrl &src, const QUrl &dest, int permissions, JobFlags flags)
 {
-    qCDebug(KIO_CORE) << "copy" << src << dest;
+    sonicDebug() << "copy" << src << dest;
 
     QUrl new_src;
     QUrl new_dest;

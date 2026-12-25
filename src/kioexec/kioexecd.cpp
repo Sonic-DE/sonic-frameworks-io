@@ -7,8 +7,6 @@
 
 #include "kioexecd.h"
 #include "kioexecdadaptor.h"
-#include "kioexecdebug.h"
-
 #include <KDirWatch>
 #include <KIO/CopyJob>
 #include <KLocalizedString>
@@ -19,6 +17,11 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.kioexecd")
+SONIC_LOGGING_AUTO_INSTALL()
+
 static const int predefinedTimeout = 30000; // 30s
 
 K_PLUGIN_CLASS_WITH_JSON(KIOExecd, "kioexecd.json")
@@ -26,7 +29,7 @@ K_PLUGIN_CLASS_WITH_JSON(KIOExecd, "kioexecd.json")
 KIOExecd::KIOExecd(QObject *parent, const QList<QVariant> &)
     : KDEDModule(parent)
 {
-    qCDebug(KIOEXEC) << "kioexecd started";
+    sonicDebug() << "kioexecd started";
 
     new KIOExecdAdaptor(this);
     m_watcher = new KDirWatch(this);
@@ -45,7 +48,7 @@ KIOExecd::~KIOExecd()
     for (auto it = m_watched.constBegin(); it != m_watched.constEnd(); ++it) {
         QFileInfo info(it.key());
         const auto parentDir = info.path();
-        qCDebug(KIOEXEC) << "About to delete" << parentDir << "containing" << info.fileName();
+        sonicDebug() << "About to delete" << parentDir << "containing" << info.fileName();
         QFile::remove(it.key());
         QDir().rmdir(parentDir);
     }
@@ -54,11 +57,11 @@ KIOExecd::~KIOExecd()
 void KIOExecd::watch(const QString &path, const QString &destUrl)
 {
     if (m_watched.contains(path)) {
-        qCDebug(KIOEXEC) << "Already watching" << path;
+        sonicDebug() << "Already watching" << path;
         return;
     }
 
-    qCDebug(KIOEXEC) << "Going to watch" << path << "for changes, remote destination is" << destUrl;
+    sonicDebug() << "Going to watch" << path << "for changes, remote destination is" << destUrl;
 
     // Watch the temporary file for modifications, creations or deletions
     m_watcher->addFile(path);
@@ -91,7 +94,7 @@ void KIOExecd::slotDirty(const QString &path)
         return;
     }
 
-    qCDebug(KIOEXEC) << "Uploading" << path << "to" << dest;
+    sonicDebug() << "Uploading" << path << "to" << dest;
     auto job = KIO::copy(QUrl::fromLocalFile(path), dest);
     connect(job, &KJob::result, this, [](KJob *job) {
         if (job->error()) {
@@ -116,12 +119,12 @@ void KIOExecd::slotCheckDeletedFiles()
     // check if the deleted (and not recreated) files where deleted 30s ago or more
     for (auto it = m_deleted.begin(); it != m_deleted.end();) {
         if (it.value().msecsTo(currentDateTime) >= predefinedTimeout) {
-            qCDebug(KIOEXEC) << "Going to forget" << it.key();
+            sonicDebug() << "Going to forget" << it.key();
             m_watcher->removeFile(it.key());
             m_watched.remove(it.key());
             QFileInfo info(it.key());
             const auto parentDir = info.path();
-            qCDebug(KIOEXEC) << "About to delete" << parentDir;
+            sonicDebug() << "About to delete" << parentDir;
             QDir().rmdir(parentDir);
             it = m_deleted.erase(it);
         } else {

@@ -85,7 +85,7 @@ void DavJob::slotData(const QByteArray &data)
 void DavJob::slotFinished()
 {
     Q_D(DavJob);
-    // qDebug() << d->str_response;
+    // sonicDebug() << d->str_response;
     if (!d->m_redirectionURL.isEmpty() && d->m_redirectionURL.isValid() && (d->m_command == CMD_SPECIAL)) {
         QDataStream istream(payloadBytes(d->m_packedArgs));
         int s_cmd;

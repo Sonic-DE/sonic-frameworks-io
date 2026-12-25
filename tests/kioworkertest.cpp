@@ -23,7 +23,6 @@
 #include <QApplication>
 #include <QCommandLineOption>
 #include <QCommandLineParser>
-#include <QDebug>
 #include <QDir>
 #include <QGroupBox>
 #include <QLayout>
@@ -33,6 +32,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 using namespace KIO;
 
@@ -300,7 +300,7 @@ void KioWorkerTest::slotResult(KJob *_job)
         UDSEntry entry = static_cast<KIO::StatJob *>(_job)->statResult();
         printUDSEntry(entry);
     } else if (selectedOperation == Mimetype) {
-        qDebug() << "MIME type is " << static_cast<KIO::MimetypeJob *>(_job)->mimetype();
+        sonicDebug() << "MIME type is " << static_cast<KIO::MimetypeJob*>(_job)->mimetype();
     }
 
     if (job == _job) {
@@ -325,63 +325,63 @@ void KioWorkerTest::printUDSEntry(const KIO::UDSEntry &entry)
         switch (*it) {
         case KIO::UDSEntry::UDS_FILE_TYPE: {
             mode_t mode = (mode_t)entry.numberValue(*it);
-            qDebug() << "File Type : " << mode;
+            sonicDebug() << "File Type : " << mode;
             if (Utils::isDirMask(mode)) {
-                qDebug() << "is a dir";
+                sonicDebug() << "is a dir";
             }
             if (Utils::isLinkMask(mode)) {
-                qDebug() << "is a link";
+                sonicDebug() << "is a link";
             }
             break;
         }
         case KIO::UDSEntry::UDS_ACCESS:
-            qDebug() << "Access permissions : " << (mode_t)(entry.numberValue(*it));
+            sonicDebug() << "Access permissions : " << (mode_t)(entry.numberValue(*it));
             break;
         case KIO::UDSEntry::UDS_USER:
-            qDebug() << "User : " << (entry.stringValue(*it));
+            sonicDebug() << "User : " << (entry.stringValue(*it));
             break;
         case KIO::UDSEntry::UDS_GROUP:
-            qDebug() << "Group : " << (entry.stringValue(*it));
+            sonicDebug() << "Group : " << (entry.stringValue(*it));
             break;
         case KIO::UDSEntry::UDS_LOCAL_USER_ID:
-            qDebug() << "User id : " << (entry.numberValue(*it));
+            sonicDebug() << "User id : " << (entry.numberValue(*it));
             break;
         case KIO::UDSEntry::UDS_LOCAL_GROUP_ID:
-            qDebug() << "Group id : " << (entry.numberValue(*it));
+            sonicDebug() << "Group id : " << (entry.numberValue(*it));
             break;
         case KIO::UDSEntry::UDS_NAME:
-            qDebug() << "Name : " << (entry.stringValue(*it));
+            sonicDebug() << "Name : " << (entry.stringValue(*it));
             // m_strText = decodeFileName( it.value().toString() );
             break;
         case KIO::UDSEntry::UDS_URL:
-            qDebug() << "URL : " << (entry.stringValue(*it));
+            sonicDebug() << "URL : " << (entry.stringValue(*it));
             break;
         case KIO::UDSEntry::UDS_MIME_TYPE:
-            qDebug() << "MimeType : " << (entry.stringValue(*it));
+            sonicDebug() << "MimeType : " << (entry.stringValue(*it));
             break;
         case KIO::UDSEntry::UDS_LINK_DEST:
-            qDebug() << "LinkDest : " << (entry.stringValue(*it));
+            sonicDebug() << "LinkDest : " << (entry.stringValue(*it));
             break;
         case KIO::UDSEntry::UDS_SIZE:
-            qDebug() << "Size: " << KIO::convertSize(entry.numberValue(*it));
+            sonicDebug() << "Size: " << KIO::convertSize(entry.numberValue(*it));
             break;
         case KIO::UDSEntry::UDS_CREATION_TIME:
             timestamp = QDateTime::fromSecsSinceEpoch(entry.numberValue(*it));
-            qDebug() << "CreationTime: " << QLocale().toString(timestamp, QLocale::ShortFormat);
+            sonicDebug() << "CreationTime: " << QLocale().toString(timestamp, QLocale::ShortFormat);
             break;
         case KIO::UDSEntry::UDS_MODIFICATION_TIME:
             timestamp = QDateTime::fromSecsSinceEpoch(entry.numberValue(*it));
-            qDebug() << "ModificationTime: " << QLocale().toString(timestamp, QLocale::ShortFormat);
+            sonicDebug() << "ModificationTime: " << QLocale().toString(timestamp, QLocale::ShortFormat);
             break;
         case KIO::UDSEntry::UDS_ACCESS_TIME:
             timestamp = QDateTime::fromSecsSinceEpoch(entry.numberValue(*it));
-            qDebug() << "AccessTime: " << QLocale().toString(timestamp, QLocale::ShortFormat);
+            sonicDebug() << "AccessTime: " << QLocale().toString(timestamp, QLocale::ShortFormat);
             break;
         case KIO::UDSEntry::UDS_SUBVOL_ID:
-            qDebug() << "Subvolume id : " << entry.numberValue(*it);
+            sonicDebug() << "Subvolume id : " << entry.numberValue(*it);
             break;
         case KIO::UDSEntry::UDS_MOUNT_ID:
-            qDebug() << "Mount id : " << entry.numberValue(*it);
+            sonicDebug() << "Mount id : " << entry.numberValue(*it);
             break;
         }
     }
@@ -395,7 +395,7 @@ void KioWorkerTest::slotEntries(KIO::Job *job, const KIO::UDSEntryList &list)
     for (; it != list.end(); ++it) {
         // For each file...
         QString name = (*it).stringValue(KIO::UDSEntry::UDS_NAME);
-        qDebug() << name;
+        sonicDebug() << name;
 
         KProtocolInfo::ExtraFieldList::Iterator extraFieldsIt = extraFields.begin();
         const QList<uint> fields = it->fields();
@@ -405,10 +405,10 @@ void KioWorkerTest::slotEntries(KIO::Job *job, const KIO::UDSEntryList &list)
                 if (extraFieldsIt != extraFields.end()) {
                     QString column = (*extraFieldsIt).name;
                     // QString type = (*extraFieldsIt).type;
-                    qDebug() << "  Extra data (" << column << ") :" << it->stringValue(*it2);
+                    sonicDebug() << "  Extra data (" << column << ") :" << it->stringValue(*it2);
                     ++extraFieldsIt;
                 } else {
-                    qDebug() << "  Extra data (UNDEFINED) :" << it->stringValue(*it2);
+                    sonicDebug() << "  Extra data (UNDEFINED) :" << it->stringValue(*it2);
                 }
             }
         }
@@ -418,9 +418,9 @@ void KioWorkerTest::slotEntries(KIO::Job *job, const KIO::UDSEntryList &list)
 void KioWorkerTest::slotData(KIO::Job *, const QByteArray &data)
 {
     if (data.size() == 0) {
-        qDebug() << "Data: <End>";
+        sonicDebug() << "Data: <End>";
     } else {
-        qDebug() << "Data: \"" << QString::fromUtf8(data) << "\"";
+        sonicDebug() << "Data: \"" << QString::fromUtf8(data) << "\"";
     }
 }
 
@@ -444,7 +444,7 @@ void KioWorkerTest::slotDataReq(KIO::Job *, QByteArray &data)
     const char *fileData = fileDataArray[putBuffer++];
 
     if (!fileData) {
-        qDebug() << "DataReq: <End>";
+        sonicDebug() << "DataReq: <End>";
         return;
     }
     if (!strncmp(fileData, "BIG", 3)) {
@@ -452,13 +452,13 @@ void KioWorkerTest::slotDataReq(KIO::Job *, QByteArray &data)
     } else {
         data = QByteArray(fileData, strlen(fileData));
     }
-    qDebug() << "DataReq: \"" << fileData << "\"";
+    sonicDebug() << "DataReq: \"" << fileData << "\"";
     QThread::sleep(1); // want to see progress info...
 }
 
 void KioWorkerTest::stopJob()
 {
-    qDebug() << "KioWorkerTest::stopJob()";
+    sonicDebug() << "KioWorkerTest::stopJob()";
     job->kill();
     job = nullptr;
 
@@ -519,7 +519,7 @@ int main(int argc, char **argv)
         } else if (operation == QLatin1String("mkdir")) {
             op = KioWorkerTest::Mkdir;
         } else if (!operation.isEmpty()) {
-            qWarning("Unknown operation, see --help");
+            sonicWarning().noquote() << QString::asprintf("Unknown operation, see --help");
             return 1;
         }
 
@@ -531,7 +531,7 @@ int main(int argc, char **argv)
         } else if (progress == QLatin1String("status")) {
             pr = KioWorkerTest::ProgressStatus;
         } else {
-            qWarning("Unknown progress mode, see --help");
+            sonicWarning().noquote() << QString::asprintf("Unknown progress mode, see --help");
             return 1;
         }
     }

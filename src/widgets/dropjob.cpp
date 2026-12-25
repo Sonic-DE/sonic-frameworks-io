@@ -10,9 +10,9 @@
 #include "job_p.h"
 #include "jobuidelegate.h"
 #include "jobuidelegateextension.h"
-#include "kio_widgets_debug.h"
 #include "pastejob.h"
 #include "pastejob_p.h"
+#include <Sonic/Logging/Log>
 
 #include <KConfigGroup>
 #include <KCoreDirLister>
@@ -143,7 +143,7 @@ public:
             if (url.isValid() && !url.scheme().isEmpty()) {
                 result << url;
             } else {
-                qCWarning(KIO_WIDGETS) << "DropJob: Ignoring invalid URL" << url;
+                sonicWarning() << "DropJob: Ignoring invalid URL" << url;
             }
         }
         return result;
@@ -474,7 +474,7 @@ void DropJobPrivate::handleCopyToDirectory()
         if (destMountPoint) {
             destDevice = destMountPoint->mountedFrom();
         } else {
-            qCWarning(KIO_WIDGETS) << "Could not determine mount point for destination drop target " << m_destUrl;
+            sonicWarning() << "Could not determine mount point for destination drop target " << m_destUrl;
         }
     } else {
         allItemsAreSameDevice = false;
@@ -526,7 +526,7 @@ void DropJobPrivate::handleCopyToDirectory()
             if (sourceMountPoint) {
                 sourceDevice = sourceMountPoint->mountedFrom();
             } else {
-                qCWarning(KIO_WIDGETS) << "Could not determine mount point for destination drag source " << url;
+                sonicWarning() << "Could not determine mount point for destination drag source " << url;
             }
             if (sourceDevice != destDevice && !KFileItem(url).isLink()) {
                 allItemsAreSameDevice = false;
@@ -568,7 +568,7 @@ void DropJobPrivate::handleCopyToDirectory()
     const bool trashing = m_destUrl.scheme() == QLatin1String("trash");
     if (trashing) {
         if (allItemsAreFromTrash) {
-            qCDebug(KIO_WIDGETS) << "Dropping items from trash to trash";
+            sonicDebug() << "Dropping items from trash to trash";
             slotDropActionDetermined(KIO::ERR_DROP_ON_ITSELF);
             return;
         }
@@ -715,7 +715,7 @@ void DropJobPrivate::doCopyToDirectory()
         KIO::FileUndoManager::self()->recordCopyJob(job);
         break;
     default:
-        qCWarning(KIO_WIDGETS) << "Unknown drop action" << int(m_dropAction);
+        sonicWarning() << "Unknown drop action" << int(m_dropAction);
         q->setError(KIO::ERR_UNSUPPORTED_ACTION);
         q->emitResult();
         return;
@@ -762,7 +762,7 @@ void DropJobPrivate::handleDropToDesktopFile()
         handleCopyToDirectory();
     } else {
         if (desktopFile.hasDeviceType()) {
-            qCWarning(KIO_WIDGETS) << "Not re-implemented; please email kde-frameworks-devel@kde.org if you need this.";
+            sonicWarning() << "Not re-implemented; please email kde-frameworks-devel@kde.org if you need this.";
             // take code from libkonq's old konq_operations.cpp
             // for now, fallback
         }

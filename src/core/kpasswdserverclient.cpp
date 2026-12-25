@@ -6,7 +6,7 @@
 */
 
 #include "kpasswdserverclient.h"
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 
 #include <kio/authinfo.h>
 #include <kio/global.h>
@@ -40,10 +40,10 @@ KPasswdServerClient::~KPasswdServerClient()
 
 bool KPasswdServerClient::checkAuthInfo(KIO::AuthInfo *info, qlonglong windowId, qlonglong usertime)
 {
-    // qDebug() << "window-id=" << windowId << "url=" << info.url;
+    // sonicDebug() << "window-id=" << windowId << "url=" << info.url;
 
     if (!QCoreApplication::instance()) {
-        qCWarning(KIO_CORE) << "KIO worker is not a QCoreApplication! This is required for checkAuthInfo.";
+        sonicWarning() << "KIO worker is not a QCoreApplication! This is required for checkAuthInfo.";
         return false;
     }
 
@@ -53,17 +53,17 @@ bool KPasswdServerClient::checkAuthInfo(KIO::AuthInfo *info, qlonglong windowId,
 
     QDBusReply<qlonglong> reply = m_interface->checkAuthInfoAsync(*info, windowId, usertime);
     if (!reply.isValid()) {
-        qCWarning(KIO_CORE) << "Can't communicate with kiod_kpasswdserver (for checkAuthInfo)!" << reply.error().message();
+        sonicWarning() << "Can't communicate with kiod_kpasswdserver (for checkAuthInfo)!" << reply.error().message();
         return false;
     }
 
     if (!loop.waitForResult(reply.value())) {
-        qCWarning(KIO_CORE) << "kiod_kpasswdserver died while waiting for reply!";
+        sonicWarning() << "kiod_kpasswdserver died while waiting for reply!";
         return false;
     }
 
     if (loop.authInfo().isModified()) {
-        // qDebug() << "username=" << info.username << "password=[hidden]";
+        // sonicDebug() << "username=" << info.username << "password=[hidden]";
         *info = loop.authInfo();
         return true;
     }
@@ -78,10 +78,10 @@ int KPasswdServerClient::queryAuthInfo(KIO::AuthInfo *info, const QString &error
         d->seqNr = 0;
     }
 
-    // qDebug() << "window-id=" << windowId;
+    // sonicDebug() << "window-id=" << windowId;
 
     if (!QCoreApplication::instance()) {
-        qCWarning(KIO_CORE) << "KIO worker is not a QCoreApplication! This is required for queryAuthInfo.";
+        sonicWarning() << "KIO worker is not a QCoreApplication! This is required for queryAuthInfo.";
         return KIO::ERR_PASSWD_SERVER;
     }
 
@@ -91,19 +91,19 @@ int KPasswdServerClient::queryAuthInfo(KIO::AuthInfo *info, const QString &error
 
     QDBusReply<qlonglong> reply = m_interface->queryAuthInfoAsync(*info, errorMsg, windowId, d->seqNr, usertime);
     if (!reply.isValid()) {
-        qCWarning(KIO_CORE) << "Can't communicate with kiod_kpasswdserver (for queryAuthInfo)!";
-        // qDebug() << reply.error().name() << reply.error().message();
+        sonicWarning() << "Can't communicate with kiod_kpasswdserver (for queryAuthInfo)!";
+        // sonicDebug() << reply.error().name() << reply.error().message();
         return KIO::ERR_PASSWD_SERVER;
     }
 
     if (!loop.waitForResult(reply.value())) {
-        qCWarning(KIO_CORE) << "kiod_kpasswdserver died while waiting for reply!";
+        sonicWarning() << "kiod_kpasswdserver died while waiting for reply!";
         return KIO::ERR_PASSWD_SERVER;
     }
 
     *info = loop.authInfo();
 
-    // qDebug() << "username=" << info->username << "password=[hidden]";
+    // sonicDebug() << "username=" << info->username << "password=[hidden]";
 
     const qlonglong newSeqNr = loop.seqNr();
 

@@ -13,7 +13,6 @@
 #include <KConfigGroup>
 #include <KPluginFactory>
 #include <KSharedConfig>
-#include <QDebug>
 #include <kimagefilepreview.h>
 #include <kio/previewjob.h>
 
@@ -53,7 +52,7 @@ void KFileMetaPreview::initPreviewProviders()
     const QStringList mimeTypes = imagePreview->supportedMimeTypes();
     QStringList::ConstIterator it = mimeTypes.begin();
     for (; it != mimeTypes.end(); ++it) {
-        //         qDebug(".... %s", (*it).toLatin1().constData());
+        //         sonicDebug() << "...." << *it;
         m_previewProviders.insert(*it, imagePreview);
     }
 }
@@ -93,7 +92,7 @@ KPreviewWidgetBase *KFileMetaPreview::previewProviderFor(const QString &mimeType
     QMimeDatabase db;
     QMimeType mimeInfo = db.mimeTypeForName(mimeType);
 
-    //     qDebug("### looking for: %s", mimeType.toLatin1().constData());
+    //     sonicDebug() << "### looking for:" << mimeType;
     // often the first highlighted item, where we can be sure, there is no plugin
     // (this "folders reflect icons" is a konq-specific thing, right?)
     if (mimeInfo.inherits(QStringLiteral("inode/directory"))) {

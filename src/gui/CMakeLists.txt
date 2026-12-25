@@ -56,23 +56,7 @@ if (HAVE_QTDBUS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     )
 endif ()
 
-ecm_qt_declare_logging_category(KF6KIOGui
-    HEADER kiogui_debug.h
-    IDENTIFIER KIO_GUI
-    CATEGORY_NAME kf.kio.gui
-    OLD_CATEGORY_NAMES kf5.kio.gui
-    DESCRIPTION "KIOGui (KIO)"
-    EXPORT KIO
-)
-
-ecm_qt_declare_logging_category(KF6KIOGui
-    HEADER favicons_debug.h
-    IDENTIFIER FAVICONS_LOG
-    CATEGORY_NAME kf.kio.gui.favicons
-    OLD_CATEGORY_NAMES kf5.kio.favicons
-    DESCRIPTION "FavIcons (KIO)"
-    EXPORT KIO
-)
+target_sources(KF6KIOGui PRIVATE sonic_logging_component.cpp)
 
 ecm_generate_export_header(KF6KIOGui
     BASE_NAME KIOGui
@@ -97,6 +81,7 @@ target_link_libraries(KF6KIOGui
     KF6::Solid
     KF6::I18n
     Qt6::Concurrent
+    Sonic::Logging
 )
 
 target_link_libraries(KF6KIOGui PRIVATE KF6::WindowSystem)

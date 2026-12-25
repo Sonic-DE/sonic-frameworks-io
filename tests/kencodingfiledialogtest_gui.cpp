@@ -6,8 +6,8 @@
 */
 
 #include <QApplication>
-#include <QDebug>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 #include <kencodingfiledialog.h>
 
 int main(int argc, char **argv)
@@ -15,7 +15,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
 
     KEncodingFileDialog::Result result = KEncodingFileDialog::getOpenUrlsAndEncoding(QString(), QUrl(QStringLiteral("file:///etc/passwd")));
-    qDebug() << result.fileNames << result.URLs << result.encoding;
+    sonicDebug() << result.fileNames << result.URLs << result.encoding;
 
     return 0;
 }

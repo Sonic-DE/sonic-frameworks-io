@@ -6,10 +6,10 @@
 */
 #include "kioglobal_p.h"
 
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <Sonic/Logging/Log>
 
 #include <qt_windows.h>
 
@@ -73,7 +73,7 @@ KIOCORE_EXPORT void KIOPrivate::startTerminateWatcher(std::function<void()> onTe
     watcher.terminate = CreateEventW(nullptr, TRUE, FALSE, reinterpret_cast<LPCWSTR>(terminateEventName(GetCurrentProcessId()).utf16()));
     watcher.stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!watcher.terminate || !watcher.stop) {
-        qWarning() << "Could not create the events to receive the termination of the worker:" << GetLastError();
+        sonicWarning() << "Could not create the events to receive the termination of the worker:" << GetLastError();
         if (watcher.terminate) {
             CloseHandle(watcher.terminate);
         }
@@ -135,7 +135,7 @@ KIOCORE_EXPORT bool KIOPrivate::createSymlink(const QString &source, const QStri
     }
     return ok;
 #else
-    qWarning("KIOPrivate::createSymlink: not implemented");
+    sonicWarning() << "KIOPrivate::createSymlink: not implemented";
     return false;
 #endif
 }
@@ -173,6 +173,6 @@ KIOCORE_EXPORT QString KIOPrivate::windowsFileSystemName(const QString &path)
 KIOCORE_EXPORT bool KIOPrivate::changeOwnership(const QString &file, KUserId newOwner, KGroupId newGroup)
 {
 #pragma message("TODO")
-    qWarning("KIOPrivate::changeOwnership: not implemented yet");
+    sonicWarning() << "KIOPrivate::changeOwnership: not implemented yet";
     return false;
 }

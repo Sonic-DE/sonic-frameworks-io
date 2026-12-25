@@ -54,7 +54,7 @@ static constexpr int s_kioDataPollInterval = 0;
 DataWorker::DataWorker()
     : Worker(QStringLiteral("data"))
 {
-    // qDebug() << this;
+    // sonicDebug() << this;
     _suspended = false;
     timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, &DataWorker::dispatchNext);
@@ -62,20 +62,20 @@ DataWorker::DataWorker()
 
 DataWorker::~DataWorker()
 {
-    // qDebug() << this;
+    // sonicDebug() << this;
 }
 
 void DataWorker::suspend()
 {
     _suspended = true;
-    // qDebug() << this;
+    // sonicDebug() << this;
     timer->stop();
 }
 
 void DataWorker::resume()
 {
     _suspended = false;
-    // qDebug() << this;
+    // sonicDebug() << this;
     // aarrrgh! This makes the once hyper fast and efficient data protocol
     // implementation slow as molasses. But it wouldn't work otherwise,
     // and I don't want to start messing around with threads
@@ -102,7 +102,7 @@ void DataWorker::dispatchNext()
     }
 
     const QueueStruct &q = dispatchQueue.front();
-    // qDebug() << this << "dispatching" << q.type << dispatchQueue.size() << "left";
+    // sonicDebug() << this << "dispatching" << q.type << dispatchQueue.size() << "left";
     switch (q.type) {
     case Queue_mimeType:
         Q_EMIT mimeType(q.s);

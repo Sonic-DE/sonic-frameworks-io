@@ -9,8 +9,8 @@
 
 #include "kio/renamedialog.h"
 #include "../utils_p.h"
-#include "kio_widgets_debug.h"
 #include "kshell.h"
+#include <Sonic/Logging/Log>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -120,12 +120,12 @@ static CompareFilesResult compareFiles(const QString &filepath, const QString &s
         return CompareFilesResult::Different;
     }
     if (!f.open(QFile::ReadOnly)) {
-        qCWarning(KIO_WIDGETS) << "Could not open file for comparison:" << f.fileName();
+        sonicWarning() << "Could not open file for comparison:" << f.fileName();
         return CompareFilesResult::Different;
     }
     if (!f2.open(QFile::ReadOnly)) {
         f.close();
-        qCWarning(KIO_WIDGETS) << "Could not open file for comparison:" << f2.fileName();
+        sonicWarning() << "Could not open file for comparison:" << f2.fileName();
         return CompareFilesResult::Different;
     }
 
@@ -139,7 +139,7 @@ static CompareFilesResult compareFiles(const QString &filepath, const QString &s
             ioresult = bytesRead != -1;
         }
         if (!ioresult) {
-            qCWarning(KIO_WIDGETS) << "Could not read file for comparison:" << f.fileName();
+            sonicWarning() << "Could not read file for comparison:" << f.fileName();
             return false;
         }
         return true;
@@ -677,7 +677,7 @@ void RenameDialog::renamePressed()
         const QUrl u = newDestUrl();
         if (!u.isValid()) {
             KMessageBox::error(this, i18n("Malformed URL\n%1", u.errorString()));
-            qCWarning(KIO_WIDGETS) << u.errorString();
+            sonicWarning() << u.errorString();
             return;
         }
 

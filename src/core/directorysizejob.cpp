@@ -8,7 +8,6 @@
 #include "directorysizejob.h"
 #include "global.h"
 #include "listjob.h"
-#include <QDebug>
 #include <QTimer>
 #include <kio/jobuidelegatefactory.h>
 
@@ -115,10 +114,10 @@ void DirectorySizeJobPrivate::processNextItem()
     Q_Q(DirectorySizeJob);
     while (m_currentItem < m_lstItems.count()) {
         const KFileItem item = m_lstItems[m_currentItem++];
-        // qDebug() << item;
+        // sonicDebug() << item;
         if (!item.isLink()) {
             if (item.isDir()) {
-                // qDebug() << "dir -> listing";
+                // sonicDebug() << "dir -> listing";
                 const auto localPath = item.localPath();
                 if (!localPath.isNull()) {
                     startNextJob(QUrl::fromLocalFile(localPath));
@@ -133,20 +132,20 @@ void DirectorySizeJobPrivate::processNextItem()
                     m_totalSizeOnDisk += item.entry().numberValue(KIO::UDSEntry::UDS_SIZE_ON_DISK, 0);
                 }
                 m_totalFiles++;
-                // qDebug() << "file -> " << m_totalSize;
+                // sonicDebug() << "file -> " << m_totalSize;
             }
         } else {
             m_totalFiles++;
         }
     }
-    // qDebug() << "finished";
+    // sonicDebug() << "finished";
     q->emitResult();
 }
 
 void DirectorySizeJobPrivate::startNextJob(const QUrl &url)
 {
     Q_Q(DirectorySizeJob);
-    // qDebug() << url;
+    // sonicDebug() << url;
     KIO::ListJob *listJob = KIO::listRecursive(url, KIO::HideProgressInfo);
     listJob->setDetails(KIO::StatBasic | KIO::StatResolveSymlink | KIO::StatInode | KIO::StatSizeOnDisk);
     q->connect(listJob, &KIO::ListJob::entries, q, [this](KIO::Job *job, const KIO::UDSEntryList &list) {
@@ -193,7 +192,7 @@ void DirectorySizeJobPrivate::slotEntries(KIO::Job *, const KIO::UDSEntryList &l
             } else {
                 m_totalSubdirs++;
             }
-            // qDebug() << name << ":" << size << "->" << m_totalSize;
+            // sonicDebug() << name << ":" << size << "->" << m_totalSize;
         }
     }
 }
@@ -201,7 +200,7 @@ void DirectorySizeJobPrivate::slotEntries(KIO::Job *, const KIO::UDSEntryList &l
 void DirectorySizeJob::slotResult(KJob *job)
 {
     Q_D(DirectorySizeJob);
-    // qDebug() << d->m_totalSize;
+    // sonicDebug() << d->m_totalSize;
     removeSubjob(job);
     if (d->m_currentItem < d->m_lstItems.count()) {
         d->processNextItem();

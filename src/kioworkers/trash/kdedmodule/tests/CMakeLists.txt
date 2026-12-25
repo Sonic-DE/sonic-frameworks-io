@@ -1,15 +1,9 @@
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/..)
 
-ecm_qt_declare_logging_category(testtrashdirnotify_DEBUG_SRCS
-    HEADER debug.h
-    IDENTIFIER KIO_TRASHNOTIFY_LOG
-    CATEGORY_NAME kf.kio.workers.trash.notify
-)
-
+# The Sonic Logging component comes from trash_common_unix.
 set(testtrashdirnotify_SRCS
     testtrashdirnotify.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../trashdirnotify.cpp
-    ${testtrashdirnotify_DEBUG_SRCS}
 )
 
 include(ECMAddTests)

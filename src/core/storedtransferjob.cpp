@@ -110,14 +110,14 @@ void StoredTransferJobPrivate::slotStoredDataReq(KIO::Job *, QByteArray &data)
         // send MAX_CHUNK_SIZE bytes to the receiver (deep copy)
         data = QByteArray(m_data.data() + m_uploadOffset, MAX_CHUNK_SIZE);
         m_uploadOffset += MAX_CHUNK_SIZE;
-        // qDebug() << "Sending " << MAX_CHUNK_SIZE << " bytes ("
+        // sonicDebug() << "Sending " << MAX_CHUNK_SIZE << " bytes ("
         //                << remainingBytes - MAX_CHUNK_SIZE << " bytes remain)\n";
     } else {
         // send the remaining bytes to the receiver (deep copy)
         data = QByteArray(m_data.data() + m_uploadOffset, remainingBytes);
         m_data = QByteArray();
         m_uploadOffset = 0;
-        // qDebug() << "Sending " << remainingBytes << " bytes\n";
+        // sonicDebug() << "Sending " << remainingBytes << " bytes\n";
     }
 }
 
@@ -417,7 +417,7 @@ StoredTransferJob *KIO::storedHttpPost(QIODevice *ioDevice, const QUrl &url, qin
 void TransferJobPrivate::slotPostRedirection()
 {
     Q_Q(TransferJob);
-    // qDebug() << m_url;
+    // sonicDebug() << m_url;
     // Tell the user about the new url.
     Q_EMIT q->redirection(q, m_url);
 }

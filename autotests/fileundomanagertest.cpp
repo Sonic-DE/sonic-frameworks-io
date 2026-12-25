@@ -27,12 +27,12 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDateTime>
-#include <QDebug>
 #include <QDir>
 #include <QFileInfo>
 #include <QMimeData>
 #include <QSignalSpy>
 #include <QTest>
+#include <Sonic/Logging/Log>
 #include <qplatformdefs.h>
 
 #include <KConfig>
@@ -103,7 +103,7 @@ static void createTestFile(const QString &path, const char *contents)
 {
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly)) {
-        qFatal("Couldn't create %s", qPrintable(path));
+        sonicFatal().noquote() << QString::asprintf("Couldn't create %s", qPrintable(path));
     }
     f.write(QByteArray(contents));
     f.close();
@@ -116,14 +116,14 @@ static void createTestSymlink(const QString &path)
     if (QT_LSTAT(QFile::encodeName(path).constData(), &buf) != 0) {
         bool ok = KIOPrivate::createSymlink(QStringLiteral("/IDontExist"), path); // broken symlink
         if (!ok) {
-            qFatal("couldn't create symlink: %s", strerror(errno));
+            sonicFatal().noquote() << QString::asprintf("couldn't create symlink: %s", strerror(errno));
         }
         QCOMPARE(QT_LSTAT(QFile::encodeName(path).constData(), &buf), 0);
         QVERIFY(Utils::isLinkMask(buf.st_mode));
     } else {
         QVERIFY(Utils::isLinkMask(buf.st_mode));
     }
-    qDebug("symlink %s created", qPrintable(path));
+    sonicDebug().noquote() << QString::asprintf("symlink %s created", qPrintable(path));
     QVERIFY(QFileInfo(path).isSymLink());
 }
 
@@ -143,7 +143,7 @@ static void createTestDirectory(const QString &path)
     QDir dir;
     bool ok = dir.mkpath(path);
     if (!ok) {
-        qFatal("couldn't create %s", qPrintable(path));
+        sonicFatal().noquote() << QString::asprintf("couldn't create %s", qPrintable(path));
     }
     createTestFile(path + "/fileindir", "File in dir");
 #ifndef Q_OS_WIN
@@ -151,7 +151,7 @@ static void createTestDirectory(const QString &path)
 #endif
     ok = dir.mkdir(path + "/dirindir");
     if (!ok) {
-        qFatal("couldn't create %s", qPrintable(path));
+        sonicFatal().noquote() << QString::asprintf("couldn't create %s", qPrintable(path));
     }
     createTestFile(path + "/dirindir/nested", "Nested");
     checkTestDirectory(path);
@@ -169,7 +169,7 @@ public:
     void jobError(KIO::Job *job) override
     {
         m_errorCode = job->error();
-        qWarning() << job->errorString();
+        sonicWarning() << job->errorString();
     }
     bool copiedFileWasModified(const QUrl &src, const QUrl &dest, const QDateTime &srcTime, const QDateTime &destTime) override
     {
@@ -219,7 +219,7 @@ private:
 
 void FileUndoManagerTest::initTestCase()
 {
-    qDebug("initTestCase");
+    sonicDebug().noquote() << QString::asprintf("initTestCase");
 
     QStandardPaths::setTestModeEnabled(true);
 
@@ -232,7 +232,7 @@ void FileUndoManagerTest::initTestCase()
     if (!QFile::exists(homeTmpDir())) {
         bool ok = QDir().mkpath(homeTmpDir());
         if (!ok) {
-            qFatal("Couldn't create %s", qPrintable(homeTmpDir()));
+            sonicFatal().noquote() << QString::asprintf("Couldn't create %s", qPrintable(homeTmpDir()));
         }
     }
 
@@ -897,7 +897,7 @@ static void setTimeStamp(const QString &path)
     utbuf.actime = tp.tv_sec + 30; // 30 seconds in the future
     utbuf.modtime = tp.tv_sec + 60; // 60 second in the future
     utime(QFile::encodeName(path).constData(), &utbuf);
-    qDebug("Time changed for %s", qPrintable(path));
+    sonicDebug().noquote() << QString::asprintf("Time changed for %s", qPrintable(path));
 #endif
 }
 

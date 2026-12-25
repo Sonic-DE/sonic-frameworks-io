@@ -13,7 +13,7 @@
 #include "fileundomanager_adaptor.h"
 #endif
 #include "fileundomanager_p.h"
-#include "kio_widgets_debug.h"
+#include <Sonic/Logging/Log>
 #include <job_p.h>
 #include <kdirnotify.h>
 #include <kio/batchrenamejob.h>
@@ -203,7 +203,7 @@ void CommandRecorder::slotResult(KJob *job)
     const int err = job->error();
     if (err) {
         if (err != KIO::ERR_USER_CANCELED) {
-            qCDebug(KIO_WIDGETS) << "CommandRecorder::slotResult:" << job->errorString() << " - no undo command will be added";
+            sonicDebug() << "CommandRecorder::slotResult:" << job->errorString() << " - no undo command will be added";
         }
         return;
     }
@@ -498,7 +498,7 @@ void FileUndoManagerPrivate::startUndoOrRedo(bool redo)
         m_currentCmd.m_opQueue.clear();
     }
 
-    qCDebug(KIO_WIDGETS) << "starting with" << undoStateToString(m_undoState);
+    sonicDebug() << "starting with" << undoStateToString(m_undoState);
     m_undoJob = new UndoJob(m_uiInterface->showProgressInfo());
     m_undoJob->setTotalFiles(m_currentCmd.m_opQueue.size());
     auto func = [this, redo]() {
@@ -540,13 +540,13 @@ void FileUndoManagerPrivate::slotUndoResult(KJob *job)
 {
     m_currentJob = nullptr;
     if (job->error()) {
-        qWarning() << job->errorString();
+        sonicWarning() << job->errorString();
         m_uiInterface->jobError(static_cast<KIO::Job *>(job));
         delete m_undoJob;
         stopUndoOrRedo(false);
     } else if (m_undoState == STATINGFILE) {
         const BasicOperation op = m_currentCmd.m_opQueue.head();
-        // qDebug() << "stat result for " << op.m_dst;
+        // sonicDebug() << "stat result for " << op.m_dst;
         KIO::StatJob *statJob = static_cast<KIO::StatJob *>(job);
         QDateTime mtime = QDateTime::fromSecsSinceEpoch(statJob->statResult().numberValue(KIO::UDSEntry::UDS_MODIFICATION_TIME, -1), QTimeZone::UTC);
         const long long mtimeNs = statJob->statResult().numberValue(KIO::UDSEntry::UDS_MODIFICATION_TIME_NS_OFFSET, -1);
@@ -554,7 +554,7 @@ void FileUndoManagerPrivate::slotUndoResult(KJob *job)
             mtime = mtime.addMSecs(mtimeNs / 1000000);
         }
         if (mtime != op.m_mtime) {
-            qCDebug(KIO_WIDGETS) << op.m_dst << "was modified after being copied. Initial timestamp" << mtime << "now" << op.m_mtime;
+            sonicDebug() << op.m_dst << "was modified after being copied. Initial timestamp" << mtime << "now" << op.m_mtime;
             QDateTime srcTime = op.m_mtime.toLocalTime();
             QDateTime destTime = mtime.toLocalTime();
             if (!m_uiInterface->copiedFileWasModified(op.m_src, op.m_dst, srcTime, destTime)) {
@@ -576,7 +576,7 @@ void FileUndoManagerPrivate::slotRedoResult(KJob *job)
 {
     m_currentJob = nullptr;
     if (job->error()) {
-        qWarning() << job->errorString();
+        sonicWarning() << job->errorString();
         m_uiInterface->jobError(static_cast<KIO::Job *>(job));
         delete m_undoJob;
         stopUndoOrRedo(false);
@@ -628,7 +628,7 @@ void FileUndoManagerPrivate::stepMakingDirectories()
 {
     if (!m_dirStack.isEmpty()) {
         QUrl dir = m_dirStack.pop();
-        // qDebug() << "creatingDir" << dir;
+        // sonicDebug() << "creatingDir" << dir;
         m_currentJob = KIO::mkdir(dir);
         m_currentJob->setParentJob(m_undoJob);
         m_undoJob->emitCreatingDir(dir);
@@ -662,7 +662,7 @@ void FileUndoManagerPrivate::stepRemovingDirectories()
 {
     if (!m_dirCleanupStack.isEmpty()) {
         QUrl dir = m_dirCleanupStack.pop();
-        // qDebug() << "rmdir" << dir;
+        // sonicDebug() << "rmdir" << dir;
         m_currentJob = KIO::rmdir(dir);
         m_currentJob->setParentJob(m_undoJob);
         m_undoJob->emitDeleting(dir);
@@ -671,13 +671,13 @@ void FileUndoManagerPrivate::stepRemovingDirectories()
         m_currentCmd.m_valid = false;
         m_currentJob = nullptr;
         if (m_undoJob) {
-            // qDebug() << "deleting undojob";
+            // sonicDebug() << "deleting undojob";
             m_undoJob->emitResult();
             m_undoJob = nullptr;
         }
 #ifdef WITH_QTDBUS
         for (const QUrl &url : std::as_const(m_dirsToUpdate)) {
-            // qDebug() << "Notifying FilesAdded for " << url;
+            // sonicDebug() << "Notifying FilesAdded for " << url;
             org::kde::KDirNotify::emitFilesAdded(url);
         }
 #endif
@@ -700,7 +700,7 @@ void FileUndoManagerPrivate::undoStepMovingFiles()
     Q_ASSERT(op.m_valid);
     if (op.m_type == BasicOperation::Directory || op.m_type == BasicOperation::Item) {
         Q_ASSERT(op.m_renamed);
-        // qDebug() << "rename" << op.m_dst << op.m_src;
+        // sonicDebug() << "rename" << op.m_dst << op.m_src;
         m_currentJob = KIO::rename(op.m_dst, op.m_src, KIO::HideProgressInfo);
         m_undoJob->emitMovingOrRenaming(op.m_dst, op.m_src, m_currentCmd.m_type);
     } else if (op.m_type == BasicOperation::Link) {
@@ -715,7 +715,7 @@ void FileUndoManagerPrivate::undoStepMovingFiles()
     } else if (m_currentCmd.m_type == FileUndoManager::Copy) {
         if (m_undoState == MOVINGFILES) { // dest not stat'ed yet
             // Before we delete op.m_dst, let's check if it was modified (#20532)
-            // qDebug() << "stat" << op.m_dst;
+            // sonicDebug() << "stat" << op.m_dst;
             m_currentJob = KIO::stat(op.m_dst, KIO::HideProgressInfo);
             m_undoState = STATINGFILE; // temporarily
             return; // no pop() yet, we'll finish the work in slotResult
@@ -756,7 +756,7 @@ void FileUndoManagerPrivate::redoStepMovingFiles()
     Q_ASSERT(op.m_valid);
     if (op.m_type == BasicOperation::Directory || op.m_type == BasicOperation::Item) {
         Q_ASSERT(op.m_renamed);
-        // qDebug() << "rename" << op.m_dst << op.m_src;
+        // sonicDebug() << "rename" << op.m_dst << op.m_src;
         m_currentJob = KIO::rename(op.m_src, op.m_dst, KIO::HideProgressInfo);
         m_undoJob->emitMovingOrRenaming(op.m_src, op.m_dst, m_currentCmd.m_type);
     } else if (op.m_type == BasicOperation::Link) {

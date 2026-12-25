@@ -70,23 +70,6 @@ if (HAVE_QTDBUS)
     )
 endif()
 
-ecm_qt_declare_logging_category(KF6KIOWidgets
-    HEADER kio_widgets_debug.h
-    IDENTIFIER KIO_WIDGETS
-    CATEGORY_NAME kf.kio.widgets
-    OLD_CATEGORY_NAMES kf5.kio.widgets
-    DESCRIPTION "KIOWidgets (KIO)"
-    EXPORT KIO
-)
-
-ecm_qt_export_logging_category(
-    IDENTIFIER category
-    CATEGORY_NAME kf.kio.widgets.kdirmodel
-    OLD_CATEGORY_NAMES kf5.kio.kdirmodel
-    DESCRIPTION "KDirModel (KIO)"
-    EXPORT KIO
-)
-
 ki18n_wrap_ui(KF6KIOWidgets
   checksumswidget.ui
   certificateparty.ui

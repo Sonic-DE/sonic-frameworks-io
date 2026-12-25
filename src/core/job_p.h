@@ -16,7 +16,6 @@
 #include "connectionbackend_p.h" // for KIO::TaskPayload
 #include "global.h"
 #include "jobtracker.h"
-#include "kiocoredebug.h"
 #include "simplejob.h"
 #include "transferjob.h"
 #include "worker_p.h"
@@ -24,6 +23,7 @@
 #include <QDataStream>
 #include <QPointer>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 #include <kio/jobuidelegateextension.h>
 #include <kio/jobuidelegatefactory.h>
 

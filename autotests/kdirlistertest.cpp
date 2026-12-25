@@ -28,8 +28,8 @@
 
 #include <KDirWatch>
 
-#include <QDebug>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 #include <utime.h>
 
@@ -193,7 +193,7 @@ void KDirListerTest::testOpenUrl()
     QVERIFY(!m_dirLister.isFinished());
 
     // then wait for completed
-    qDebug("waiting for completed");
+    sonicDebug().noquote() << QString::asprintf("waiting for completed");
     QTRY_VERIFY(m_dirLister.isFinished());
     QTRY_COMPARE(m_dirLister.spyStarted.count(), 1);
     QTRY_COMPARE(m_dirLister.spyCompleted.count(), 1);
@@ -205,8 +205,8 @@ void KDirListerTest::testOpenUrl()
     QCOMPARE(m_dirLister.spyClearDir.count(), 0);
 
     QCOMPARE(m_dirLister.spyRedirection.count(), 0);
-    // qDebug() << m_items;
-    // qDebug() << "In dir" << QDir(path).entryList( QDir::AllEntries | QDir::NoDotAndDotDot);
+    // sonicDebug() << m_items;
+    // sonicDebug() << "In dir" << QDir(path).entryList( QDir::AllEntries | QDir::NoDotAndDotDot);
     QCOMPARE(m_items.count(), fileCount());
     QVERIFY(m_dirLister.isFinished());
     disconnect(&m_dirLister, nullptr, this, nullptr);
@@ -280,7 +280,7 @@ void KDirListerTest::testOpenUrlFromCache()
         QVERIFY(!secondDirLister.isFinished());
 
         // then wait for completed
-        qDebug("waiting for completed");
+        sonicDebug().noquote() << QString::asprintf("waiting for completed");
         QTRY_COMPARE(secondDirLister.spyStarted.count(), 1);
         QTRY_COMPARE(secondDirLister.spyCompleted.count(), 1);
         QCOMPARE(secondDirLister.spyCompletedQUrl.count(), 1);
@@ -305,7 +305,7 @@ void KDirListerTest::testNewItem()
     const QString path = tempPath();
     connect(&m_dirLister, &KCoreDirLister::newItems, this, &KDirListerTest::slotNewItems);
 
-    qDebug() << "Creating a new file";
+    sonicDebug() << "Creating a new file";
     const QString fileName = QStringLiteral("toplevelfile_new");
 
     createSimpleFile(path + fileName);
@@ -337,7 +337,7 @@ void KDirListerTest::testNewItems()
 
     const QString path = tempPath();
 
-    qDebug() << "Creating 100 new files";
+    sonicDebug() << "Creating 100 new files";
     for (int i = 50; i > 0; i--) {
         createSimpleFile(path + QString("toplevelfile_new_%1").arg(i));
     }
@@ -474,7 +474,7 @@ void KDirListerTest::testNewItemsInSymlink() // #213799
     QTRY_COMPARE(m_items.count(), origItemCount);
     QTRY_VERIFY(dirLister2.isFinished());
 
-    qDebug() << "Creating new file";
+    sonicDebug() << "Creating new file";
     const QString fileName = QStringLiteral("toplevelfile_newinlink");
     createSimpleFile(path + fileName);
 
@@ -495,7 +495,7 @@ void KDirListerTest::testNewItemsInSymlink() // #213799
 
     // Test file deletion
     {
-        qDebug() << "Deleting" << (path + fileName);
+        sonicDebug() << "Deleting" << (path + fileName);
         QFile::remove(path + fileName);
         QTRY_COMPARE_WITH_TIMEOUT(dirLister2.spyItemsDeleted.count(), 1, 1000);
         QTRY_COMPARE_WITH_TIMEOUT(m_dirLister.spyItemsDeleted.count(), 1, 1000);
@@ -507,7 +507,7 @@ void KDirListerTest::testNewItemsInSymlink() // #213799
     }
     // Test file deletion in symlink dir #469254
     {
-        qDebug() << "Deleting" << (symPath + "/" + fileName2);
+        sonicDebug() << "Deleting" << (symPath + "/" + fileName2);
         QFile::remove(symPath + "/" + fileName2);
 
         QTRY_COMPARE_WITH_TIMEOUT(m_dirLister.spyItemsDeleted.count(), 1, 1000);
@@ -658,7 +658,7 @@ void KDirListerTest::testDeleteItem()
     QCOMPARE(fileCount(), origItemCount);
     const QString path = tempPath();
 
-    // qDebug() << "Removing " << path+"toplevelfile_new";
+    // sonicDebug() << "Removing " << path+"toplevelfile_new";
     QFile::remove(path + QString("toplevelfile_new"));
     // the remove() doesn't always trigger kdirwatch in stat mode, if this all happens in the same second
     KDirWatch::self()->setDirty(path);
@@ -687,7 +687,7 @@ void KDirListerTest::testDeleteItems()
     QCOMPARE(fileCount(), origItemCount);
     const QString path = tempPath();
 
-    qDebug() << "Removing 100 files from " << path;
+    sonicDebug() << "Removing 100 files from " << path;
     for (int i = 0; i <= 100; ++i) {
         QFile::remove(path + QString("toplevelfile_new_%1").arg(i));
     }
@@ -832,7 +832,7 @@ void KDirListerTest::testConcurrentListing()
     QVERIFY(!dirLister2.isFinished());
 
     // then wait for completed
-    qDebug("waiting for completed");
+    sonicDebug().noquote() << QString::asprintf("waiting for completed");
 
     // QCOMPARE(m_dirLister.spyStarted.count(), 1); // 2 when subdir is already in cache.
     QTRY_COMPARE(m_dirLister.spyCompleted.count(), 1);
@@ -885,14 +885,14 @@ void KDirListerTest::testConcurrentHoldingListing()
     QCOMPARE(m_items.count(), 0);
     QCOMPARE(m_items2.count(), 0);
 
-    qDebug("calling m_dirLister.openUrl");
+    sonicDebug().noquote() << QString::asprintf("calling m_dirLister.openUrl");
     m_dirLister.openUrl(QUrl::fromLocalFile(path), KDirLister::NoFlags); // should emit cached items, and then "join" the running listjob
     QCOMPARE(m_dirLister.spyStarted.count(), 1);
     QCOMPARE(m_dirLister.spyCompleted.count(), 0);
     QCOMPARE(m_items.count(), 0);
     QCOMPARE(m_items2.count(), 0);
 
-    qDebug("waiting for completed");
+    sonicDebug().noquote() << QString::asprintf("waiting for completed");
     QTRY_COMPARE(dirLister2.spyStarted.count(), 1);
     QTRY_COMPARE(dirLister2.spyCompleted.count(), 1);
     QCOMPARE(dirLister2.spyCompletedQUrl.count(), 1);
@@ -979,7 +979,7 @@ void KDirListerTest::testConcurrentListingAndStop()
     QCOMPARE(m_items2.count(), 0);
 
     // then wait for completed
-    qDebug("waiting for completed");
+    sonicDebug().noquote() << QString::asprintf("waiting for completed");
     QTRY_COMPARE(m_items.count(), 3);
     QTRY_COMPARE(m_items2.count(), 0);
     QTRY_VERIFY(m_dirLister.isFinished());
@@ -1002,7 +1002,7 @@ void KDirListerTest::testDeleteListerEarly()
     testOpenUrl();
 
     // Start a second lister, it will get a cached items job, but delete it before the job can run
-    // qDebug() << "==========================================";
+    // sonicDebug() << "==========================================";
     {
         m_items.clear();
         const QString path = tempPath();
@@ -1010,7 +1010,7 @@ void KDirListerTest::testDeleteListerEarly()
         secondDirLister.openUrl(QUrl::fromLocalFile(path), KDirLister::NoFlags);
         QVERIFY(!secondDirLister.isFinished());
     }
-    // qDebug() << "==========================================";
+    // sonicDebug() << "==========================================";
 
     // Check if we didn't keep the deleted dirlister in one of our lists.
     // I guess the best way to do that is to just list the same dir again.
@@ -1030,10 +1030,10 @@ void KDirListerTest::testOpenUrlTwice()
     QCOMPARE(secondDirLister.spyStarted.count(), 1);
     QCOMPARE(secondDirLister.spyCompleted.count(), 0);
 
-    qDebug("calling openUrl again");
+    sonicDebug().noquote() << QString::asprintf("calling openUrl again");
     secondDirLister.openUrl(QUrl::fromLocalFile(path), KDirLister::NoFlags); // will stop + start
 
-    qDebug("waiting for completed");
+    sonicDebug().noquote() << QString::asprintf("waiting for completed");
     QTRY_COMPARE(secondDirLister.spyStarted.count(), 2);
     QTRY_COMPARE(secondDirLister.spyCompleted.count(), 1);
     QCOMPARE(secondDirLister.spyCompletedQUrl.count(), 1);
@@ -1069,10 +1069,10 @@ void KDirListerTest::testOpenUrlTwiceWithKeep()
     QCOMPARE(secondDirLister.spyCanceled.count(), 0);
     QCOMPARE(secondDirLister.spyCompleted.count(), 0);
 
-    qDebug("calling openUrl again");
+    sonicDebug().noquote() << QString::asprintf("calling openUrl again");
     secondDirLister.openUrl(QUrl::fromLocalFile(path), KDirLister::Keep); // stops and restarts the job
 
-    qDebug("waiting for completed");
+    sonicDebug().noquote() << QString::asprintf("waiting for completed");
     QTRY_COMPARE(secondDirLister.spyStarted.count(), 2);
     QTRY_COMPARE(secondDirLister.spyCompleted.count(), 1);
     QCOMPARE(secondDirLister.spyCompletedQUrl.count(), 1);
@@ -1096,7 +1096,7 @@ void KDirListerTest::testOpenAndStop()
     connect(&m_dirLister, &KCoreDirLister::newItems, this, &KDirListerTest::slotNewItems);
 
     m_dirLister.openUrl(QUrl::fromLocalFile(path), KDirLister::NoFlags);
-    qDebug() << "Calling stop!";
+    sonicDebug() << "Calling stop!";
     m_dirLister.stop(); // we should also test stop(QUrl::fromLocalFile(path))...
 
     QCOMPARE(m_dirLister.spyStarted.count(), 1); // The call to openUrl itself, emits started
@@ -1269,7 +1269,7 @@ void KDirListerTest::testRedirection()
     QVERIFY(!m_dirLister.isFinished());
 
     // then wait for the redirection signal
-    qDebug("waiting for redirection");
+    sonicDebug().noquote() << QString::asprintf("waiting for redirection");
     QTRY_COMPARE(m_dirLister.spyStarted.count(), 1);
     QCOMPARE(m_dirLister.spyCompleted.count(), 0); // we stopped before the listing.
     QCOMPARE(m_dirLister.spyCompletedQUrl.count(), 0);

@@ -8,11 +8,11 @@
 
 #include "kmountpoint.h"
 #include "kmountpoint_p.h"
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
+#include <Sonic/Logging/Log>
 #include <limits>
 #include <qplatformdefs.h>
 
@@ -157,7 +157,7 @@ void KMountPointTest::testCurrentMountPoints()
     }
     KMountPoint::Ptr mountWithDevice;
     for (KMountPoint::Ptr mountPoint : mountPoints) {
-        qDebug() << mountPoint;
+        sonicDebug() << mountPoint;
         QVERIFY(!mountPoint->mountedFrom().isEmpty());
         QVERIFY(!mountPoint->mountPoint().isEmpty());
         QVERIFY(!mountPoint->mountType().isEmpty());
@@ -176,7 +176,7 @@ void KMountPointTest::testCurrentMountPoints()
 
     if (!mountWithDevice) {
         // This happens on build.kde.org (LXC virtualization, mtab points to non-existing device paths)
-        qWarning() << "Couldn't find any mountpoint with a valid device?";
+        sonicWarning() << "Couldn't find any mountpoint with a valid device?";
     } else {
         // Check findByDevice
         KMountPoint::Ptr found = mountPoints.findByDevice(mountWithDevice->mountedFrom());
@@ -200,7 +200,7 @@ void KMountPointTest::testCurrentMountPoints()
         bool sameDevice = rootStatBuff.st_dev == homeStatBuff.st_dev;
         const KMountPoint::Ptr homeMountPoint = mountPoints.findByPath(QStringLiteral("/home"));
         QVERIFY(homeMountPoint);
-        // qDebug() << "Checking the home mount point, sameDevice=" << sameDevice;
+        // sonicDebug() << "Checking the home mount point, sameDevice=" << sameDevice;
         if (sameDevice) {
             QCOMPARE(homeMountPoint->mountPoint(), QStringLiteral("/"));
         } else {
@@ -209,7 +209,7 @@ void KMountPointTest::testCurrentMountPoints()
 
         QCOMPARE(homeMountPoint->deviceId(), homeStatBuff.st_dev);
     } else {
-        qDebug() << "/home doesn't seem to exist, skipping test";
+        sonicDebug() << "/home doesn't seem to exist, skipping test";
     }
 #endif
 }
@@ -243,29 +243,29 @@ void KMountPointTest::testCurrentMountPointOptions()
     }
 
     if (!anyZfsMount) {
-        qDebug() << "No ZFS mounts, skipping test";
+        sonicDebug() << "No ZFS mounts, skipping test";
     } else {
         // A ZFS mount doesn't have a "real device" because it comes from a pool
         QVERIFY(anyZfsMount->realDeviceName().isEmpty());
         // But it does always have a "local" option
         QVERIFY(!anyZfsMount->mountOptions().isEmpty());
         QVERIFY(anyZfsMount->mountOptions().contains(QLatin1String("local")));
-        qDebug() << "ZFS mount options" << anyZfsMount->mountOptions();
+        sonicDebug() << "ZFS mount options" << anyZfsMount->mountOptions();
     }
 
     if (!mountWithDevice) {
-        qDebug() << "No mountpoint from real device, skipping test";
+        sonicDebug() << "No mountpoint from real device, skipping test";
     } else {
         // Double-check
         QVERIFY(!mountWithDevice->realDeviceName().isEmpty());
-        qDebug() << "Device mount options" << mountWithDevice->mountOptions();
+        sonicDebug() << "Device mount options" << mountWithDevice->mountOptions();
     }
 
     if (!mountWithOptions) {
-        qDebug() << "No mount with options, skipping test";
+        sonicDebug() << "No mount with options, skipping test";
     } else {
         QVERIFY(!mountWithOptions->mountOptions().isEmpty());
-        qDebug() << "Options mount options" << mountWithOptions->mountOptions();
+        sonicDebug() << "Options mount options" << mountWithOptions->mountOptions();
     }
 }
 
@@ -283,8 +283,8 @@ void KMountPointTest::testPossibleMountPoints()
     }
     KMountPoint::Ptr mountWithDevice;
     for (KMountPoint::Ptr mountPoint : mountPoints) {
-        qDebug() << "Possible mount: " << mountPoint->mountedFrom() << " (" << mountPoint->realDeviceName() << ") " << mountPoint->mountPoint() << " "
-                 << mountPoint->mountType() << " options:" << mountPoint->mountOptions();
+        sonicDebug() << "Possible mount: " << mountPoint->mountedFrom() << " (" << mountPoint->realDeviceName() << ") " << mountPoint->mountPoint() << " "
+                     << mountPoint->mountType() << " options:" << mountPoint->mountOptions();
         QVERIFY(!mountPoint->mountedFrom().isEmpty());
         QVERIFY(!mountPoint->mountPoint().isEmpty());
         QVERIFY(!mountPoint->mountType().isEmpty());
@@ -299,7 +299,7 @@ void KMountPointTest::testPossibleMountPoints()
     }
 
     if (!mountWithDevice) {
-        qDebug() << "No mountpoint (" << mountPoints.size() << "checked ) has a non-empty real-device-name";
+        sonicDebug() << "No mountpoint (" << mountPoints.size() << "checked ) has a non-empty real-device-name";
     }
     QVERIFY(mountWithDevice);
 
@@ -420,8 +420,8 @@ void KMountPointTest::testFileCloningFlagMatchesTheKernel()
     QVERIFY(mountPoint);
     const bool flag = mountPoint->testFileSystemFlag(KMountPoint::SupportsFileCloning);
 
-    qDebug() << "cloning a file on" << mountPoint->mountType() << (kernelClonedIt ? "worked" : "was refused") << ", the flag says"
-             << (flag ? "it is supported" : "it is not");
+    sonicDebug() << "cloning a file on" << mountPoint->mountType() << (kernelClonedIt ? "worked" : "was refused") << ", the flag says"
+                 << (flag ? "it is supported" : "it is not");
     if (kernelClonedIt) {
         QVERIFY2(flag, "the kernel cloned a file on a filesystem the flag does not name");
     }

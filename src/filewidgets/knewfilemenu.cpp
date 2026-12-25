@@ -9,9 +9,9 @@
 
 #include "knewfilemenu.h"
 #include "../utils_p.h"
-#include "kfilewidgets_debug.h"
 #include "knameandurlinputdialog.h"
 #include "ui_knewfilemenu_newfiledialog.h"
+#include <Sonic/Logging/Log>
 
 #include <kdirnotify.h>
 #include <kio/copyjob.h>
@@ -564,7 +564,7 @@ void KNewFileMenuPrivate::setIcon(const QIcon &icon)
 bool KNewFileMenuPrivate::checkSourceExists(const QString &src)
 {
     if (!QFile::exists(src)) {
-        qWarning() << src << "doesn't exist";
+        sonicWarning() << src << "doesn't exist";
 
         QDialog *dialog = new QDialog(m_parentWidget);
         dialog->setWindowTitle(i18n("Sorry"));
@@ -767,7 +767,7 @@ void KNewFileMenuPrivate::executeStrategy()
         kjob = putJob;
         KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Put, QList<QUrl>(), dest, putJob);
     } else {
-        // qDebug() << "KIO::copyAs(" << uSrc.url() << "," << dest.url() << ")";
+        // sonicDebug() << "KIO::copyAs(" << uSrc.url() << "," << dest.url() << ")";
         KIO::CopyJob *job = KIO::copyAs(uSrc, dest);
         job->setDefaultPermissions(true);
         kjob = job;
@@ -966,9 +966,9 @@ static QStringList getInstalledTemplates()
     if (templateFolder != QDir::homePath()) {
         list << templateFolder;
     } else if (!templateWarningShown) {
-        qCWarning(KFILEWIDGETS_LOG) << "Your 'templates' folder is set to your home folder. "
-                                       "This is probably an error in your settings. Ignoring it. "
-                                       "You can change the setting by running `systemsettings kcm_desktoppaths`. ";
+        sonicWarning() << "Your 'templates' folder is set to your home folder. "
+                          "This is probably an error in your settings. Ignoring it. "
+                          "You can change the setting by running `systemsettings kcm_desktoppaths`. ";
         templateWarningShown = true;
     }
     return list;
@@ -1042,7 +1042,7 @@ void KNewFileMenuPrivate::slotFillTemplates()
     for (const QString &file : files) {
         KNewFileMenuSingleton::Entry entry;
         if (!entry.parseFile(file)) {
-            qCInfo(KFILEWIDGETS_LOG) << "KNewFileMenu: invalid template file:" << file;
+            sonicInfo() << "KNewFileMenu: invalid template file:" << file;
             continue;
         }
 
@@ -1079,7 +1079,7 @@ void KNewFileMenuPrivate::slotFillTemplates()
 
     instance->templatesList->reserve(uniqueEntries.size());
     for (const auto &info : uniqueEntries) {
-        // qDebug() << info;
+        // sonicDebug() << info;
         instance->templatesList->append(info);
     };
 }
@@ -1323,7 +1323,7 @@ void KNewFileMenuPrivate::_k_slotStatResult(KJob *job)
                 m_fileDialog->accept();
             }
         } else {
-            qWarning() << error << job->errorString();
+            sonicWarning() << error << job->errorString();
         }
     } else {
         bool shouldEnable = false;
@@ -1382,7 +1382,7 @@ void KNewFileMenuPrivate::slotUrlDesktopFile()
     QTemporaryFile tmpFile;
     tmpFile.setAutoRemove(false); // done below
     if (!tmpFile.open()) {
-        qCritical() << "Couldn't create temp file!";
+        sonicCritical() << "Couldn't create temp file!";
         return;
     }
 
@@ -1393,7 +1393,7 @@ void KNewFileMenuPrivate::slotUrlDesktopFile()
     // First copy the template into the temp file
     QFile file(m_copyData.m_templatePath);
     if (!file.open(QIODevice::ReadOnly)) {
-        qCritical() << "Couldn't open template" << m_copyData.m_templatePath;
+        sonicCritical() << "Couldn't open template" << m_copyData.m_templatePath;
         return;
     }
     const QByteArray data = file.readAll();
@@ -1465,10 +1465,10 @@ KNewFileMenu::~KNewFileMenu() = default;
 void KNewFileMenu::checkUpToDate()
 {
     KNewFileMenuSingleton *s = kNewMenuGlobals();
-    // qDebug() << this << "m_menuItemsVersion=" << d->m_menuItemsVersion
+    // sonicDebug() << this << "m_menuItemsVersion=" << d->m_menuItemsVersion
     //              << "s->templatesVersion=" << s->templatesVersion;
     if (d->m_menuItemsVersion < s->templatesVersion || s->templatesVersion == 0) {
-        // qDebug() << "recreating actions";
+        // sonicDebug() << "recreating actions";
         // We need to clean up the action collection
         // We look for our actions using the group
         qDeleteAll(d->m_newMenuGroup->actions());
@@ -1493,7 +1493,7 @@ void KNewFileMenu::createDirectory()
     d->m_baseUrl = d->m_menuWorkingDirectory;
 
     if (d->m_isCreateDirectoryRunning) {
-        qCWarning(KFILEWIDGETS_LOG) << "Directory creation is already running for " << d->m_baseUrl;
+        sonicWarning() << "Directory creation is already running for " << d->m_baseUrl;
     }
 
     QString name = !d->m_text.isEmpty() ? d->m_text : i18nc("Default name for a new folder", "New Folder");
@@ -1684,7 +1684,7 @@ void KNewFileMenu::createFile()
     if (!d->m_isCreateFileRunning) {
         d->executeRealFileOrDir(*d->m_firstFileEntry);
     } else {
-        qCWarning(KFILEWIDGETS_LOG) << "File creation is already running for " << d->m_firstFileEntry;
+        sonicWarning() << "File creation is already running for " << d->m_firstFileEntry;
     }
 }
 

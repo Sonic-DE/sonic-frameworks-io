@@ -30,7 +30,6 @@
 #include <KJobUiDelegate>
 
 #include <QDataStream>
-#include <QDebug>
 #include <QDir>
 #include <QFileInfo>
 #include <QList>
@@ -40,6 +39,7 @@
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 #include <unistd.h>
 
@@ -113,7 +113,7 @@ static void removeDirRecursive(const QString &dir)
     if (QFile::exists(dir)) {
         // Make it work even with readonly dirs, like trashReadOnlyDirFromHome() creates
         QUrl u = QUrl::fromLocalFile(dir);
-        // qDebug() << "chmod +0200 on" << u;
+        // sonicDebug() << "chmod +0200 on" << u;
         KFileItem fileItem(u, QStringLiteral("inode/directory"), KFileItem::Unknown);
         KFileItemList fileItemList;
         fileItemList.append(fileItem);
@@ -122,7 +122,7 @@ static void removeDirRecursive(const QString &dir)
 
         KIO::Job *delJob = KIO::del(u, KIO::HideProgressInfo);
         if (!delJob->exec()) {
-            qFatal("Couldn't delete %s", qPrintable(dir));
+            sonicFatal() << "Couldn't delete" << dir;
         }
     }
 }
@@ -133,7 +133,7 @@ void TestTrash::initTestCase()
 
 #ifndef Q_OS_OSX
     m_trashDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash");
-    qDebug() << "setup: using trash directory " << m_trashDir;
+    sonicDebug() << "setup: using trash directory " << m_trashDir;
 #endif
 
     // Look for another writable partition than $HOME (not mandatory)
@@ -144,7 +144,7 @@ void TestTrash::initTestCase()
 #ifdef Q_OS_OSX
     QVERIFY(trashDirs.contains(0));
     m_trashDir = trashDirs.value(0);
-    qDebug() << "setup: using trash directory " << m_trashDir;
+    sonicDebug() << "setup: using trash directory " << m_trashDir;
 #endif
 
     TrashImpl::TrashDirMap topDirs = impl.topDirectories();
@@ -165,7 +165,7 @@ void TestTrash::initTestCase()
                 if (topdir == QLatin1String("/tmp/")) {
                     m_tmpIsWritablePartition = true;
                     m_tmpTrashId = it.key();
-                    qDebug() << "/tmp is on its own partition (trashid=" << m_tmpTrashId << "), some tests will be skipped";
+                    sonicDebug() << "/tmp is on its own partition (trashid=" << m_tmpTrashId << "), some tests will be skipped";
                     removeFile(it.value(), QStringLiteral("/info/fileFromOther.trashinfo"));
                     removeFile(it.value(), QStringLiteral("/files/fileFromOther"));
                     removeFile(it.value(), QStringLiteral("/info/symlinkFromOther.trashinfo"));
@@ -188,34 +188,34 @@ void TestTrash::initTestCase()
             m_otherPartitionTopDir = topdir;
             m_otherPartitionTrashDir = trashdir;
             m_otherPartitionId = *it;
-            qDebug() << "OK, found another writable partition: topDir=" << m_otherPartitionTopDir << " trashDir=" << m_otherPartitionTrashDir
-                     << " id=" << m_otherPartitionId;
+            sonicDebug() << "OK, found another writable partition: topDir=" << m_otherPartitionTopDir << " trashDir=" << m_otherPartitionTrashDir
+                         << " id=" << m_otherPartitionId;
             break;
         }
     }
     // Check that m_trashDir got listed
     QVERIFY(foundTrashDir);
     if (m_otherPartitionTrashDir.isEmpty()) {
-        qWarning() << "No writable partition other than $HOME found, some tests will be skipped";
+        sonicWarning() << "No writable partition other than $HOME found, some tests will be skipped";
     }
 
     // Start with a clean base dir
-    qDebug() << "initial cleanup";
+    sonicDebug() << "initial cleanup";
     removeDirRecursive(homeTmpDir());
     removeDirRecursive(otherTmpDir());
 
     QDir dir; // TT: why not a static method?
     bool ok = dir.mkdir(homeTmpDir());
     if (!ok) {
-        qFatal("Couldn't create directory: %s", qPrintable(homeTmpDir()));
+        sonicFatal() << "Couldn't create directory:" << homeTmpDir();
     }
     ok = dir.mkdir(otherTmpDir());
     if (!ok) {
-        qFatal("Couldn't create directory: %s", qPrintable(otherTmpDir()));
+        sonicFatal() << "Couldn't create directory:" << otherTmpDir();
     }
 
     // Start with a clean trash too
-    qDebug() << "removing trash dir";
+    sonicDebug() << "removing trash dir";
     removeDirRecursive(m_trashDir);
 }
 
@@ -290,14 +290,14 @@ void TestTrash::urlTestLargeId()
 
 static void checkInfoFile(const QString &infoPath, const QString &origFilePath)
 {
-    qDebug() << infoPath;
+    sonicDebug() << infoPath;
     QFileInfo info(infoPath);
     QVERIFY2(info.exists(), qPrintable(infoPath));
     QVERIFY(info.isFile());
     KConfig infoFile(info.absoluteFilePath());
     KConfigGroup group = infoFile.group(QStringLiteral("Trash Info"));
     if (!group.exists()) {
-        qFatal("no Trash Info group in %s", qPrintable(info.absoluteFilePath()));
+        sonicFatal() << "no Trash Info group in" << info.absoluteFilePath();
     }
     const QString origPath = group.readEntry("Path");
     QVERIFY(!origPath.isEmpty());
@@ -316,7 +316,7 @@ static void createTestFile(const QString &path)
 {
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly)) {
-        qFatal("Can't create %s", qPrintable(path));
+        sonicFatal() << "Can't create" << path;
     }
     f.write("Hello world\n", 12);
     f.close();
@@ -346,11 +346,11 @@ void TestTrash::trashFile(const QString &origFilePath, const QString &fileId)
     KIO::Job *job = KIO::move(u, QUrl(QStringLiteral("trash:/")), KIO::HideProgressInfo);
     bool ok = job->exec();
     if (!ok) {
-        qCritical() << "moving " << u << " to trash failed with error " << job->error() << " " << job->errorString();
+        sonicCritical() << "moving " << u << " to trash failed with error " << job->error() << " " << job->errorString();
     }
     QVERIFY(ok);
     if (origFilePath.startsWith(QLatin1String("/tmp")) && m_tmpIsWritablePartition) {
-        qDebug() << " TESTS SKIPPED";
+        sonicDebug() << " TESTS SKIPPED";
     } else {
         checkInfoFile(m_trashDir + QLatin1String("/info/") + fileId + QLatin1String(".trashinfo"), origFilePath);
 
@@ -369,7 +369,7 @@ void TestTrash::trashFile(const QString &origFilePath, const QString &fileId)
     for (; it != metaData.constEnd(); ++it) {
         if (it.key().startsWith(QLatin1String("trashURL"))) {
             QUrl trashURL(it.value());
-            qDebug() << trashURL;
+            sonicDebug() << trashURL;
             QVERIFY(!trashURL.isEmpty());
             QCOMPARE(trashURL.scheme(), QLatin1String("trash"));
             quint64 trashId = 0;
@@ -484,7 +484,7 @@ void TestTrash::trashFileIntoOtherPartition()
     for (; it != metaData.constEnd(); ++it) {
         if (it.key().startsWith(QLatin1String("trashURL"))) {
             QUrl trashURL(it.value());
-            qDebug() << trashURL;
+            sonicDebug() << trashURL;
             QVERIFY(!trashURL.isEmpty());
             QCOMPARE(trashURL.scheme(), QLatin1String("trash"));
             QCOMPARE(trashURL.path(), QStringLiteral("/%1-%2").arg(m_otherPartitionId).arg(fileId));
@@ -582,7 +582,7 @@ void TestTrash::trashSymlink(const QString &origFilePath, const QString &fileId,
     ok = job->exec();
     QVERIFY(ok);
     if (origFilePath.startsWith(QLatin1String("/tmp")) && m_tmpIsWritablePartition) {
-        qDebug() << " TESTS SKIPPED";
+        sonicDebug() << " TESTS SKIPPED";
         return;
     }
     if (trashDir == m_trashDir) {
@@ -630,7 +630,7 @@ void TestTrash::trashBrokenSymlinkFromOtherPartition()
 
 void TestTrash::trashDirectory(const QString &origPath, const QString &fileId, const QString &trashDir)
 {
-    qDebug() << fileId;
+    sonicDebug() << fileId;
     // setup
     if (!QFileInfo::exists(origPath)) {
         QDir dir;
@@ -646,7 +646,7 @@ void TestTrash::trashDirectory(const QString &origPath, const QString &fileId, c
     KIO::Job *job = KIO::move(u, QUrl(QStringLiteral("trash:/")), KIO::HideProgressInfo);
     QVERIFY(job->exec());
     if (origPath.startsWith(QLatin1String("/tmp")) && m_tmpIsWritablePartition) {
-        qDebug() << " TESTS SKIPPED";
+        sonicDebug() << " TESTS SKIPPED";
         return;
     }
     if (trashDir == m_trashDir) {
@@ -677,7 +677,7 @@ void TestTrash::trashDirectory(const QString &origPath, const QString &fileId, c
         lines += line;
     }
     QVERIFY2(found, lines.constData());
-    // qDebug() << lines;
+    // sonicDebug() << lines;
 
     checkDirCacheValidity();
 }
@@ -691,7 +691,7 @@ void TestTrash::checkDirCacheValidity()
         QByteArray line = dirCache.readLine();
         QVERIFY(line.endsWith('\n'));
         line.chop(1);
-        qDebug() << "LINE" << line;
+        sonicDebug() << "LINE" << line;
 
         const auto exploded = line.split(' ');
         QCOMPARE(exploded.size(), 3);
@@ -996,7 +996,7 @@ void TestTrash::copyFromTrash(const QString &fileId, const QString &destPath, co
     QVERIFY(MyNetAccess_exists(src));
 
     // A dnd would use copy(), but we use copyAs to ensure the final filename
-    // qDebug() << "copyAs:" << src << " -> " << dest;
+    // sonicDebug() << "copyAs:" << src << " -> " << dest;
     KIO::Job *job = KIO::copyAs(src, dest, KIO::HideProgressInfo);
     bool ok = job->exec();
     QVERIFY2(ok, qPrintable(job->errorString()));
@@ -1213,7 +1213,7 @@ void TestTrash::trashDirectoryOwnedByRoot()
         u.setPath(QStringLiteral("/etc"));
     }
     const QString fileId = u.path();
-    qDebug() << "fileId=" << fileId;
+    sonicDebug() << "fileId=" << fileId;
 
     if (geteuid() == 0 || QFileInfo(u.toLocalFile()).isWritable()) {
         QSKIP("Test must not be run by root.");
@@ -1369,11 +1369,11 @@ void TestTrash::listRootDir()
     connect(job, &KIO::ListJob::entries, this, &TestTrash::slotEntries);
     bool ok = job->exec();
     QVERIFY(ok);
-    qDebug() << "listDir done - m_entryCount=" << m_entryCount;
+    sonicDebug() << "listDir done - m_entryCount=" << m_entryCount;
     QVERIFY(m_entryCount > 1);
 
-    // qDebug() << m_listResult;
-    // qDebug() << m_displayNameListResult;
+    // sonicDebug() << m_listResult;
+    // sonicDebug() << m_displayNameListResult;
     QCOMPARE(m_listResult.count(QStringLiteral(".")), 1); // found it, and only once
     QCOMPARE(m_displayNameListResult.count(QStringLiteral("fileFromHome")), 1);
     QCOMPARE(m_displayNameListResult.count(QStringLiteral("fileFromHome (1)")), 1);
@@ -1388,11 +1388,11 @@ void TestTrash::listRecursiveRootDir()
     connect(job, &KIO::ListJob::entries, this, &TestTrash::slotEntries);
     bool ok = job->exec();
     QVERIFY(ok);
-    qDebug() << "listDir done - m_entryCount=" << m_entryCount;
+    sonicDebug() << "listDir done - m_entryCount=" << m_entryCount;
     QVERIFY(m_entryCount > 1);
 
-    qDebug() << m_listResult;
-    qDebug() << m_displayNameListResult;
+    sonicDebug() << m_listResult;
+    sonicDebug() << m_displayNameListResult;
     QCOMPARE(m_listResult.count(QStringLiteral(".")), 1); // found it, and only once
     QCOMPARE(m_listResult.count(QStringLiteral("0-fileFromHome")), 1);
     QCOMPARE(m_listResult.count(QStringLiteral("0-fileFromHome (1)")), 1);
@@ -1415,11 +1415,11 @@ void TestTrash::listSubDir()
     connect(job, &KIO::ListJob::entries, this, &TestTrash::slotEntries);
     bool ok = job->exec();
     QVERIFY(ok);
-    qDebug() << "listDir done - m_entryCount=" << m_entryCount;
+    sonicDebug() << "listDir done - m_entryCount=" << m_entryCount;
     QCOMPARE(m_entryCount, 3);
 
-    // qDebug() << m_listResult;
-    // qDebug() << m_displayNameListResult;
+    // sonicDebug() << m_listResult;
+    // sonicDebug() << m_displayNameListResult;
     QCOMPARE(m_listResult.count(QStringLiteral(".")), 1); // found it, and only once
     QCOMPARE(m_listResult.count(QStringLiteral("testfile")), 1); // found it, and only once
     QCOMPARE(m_listResult.count(QStringLiteral("subdir")), 1);
@@ -1488,7 +1488,7 @@ void TestTrash::slotEntries(KIO::Job *, const KIO::UDSEntryList &lst)
         QString name = entry.stringValue(KIO::UDSEntry::UDS_NAME);
         QString displayName = entry.stringValue(KIO::UDSEntry::UDS_DISPLAY_NAME);
         QUrl url(entry.stringValue(KIO::UDSEntry::UDS_URL));
-        qDebug() << "name" << name << "displayName" << displayName << " UDS_URL=" << url;
+        sonicDebug() << "name" << name << "displayName" << displayName << " UDS_URL=" << url;
         if (!url.isEmpty()) {
             QCOMPARE(url.scheme(), QStringLiteral("trash"));
         }
@@ -1529,7 +1529,7 @@ void TestTrash::emptyTrash()
     QVERIFY(QDir(m_trashDir + "/files").entryList(QDir::NoDotAndDotDot | QDir::AllEntries).isEmpty());
 
 #else
-    qDebug() << " : SKIPPED";
+    sonicDebug() << " : SKIPPED";
 #endif
 }
 

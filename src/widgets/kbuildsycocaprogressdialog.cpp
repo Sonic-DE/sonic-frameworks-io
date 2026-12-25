@@ -5,7 +5,7 @@
     SPDX-License-Identifier: LGPL-2.0-only
 */
 #include "kbuildsycocaprogressdialog.h"
-#include "kio_widgets_debug.h"
+#include <Sonic/Logging/Log>
 
 #include <KLocalizedString>
 #include <KSycoca>
@@ -31,7 +31,7 @@ void KBuildSycocaProgressDialog::rebuildKSycoca(QWidget *parent)
 
     const QString exec = QStandardPaths::findExecutable(QStringLiteral(KBUILDSYCOCA_EXENAME));
     if (exec.isEmpty()) {
-        qCWarning(KIO_WIDGETS) << "Could not find kbuildsycoca executable:" << KBUILDSYCOCA_EXENAME;
+        sonicWarning() << "Could not find kbuildsycoca executable:" << KBUILDSYCOCA_EXENAME;
         return;
     }
     QProcess *proc = new QProcess(&dlg);

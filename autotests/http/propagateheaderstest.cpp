@@ -9,6 +9,7 @@
 
 #include <QSignalSpy>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 class PropagateHeadersTest : public QObject
 {
@@ -71,7 +72,7 @@ void PropagateHeadersTest::testGet()
     QCOMPARE(job->error(), KJob::NoError);
     const QStringList headers = job->queryMetaData(QStringLiteral("HTTP-Headers")).split("\n");
 
-    qWarning() << job->queryMetaData(QStringLiteral("HTTP-Headers"));
+    sonicWarning() << job->queryMetaData(QStringLiteral("HTTP-Headers"));
 
     for (int i = 0; i < headers.length(); ++i) {
         if (headers[i].startsWith("date:", Qt::CaseInsensitive)) {

@@ -9,7 +9,7 @@
 #include "faviconrequestjob.h"
 #include <faviconscache_p.h>
 
-#include "favicons_debug.h"
+#include <Sonic/Logging/Log>
 
 #include <KConfig>
 #include <KIO/TransferJob>
@@ -31,12 +31,12 @@ static bool isIconOld(const QString &icon)
 {
     const QFileInfo info(icon);
     if (!info.exists()) {
-        qCDebug(FAVICONS_LOG) << "isIconOld" << icon << "yes, no such file";
+        sonicDebug() << "isIconOld" << icon << "yes, no such file";
         return true; // Trigger a new download on error
     }
     const QDate date = info.lastModified().date();
 
-    qCDebug(FAVICONS_LOG) << "isIconOld" << icon << "?";
+    sonicDebug() << "isIconOld" << icon << "?";
     return date.daysTo(QDate::currentDate()) > 7; // arbitrary value (one week)
 }
 
@@ -96,14 +96,14 @@ void FavIconRequestJob::doStart()
     if (d->m_reload == NoReload) {
         const QString iconFile = cache->cachePathForIconUrl(iconUrl);
         if (!isIconOld(iconFile)) {
-            qCDebug(FAVICONS_LOG) << "existing icon not old, reload not requested -> doing nothing";
+            sonicDebug() << "existing icon not old, reload not requested -> doing nothing";
             d->m_iconFile = iconFile;
             emitResult();
             return;
         }
 
         if (cache->isFailedDownload(iconUrl)) {
-            qCDebug(FAVICONS_LOG) << iconUrl << "already in failedDownloads, emitting error";
+            sonicDebug() << iconUrl << "already in failedDownloads, emitting error";
             setError(KIO::ERR_DOES_NOT_EXIST);
             setErrorText(i18n("No favicon found for %1", d->m_hostUrl.host()));
             emitResult();
@@ -111,7 +111,7 @@ void FavIconRequestJob::doStart()
         }
     }
 
-    qCDebug(FAVICONS_LOG) << "downloading" << iconUrl;
+    sonicDebug() << "downloading" << iconUrl;
     KIO::TransferJob *job = KIO::get(iconUrl, d->m_reload, KIO::HideProgressInfo);
     QMap<QString, QString> metaData;
     metaData.insert(QStringLiteral("ssl_no_client_cert"), QStringLiteral("true"));
@@ -147,7 +147,7 @@ void FavIconRequestJob::slotResult(KJob *job)
             if (!img.isNull()) {
                 cache->ensureCacheExists();
                 const QString localPath = cache->cachePathForIconUrl(iconUrl);
-                qCDebug(FAVICONS_LOG) << "Saving image to" << localPath;
+                sonicDebug() << "Saving image to" << localPath;
                 QSaveFile saveFile(localPath);
                 if (saveFile.open(QIODevice::WriteOnly) && img.save(&saveFile, "PNG") && saveFile.commit()) {
                     d->m_iconFile = localPath;
@@ -156,10 +156,10 @@ void FavIconRequestJob::slotResult(KJob *job)
                     setErrorText(i18n("Error saving image to %1", localPath));
                 }
             } else {
-                qCDebug(FAVICONS_LOG) << "QImageReader read() returned a null image";
+                sonicDebug() << "QImageReader read() returned a null image";
             }
         } else {
-            qCDebug(FAVICONS_LOG) << "QImageReader canRead returned false";
+            sonicDebug() << "QImageReader canRead returned false";
         }
     } else if (job->error() == KJob::KilledJobError) { // we killed it in slotData
         setError(KIO::ERR_WORKER_DEFINED);
@@ -170,7 +170,7 @@ void FavIconRequestJob::slotResult(KJob *job)
     }
     d->m_iconData.clear(); // release memory
     if (d->m_iconFile.isEmpty()) {
-        qCDebug(FAVICONS_LOG) << "adding" << iconUrl << "to failed downloads due to error:" << errorString();
+        sonicDebug() << "adding" << iconUrl << "to failed downloads due to error:" << errorString();
         cache->addFailedDownload(iconUrl);
     } else {
         cache->removeFailedDownload(iconUrl);
@@ -187,7 +187,7 @@ void FavIconRequestJobPrivate::slotData(Job *job, const QByteArray &data)
     // Testcase (as of june 2008, at least): http://planet-soc.com/favicon.ico, 136K and strange format.
     // Another case: sites which redirect from "/favicon.ico" to "/" and return the main page.
     if (oldSize > 0x10000) { // 65K
-        qCDebug(FAVICONS_LOG) << "Favicon too big, aborting download of" << tjob->url();
+        sonicDebug() << "Favicon too big, aborting download of" << tjob->url();
         const QUrl iconUrl = tjob->url();
         KIO::FavIconsCache::instance()->addFailedDownload(iconUrl);
         tjob->kill(KJob::EmitResult);

@@ -9,9 +9,9 @@
 
 #include "global.h"
 #include "job.h" // for buildErrorString
-#include "kiocoredebug.h"
 #include "statjob.h"
 #include "transferjob.h"
+#include <Sonic/Logging/Log>
 
 #include <KLocalizedString>
 #include <KProtocolManager>
@@ -148,7 +148,7 @@ void KIO::MimeTypeFinderJobPrivate::statFile()
 
         const KIO::UDSEntry entry = job->statResult();
 
-        qCDebug(KIO_CORE) << "UDSEntry from StatJob in MimeTypeFinderJob" << entry;
+        sonicDebug() << "UDSEntry from StatJob in MimeTypeFinderJob" << entry;
 
         const QString localPath = entry.stringValue(KIO::UDSEntry::UDS_LOCAL_PATH);
         if (!localPath.isEmpty()) {
@@ -191,14 +191,14 @@ void KIO::MimeTypeFinderJobPrivate::scanFileWithGet()
     Q_ASSERT(m_mimeTypeName.isEmpty());
 
     if (!KProtocolManager::supportsReading(m_url)) {
-        qCDebug(KIO_CORE) << "No support for reading from" << m_url.scheme();
+        sonicDebug() << "No support for reading from" << m_url.scheme();
         q->setError(KIO::ERR_CANNOT_READ);
         // We're a KJob, not a KIO::Job, so build the error string here
         q->setErrorText(KIO::buildErrorString(q->error(), m_url.toDisplayString()));
         q->emitResult();
         return;
     }
-    // qDebug() << this << "Scanning file" << url;
+    // sonicDebug() << this << "Scanning file" << url;
 
     KIO::TransferJob *job = KIO::get(m_url, KIO::NoReload /*reload*/, KIO::HideProgressInfo);
     if (!m_authPrompts) {
@@ -219,7 +219,7 @@ void KIO::MimeTypeFinderJobPrivate::scanFileWithGet()
         }
         // if the job succeeded, we certainly hope it emitted mimeTypeFound()...
         if (m_mimeTypeName.isEmpty()) {
-            qCWarning(KIO_CORE) << "KIO::get didn't emit a mimetype! Please fix the KIO worker for URL" << m_url;
+            sonicWarning() << "KIO::get didn't emit a mimetype! Please fix the KIO worker for URL" << m_url;
             q->setError(KIO::ERR_INTERNAL);
             q->setErrorText(i18n("Unable to determine the type of file for %1", m_url.toDisplayString()));
             q->emitResult();
@@ -230,7 +230,7 @@ void KIO::MimeTypeFinderJobPrivate::scanFileWithGet()
             m_url = job->url();
         }
         if (mimetype.isEmpty()) {
-            qCWarning(KIO_CORE) << "get() didn't emit a MIME type! Probably a KIO worker bug, please check the implementation of" << m_url.scheme();
+            sonicWarning() << "get() didn't emit a MIME type! Probably a KIO worker bug, please check the implementation of" << m_url.scheme();
         }
         m_mimeTypeName = mimetype;
 

@@ -12,7 +12,6 @@
 
 #include <KLocalizedString>
 #include <KUser>
-#include <QDebug>
 
 #include "askuseractioninterface.h"
 #include "job_p.h"
@@ -107,17 +106,17 @@ void ChmodJobPrivate::processList()
             // This is a toplevel file, we apply changes directly (no +X emulation here)
             const mode_t permissions = item.permissions() & 0777; // get rid of "set gid" and other special flags
             info.permissions = (m_permissions & m_mask) | (permissions & ~m_mask);
-            /*//qDebug() << "toplevel url:" << info.url << "\n current permissions=" << QString::number(permissions,8)
+            /*//sonicDebug() << "toplevel url:" << info.url << "\n current permissions=" << QString::number(permissions,8)
                           << "\n wanted permission=" << QString::number(m_permissions,8)
                           << "\n with mask=" << QString::number(m_mask,8)
                           << "\n with ~mask (mask bits we keep) =" << QString::number((uint)~m_mask,8)
                           << "\n bits we keep =" << QString::number(permissions & ~m_mask,8)
                           << "\n new permissions = " << QString::number(info.permissions,8);*/
             m_infos.push(std::move(info));
-            // qDebug() << "processList : Adding info for " << info.url;
+            // sonicDebug() << "processList : Adding info for " << info.url;
             // Directory and recursive -> list
             if (item.isDir() && m_recursive) {
-                // qDebug() << "ChmodJob::processList dir -> listing";
+                // sonicDebug() << "ChmodJob::processList dir -> listing";
                 KIO::ListJob *listJob = KIO::listRecursive(item.url(), KIO::HideProgressInfo);
                 q->connect(listJob, &KIO::ListJob::entries, q, [this](KIO::Job *job, const KIO::UDSEntryList &entries) {
                     slotEntries(job, entries);
@@ -128,7 +127,7 @@ void ChmodJobPrivate::processList()
         }
         m_lstItems.removeFirst();
     }
-    // qDebug() << "ChmodJob::processList -> going to STATE_CHMODING";
+    // sonicDebug() << "ChmodJob::processList -> going to STATE_CHMODING";
     // We have finished, move on
     state = CHMODJOB_STATE_CHMODING;
     chmodNextFile();
@@ -164,7 +163,7 @@ void ChmodJobPrivate::slotEntries(KIO::Job *, const KIO::UDSEntryList &list)
                 }
             }
             info.permissions = (m_permissions & mask) | (permissions & ~mask);
-            /*//qDebug() << info.url << "\n current permissions=" << QString::number(permissions,8)
+            /*//sonicDebug() << info.url << "\n current permissions=" << QString::number(permissions,8)
                           << "\n wanted permission=" << QString::number(m_permissions,8)
                           << "\n with mask=" << QString::number(mask,8)
                           << "\n with ~mask (mask bits we keep) =" << QString::number((uint)~mask,8)
@@ -236,7 +235,7 @@ void ChmodJobPrivate::chmodNextFile()
             }
         }
 
-        /*qDebug() << "chmod'ing" << info.url << "to" << QString::number(info.permissions,8);*/
+        /*sonicDebug() << "chmod'ing" << info.url << "to" << QString::number(info.permissions,8);*/
         KIO::SimpleJob *job = KIO::chmod(info.url, info.permissions);
         job->setParentJob(q);
         // copy the metadata for acl and default acl
@@ -264,15 +263,15 @@ void ChmodJob::slotResult(KJob *job)
         emitResult();
         return;
     }
-    // qDebug() << "d->m_lstItems:" << d->m_lstItems.count();
+    // sonicDebug() << "d->m_lstItems:" << d->m_lstItems.count();
     switch (d->state) {
     case CHMODJOB_STATE_LISTING:
         d->m_lstItems.removeFirst();
-        // qDebug() << "-> processList";
+        // sonicDebug() << "-> processList";
         d->processList();
         return;
     case CHMODJOB_STATE_CHMODING:
-        // qDebug() << "-> chmodNextFile";
+        // sonicDebug() << "-> chmodNextFile";
         d->chmodNextFile();
         return;
     default:

@@ -44,7 +44,6 @@
 #include <KLocalizedString>
 #include <KShell>
 #include <QDataStream>
-#include <QDebug>
 #include <QHostInfo>
 #include <QMimeDatabase>
 #include <QStandardPaths>
@@ -54,7 +53,7 @@
 #include <kdirnotify.h>
 #include <workerfactory.h>
 
-Q_LOGGING_CATEGORY(KIO_FILE, "kf.kio.workers.file")
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.workers.file")
 
 class KIOPluginFactory : public KIO::WorkerFactory
 {
@@ -89,11 +88,11 @@ extern "C" Q_DECL_EXPORT int kdemain(int argc, char **argv)
     // Make sure the first qDebug is after the worker ctor (which sets a SIGPIPE handler)
     // This is useful in case kdeinit was autostarted by another app, which then exited and closed fd2
     // (e.g. ctest does that, or closing the terminal window would do that)
-    // qDebug() << "Starting" << getpid();
+    // sonicDebug() << "Starting" << getpid();
 
     worker.dispatchLoop();
 
-    // qDebug() << "Done";
+    // sonicDebug() << "Done";
     return 0;
 }
 
@@ -241,13 +240,13 @@ WorkerResult FileProtocol::mkdir(const QUrl &_url, int permissions)
     const QUrl url = localFileWithoutHostname(_url);
     const QString path(url.toLocalFile());
 
-    // qDebug() << path << "permission=" << permissions;
+    // sonicDebug() << path << "permission=" << permissions;
 
     const QByteArray pathEncoded = QFile::encodeName(path);
     QT_STATBUF buff;
     if (QT_LSTAT(pathEncoded.constData(), &buff) == 0) {
         if (Utils::isDirMask(buff.st_mode)) {
-            // qDebug() << "ERR_DIR_ALREADY_EXIST";
+            // sonicDebug() << "ERR_DIR_ALREADY_EXIST";
             return WorkerResult::fail(KIO::ERR_DIR_ALREADY_EXIST, path);
         }
         // A file or symlink is in the way: replace it with the directory only if requested (#151851).
@@ -255,7 +254,7 @@ WorkerResult FileProtocol::mkdir(const QUrl &_url, int permissions)
             return WorkerResult::fail(KIO::ERR_FILE_ALREADY_EXIST, path);
         }
         if (!QFile::remove(path)) {
-            qCWarning(KIO_FILE) << "Couldn't overwrite in mkdir. Error:" << errno;
+            sonicWarning() << "Couldn't overwrite in mkdir. Error:" << errno;
             return WorkerResult::fail(KIO::ERR_FILE_ALREADY_EXIST, path);
         }
     }
@@ -289,7 +288,7 @@ WorkerResult FileProtocol::mkdir(const QUrl &_url, int permissions)
     auto gid = metaData(QStringLiteral("gid")).toInt(&gidOk);
     if (uidOk || gidOk) {
         if (::fchown(fd, uid, gid) < 0) {
-            qCWarning(KIO_FILE) << "Couldn't chown directory in mkdir, path:" << path << ". Error:" << errno;
+            sonicWarning() << "Couldn't chown directory in mkdir, path:" << path << ". Error:" << errno;
         }
     }
 
@@ -399,7 +398,7 @@ WorkerResult FileProtocol::get(const QUrl &_url)
             if (f.seek(offset)) {
                 canResume();
                 processed_size = offset;
-                // qDebug() << "Resume offset:" << KIO::number(offset);
+                // sonicDebug() << "Resume offset:" << KIO::number(offset);
             }
         }
     }
@@ -431,7 +430,7 @@ WorkerResult FileProtocol::get(const QUrl &_url)
         processed_size += n;
         processedSize(processed_size);
 
-        // qDebug() << "Processed: " << KIO::number (processed_size);
+        // sonicDebug() << "Processed: " << KIO::number (processed_size);
     }
 
     data(QByteArray());
@@ -450,7 +449,7 @@ KIO::StatDetails FileProtocol::getStatDetails()
 
 WorkerResult FileProtocol::open(const QUrl &_url, QIODevice::OpenMode mode)
 {
-    // qDebug() << _url;
+    // sonicDebug() << _url;
 
     const QUrl url = localFileWithoutHostname(_url);
     QString openPath = url.toLocalFile();
@@ -496,7 +495,7 @@ WorkerResult FileProtocol::open(const QUrl &_url, QIODevice::OpenMode mode)
 
 WorkerResult FileProtocol::read(KIO::filesize_t bytes)
 {
-    // qDebug() << "File::open -- read";
+    // sonicDebug() << "File::open -- read";
     Q_ASSERT(mFile && mFile->isOpen());
 
     // Read into an owned buffer so the in-process worker connection can hand it to the
@@ -507,7 +506,7 @@ WorkerResult FileProtocol::read(KIO::filesize_t bytes)
 
     if (bytesRead == -1) {
         const auto fileName = mFile->fileName();
-        qCWarning(KIO_FILE) << "Couldn't read. Error:" << mFile->errorString();
+        sonicWarning() << "Couldn't read. Error:" << mFile->errorString();
         closeWithoutFinish();
         return WorkerResult::fail(KIO::ERR_CANNOT_READ, fileName);
     } else {
@@ -519,7 +518,7 @@ WorkerResult FileProtocol::read(KIO::filesize_t bytes)
 
 WorkerResult FileProtocol::write(const QByteArray &data)
 {
-    // qDebug() << "File::open -- write";
+    // sonicDebug() << "File::open -- write";
     Q_ASSERT(mFile && mFile->isWritable());
 
     qint64 bytesWritten = mFile->write(data);
@@ -531,7 +530,7 @@ WorkerResult FileProtocol::write(const QByteArray &data)
             return WorkerResult::fail(KIO::ERR_DISK_FULL, fileName);
         } else {
             const auto fileName = mFile->fileName();
-            qCWarning(KIO_FILE) << "Couldn't write. Error:" << mFile->errorString();
+            sonicWarning() << "Couldn't write. Error:" << mFile->errorString();
             closeWithoutFinish();
             return WorkerResult::fail(KIO::ERR_CANNOT_WRITE, fileName);
         }
@@ -545,7 +544,7 @@ WorkerResult FileProtocol::write(const QByteArray &data)
 
 KIO::WorkerResult FileProtocol::seek(KIO::filesize_t offset)
 {
-    // qDebug() << "File::open -- seek";
+    // sonicDebug() << "File::open -- seek";
     Q_ASSERT(mFile && mFile->isOpen());
 
     if (mFile->seek(offset)) {
@@ -588,7 +587,7 @@ bool FileProtocol::resultWasCancelled(KIO::WorkerResult result)
 
 KIO::WorkerResult FileProtocol::close()
 {
-    // qDebug() << "File::open -- close ";
+    // sonicDebug() << "File::open -- close ";
     closeWithoutFinish();
     return WorkerResult::pass();
 }
@@ -598,7 +597,7 @@ KIO::WorkerResult FileProtocol::put(const QUrl &_url, int _mode, KIO::JobFlags _
     const QUrl url = localFileWithoutHostname(_url);
     const QString dest_orig = url.toLocalFile();
 
-    // qDebug() << dest_orig << "mode=" << _mode;
+    // sonicDebug() << dest_orig << "mode=" << _mode;
 
     QString dest_part(dest_orig + QLatin1String(".part"));
 
@@ -617,14 +616,14 @@ KIO::WorkerResult FileProtocol::put(const QUrl &_url, int _mode, KIO::JobFlags _
             && buff_part.st_size > 0 //
             && Utils::isRegFileMask(buff_part.st_mode) //
         ) {
-            // qDebug() << "calling canResume with" << KIO::number(buff_part.st_size);
+            // sonicDebug() << "calling canResume with" << KIO::number(buff_part.st_size);
 
             // Maybe we can use this partial file for resuming
             // Tell about the size we have, and the app will tell us
             // if it's ok to resume or not.
             _flags |= canResume(buff_part.st_size) ? KIO::Resume : KIO::DefaultFlags;
 
-            // qDebug() << "got answer" << (_flags & KIO::Resume);
+            // sonicDebug() << "got answer" << (_flags & KIO::Resume);
         }
     }
 
@@ -669,17 +668,17 @@ KIO::WorkerResult FileProtocol::put(const QUrl &_url, int _mode, KIO::JobFlags _
         if (result >= 0) {
             if (dest.isEmpty()) {
                 if (bMarkPartial) {
-                    // qDebug() << "Appending .part extension to" << dest_orig;
+                    // sonicDebug() << "Appending .part extension to" << dest_orig;
                     dest = dest_part;
                     if (bPartExists && !(_flags & KIO::Resume)) {
-                        // qDebug() << "Deleting partial file" << dest_part;
+                        // sonicDebug() << "Deleting partial file" << dest_part;
                         QFile::remove(dest_part);
                         // Catch errors when we try to open the file.
                     }
                 } else {
                     dest = dest_orig;
                     if (bOrigExists && !(_flags & KIO::Resume)) {
-                        // qDebug() << "Deleting destination file" << dest_orig;
+                        // sonicDebug() << "Deleting destination file" << dest_orig;
                         QFile::remove(dest_orig);
                         // Catch errors when we try to open the file.
                     }
@@ -714,7 +713,7 @@ KIO::WorkerResult FileProtocol::put(const QUrl &_url, int _mode, KIO::JobFlags _
                     error = KIO::ERR_DISK_FULL;
                     result = -2; // means: remove dest file
                 } else {
-                    qCWarning(KIO_FILE) << "Couldn't write. Error:" << f.errorString();
+                    sonicWarning() << "Couldn't write. Error:" << f.errorString();
                     error = KIO::ERR_CANNOT_WRITE;
                 }
             }
@@ -726,14 +725,14 @@ KIO::WorkerResult FileProtocol::put(const QUrl &_url, int _mode, KIO::JobFlags _
             }
 #endif
         } else {
-            qCWarning(KIO_FILE) << "readData() returned" << result;
+            sonicWarning() << "readData() returned" << result;
             error = KIO::ERR_CANNOT_WRITE;
         }
     } while (result > 0);
 
     // An error occurred deal with it.
     if (result < 0) {
-        // qDebug() << "Error during 'put'. Aborting.";
+        // sonicDebug() << "Error during 'put'. Aborting.";
 
         if (f.isOpen()) {
             f.close();
@@ -778,7 +777,7 @@ KIO::WorkerResult FileProtocol::put(const QUrl &_url, int _mode, KIO::JobFlags _
     f.close();
 
     if (f.error() != QFile::NoError) {
-        qCWarning(KIO_FILE) << "Error when closing file descriptor:" << f.errorString();
+        sonicWarning() << "Error when closing file descriptor:" << f.errorString();
         return WorkerResult::fail(KIO::ERR_CANNOT_WRITE, dest_orig);
     }
 
@@ -789,7 +788,7 @@ KIO::WorkerResult FileProtocol::put(const QUrl &_url, int _mode, KIO::JobFlags _
         // so we must remove it manually first
         if (_flags & KIO::Overwrite) {
             if (!QFile::remove(dest_orig)) {
-                // qCWarning(KIO_FILE) << " Couldn't overwrite " << dest;
+                // sonicWarning() << " Couldn't overwrite " << dest;
             }
         }
         const bool renamed = QFile::rename(dest, dest_orig);
@@ -802,7 +801,7 @@ KIO::WorkerResult FileProtocol::put(const QUrl &_url, int _mode, KIO::JobFlags _
 #endif
 
         if (!renamed) {
-            // qCWarning(KIO_FILE) << " Couldn't rename " << dest << " to " << dest_orig;
+            // sonicWarning() << " Couldn't rename " << dest << " to " << dest_orig;
             return WorkerResult::fail(KIO::ERR_CANNOT_RENAME_PARTIAL, dest_orig);
         }
 #ifdef WITH_QTDBUS
@@ -881,7 +880,7 @@ WorkerResult FileProtocol::special(const QByteArray &data)
 
         bool ro = (iRo != 0);
 
-        // qDebug() << "MOUNTING fstype=" << fstype << " dev=" << dev << " point=" << point << " ro=" << ro;
+        // sonicDebug() << "MOUNTING fstype=" << fstype << " dev=" << dev << " point=" << point << " ro=" << ro;
         return mount(ro, fstype.toLatin1().constData(), dev, point);
     }
     case 2: {
@@ -914,7 +913,7 @@ static QStringList fallbackSystemPath()
 
 WorkerResult FileProtocol::mount(bool _ro, const char *_fstype, const QString &_dev, const QString &_point)
 {
-    // qDebug() << "fstype=" << _fstype;
+    // sonicDebug() << "fstype=" << _fstype;
 
     const QLatin1String label("LABEL=");
     const QLatin1String uuid("UUID=");
@@ -967,7 +966,7 @@ WorkerResult FileProtocol::mount(bool _ro, const char *_fstype, const QString &_
         }
 
         buffer += " 2>" + tmpFileName;
-        // qDebug() << buffer;
+        // sonicDebug() << buffer;
 
         int mount_ret = system(buffer.constData());
 
@@ -979,13 +978,13 @@ WorkerResult FileProtocol::mount(bool _ro, const char *_fstype, const QString &_
             KMountPoint::Ptr mp = KMountPoint::currentMountPoints().findByDevice(_dev);
             // Is the device mounted ?
             if (mp && mount_ret == 0) {
-                // qDebug() << "mount got a warning:" << err;
+                // sonicDebug() << "mount got a warning:" << err;
                 warning(err);
                 return WorkerResult::pass();
             } else {
                 if ((step == 0) && !_point.isEmpty()) {
-                    // qDebug() << err;
-                    // qDebug() << "Mounting with those options didn't work, trying with only mountpoint";
+                    // sonicDebug() << err;
+                    // sonicDebug() << "Mounting with those options didn't work, trying with only mountpoint";
                     fstype = "";
                     fstype_empty = true;
                     dev = "";

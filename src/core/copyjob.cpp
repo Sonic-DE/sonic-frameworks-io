@@ -19,13 +19,13 @@
 #include "job.h" // buildErrorString
 #include "kcoredirlister.h"
 #include "kfileitem.h"
-#include "kiocoredebug.h"
 #include "kioglobal_p.h"
 #include "listjob.h"
 #include "mkdirjob.h"
 #include "simplejob.h"
 #include "specialjob.h"
 #include "statjob.h"
+#include <Sonic/Logging/Log>
 #include <cerrno>
 #include <ranges>
 
@@ -70,10 +70,6 @@
 #include <list>
 #include <optional>
 #include <set>
-
-#include <QLoggingCategory>
-Q_DECLARE_LOGGING_CATEGORY(KIO_COPYJOB_DEBUG)
-Q_LOGGING_CATEGORY(KIO_COPYJOB_DEBUG, "kf.kio.core.copyjob", QtWarningMsg)
 
 using namespace KIO;
 
@@ -647,7 +643,7 @@ void CopyJobPrivate::slotStart()
     const QUrl dest = m_asMethod ? m_dest.adjusted(QUrl::RemoveFilename) : m_dest;
     // We need isDir() and UDS_LOCAL_PATH (for workers who set it). Let's assume the latter is part of StatBasic too.
     KIO::Job *job = KIO::stat(dest, StatJob::DestinationSide, KIO::StatBasic | KIO::StatResolveSymlink, KIO::HideProgressInfo);
-    qCDebug(KIO_COPYJOB_DEBUG) << "CopyJob: stating the dest" << dest;
+    sonicDebug() << "CopyJob: stating the dest" << dest;
     q->addSubjob(job);
 }
 
@@ -657,7 +653,7 @@ KIOCORE_EXPORT bool kio_resolve_local_urls = true;
 void CopyJobPrivate::slotResultStating(KJob *job)
 {
     Q_Q(CopyJob);
-    qCDebug(KIO_COPYJOB_DEBUG);
+    sonicDebug();
     // Was there an error while stating the src ?
     if (job->error() && destinationState != DEST_NOT_STATED) {
         const QUrl srcurl = static_cast<SimpleJob *>(job)->url();
@@ -665,7 +661,7 @@ void CopyJobPrivate::slotResultStating(KJob *job)
             // Probably : src doesn't exist. Well, over some protocols (e.g. FTP)
             // this info isn't really reliable (thanks to MS FTP servers).
             // We'll assume a file, and try to download anyway.
-            qCDebug(KIO_COPYJOB_DEBUG) << "Error while stating source. Activating hack";
+            sonicDebug() << "Error while stating source. Activating hack";
             q->removeSubjob(job);
             Q_ASSERT(!q->hasSubjobs()); // We should have only one job at a time ...
             struct CopyInfo info;
@@ -698,7 +694,7 @@ void CopyJobPrivate::slotResultStating(KJob *job)
         // we were stating the dest
         if (job->error()) {
             destinationState = DEST_DOESNT_EXIST;
-            qCDebug(KIO_COPYJOB_DEBUG) << "dest does not exist";
+            sonicDebug() << "dest does not exist";
         } else {
             const bool isDir = entry.isDir();
 
@@ -719,7 +715,7 @@ void CopyJobPrivate::slotResultStating(KJob *job)
 
             // Treat symlinks to dirs as dirs here, so no test on isLink
             destinationState = isDir ? DEST_IS_DIR : DEST_IS_FILE;
-            qCDebug(KIO_COPYJOB_DEBUG) << "dest is dir:" << isDir;
+            sonicDebug() << "dest is dir:" << isDir;
 
             if (isGlobalDest) {
                 m_globalDestinationState = destinationState;
@@ -732,7 +728,7 @@ void CopyJobPrivate::slotResultStating(KJob *job)
                 if (m_asMethod) {
                     m_dest = addPathToUrl(m_dest, fileName);
                 }
-                qCDebug(KIO_COPYJOB_DEBUG) << "Setting m_dest to the local path:" << sLocalPath;
+                sonicDebug() << "Setting m_dest to the local path:" << sLocalPath;
                 if (isGlobalDest) {
                     m_globalDest = m_dest;
                 }
@@ -756,7 +752,7 @@ void CopyJobPrivate::slotResultStating(KJob *job)
             if (!spaceJob->error()) {
                 m_freeSpace = spaceJob->availableSize();
             } else {
-                qCDebug(KIO_COPYJOB_DEBUG) << "Couldn't determine free space information for" << existingDest;
+                sonicDebug() << "Couldn't determine free space information for" << existingDest;
             }
             // After knowing what the dest is, we can start stat'ing the first src.
             statCurrentSrc();
@@ -790,7 +786,7 @@ void CopyJobPrivate::sourceStated(const UDSEntry &entry, const QUrl &sourceUrl)
 
     QUrl srcurl;
     if (!sLocalPath.isEmpty() && destinationState != DEST_DOESNT_EXIST) {
-        qCDebug(KIO_COPYJOB_DEBUG) << "Using sLocalPath. destinationState=" << destinationState;
+        sonicDebug() << "Using sLocalPath. destinationState=" << destinationState;
         // Prefer the local path -- but only if we were able to stat() the dest.
         // Otherwise, renaming a desktop:/ url would copy from src=file to dest=desktop (#218719)
         srcurl = QUrl::fromLocalFile(sLocalPath);
@@ -805,7 +801,7 @@ void CopyJobPrivate::sourceStated(const UDSEntry &entry, const QUrl &sourceUrl)
     if (isDir //
         && !entry.isLink() // treat symlinks as files (no recursion)
         && m_mode != CopyJob::Link) { // No recursion in Link mode either.
-        qCDebug(KIO_COPYJOB_DEBUG) << "Source is a directory";
+        sonicDebug() << "Source is a directory";
 
         if (srcurl.isLocalFile()) {
             const QString parentDir = srcurl.adjusted(QUrl::StripTrailingSlash).toLocalFile();
@@ -846,7 +842,7 @@ void CopyJobPrivate::sourceStated(const UDSEntry &entry, const QUrl &sourceUrl)
 
         startListing(srcurl);
     } else {
-        qCDebug(KIO_COPYJOB_DEBUG) << "Source is a file (or a symlink), or we are linking -> no recursive listing";
+        sonicDebug() << "Source is a file (or a symlink), or we are linking -> no recursive listing";
 
         if (srcurl.isLocalFile()) {
             const QString parentDir = srcurl.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).path();
@@ -1014,7 +1010,7 @@ void CopyJobPrivate::slotEntries(KIO::Job *job, const UDSEntryList &list)
 void CopyJobPrivate::slotSubError(ListJob *job, ListJob *subJob)
 {
     const QUrl &url = subJob->url();
-    qCWarning(KIO_CORE) << url << subJob->errorString();
+    sonicWarning() << url << subJob->errorString();
 
     Q_Q(CopyJob);
 
@@ -1087,18 +1083,18 @@ void CopyJobPrivate::addCopyInfoFromUDSEntry(const UDSEntry &entry, const QUrl &
             // Make URL from displayName
             url = srcUrl;
             if (srcIsDir) { // Only if src is a directory. Otherwise uSource is fine as is
-                qCDebug(KIO_COPYJOB_DEBUG) << "adding path" << fileName;
+                sonicDebug() << "adding path" << fileName;
                 url = addPathToUrl(url, fileName);
             }
         }
-        qCDebug(KIO_COPYJOB_DEBUG) << "fileName=" << fileName << "url=" << url;
+        sonicDebug() << "fileName=" << fileName << "url=" << url;
         if (!localPath.isEmpty() && kio_resolve_local_urls && destinationState != DEST_DOESNT_EXIST) {
             url = QUrl::fromLocalFile(localPath);
         }
 
         info.uSource = url;
         info.uDest = currentDest;
-        qCDebug(KIO_COPYJOB_DEBUG) << "uSource=" << info.uSource << "uDest(1)=" << info.uDest;
+        sonicDebug() << "uSource=" << info.uSource << "uDest(1)=" << info.uDest;
         // Append filename or dirname to destination URL, if allowed
         if (destinationState == DEST_IS_DIR &&
             // "copy/move as <foo>" means 'foo' is the dest for the base srcurl
@@ -1115,7 +1111,7 @@ void CopyJobPrivate::addCopyInfoFromUDSEntry(const UDSEntry &entry, const QUrl &
                 for (int n = 0; n < numberOfSlashes + 1; ++n) {
                     pos = path.lastIndexOf(QLatin1Char('/'), pos - 1);
                     if (pos == -1) { // error
-                        qCWarning(KIO_CORE) << "KIO worker bug: not enough slashes in UDS_URL" << path << "- looking for" << numberOfSlashes << "slashes";
+                        sonicWarning() << "KIO worker bug: not enough slashes in UDS_URL" << path << "- looking for" << numberOfSlashes << "slashes";
                         break;
                     }
                 }
@@ -1137,11 +1133,11 @@ void CopyJobPrivate::addCopyInfoFromUDSEntry(const UDSEntry &entry, const QUrl &
                 destFileName = KIO::encodeFileName(info.uSource.toDisplayString());
             }
 
-            qCDebug(KIO_COPYJOB_DEBUG) << " adding destFileName=" << destFileName;
+            sonicDebug() << " adding destFileName=" << destFileName;
             info.uDest = addPathToUrl(info.uDest, destFileName);
         }
-        qCDebug(KIO_COPYJOB_DEBUG) << " uDest(2)=" << info.uDest;
-        qCDebug(KIO_COPYJOB_DEBUG) << " " << info.uSource << "->" << info.uDest;
+        sonicDebug() << " uDest(2)=" << info.uDest;
+        sonicDebug() << " " << info.uSource << "->" << info.uDest;
         if (info.linkDest.isEmpty() && isDir && m_mode != CopyJob::Link) { // Dir
             dirsToCopy.append(info); // Directories
             if (m_mode == CopyJob::Move) {
@@ -1161,7 +1157,7 @@ QUrl CopyJobPrivate::finalDestUrl(const QUrl &src, const QUrl &dest) const
         const QMap<QString, QString> &metaData = q->metaData();
         QMap<QString, QString>::ConstIterator it = metaData.find(QLatin1String("trashURL-") + src.path());
         if (it != metaData.constEnd()) {
-            qCDebug(KIO_COPYJOB_DEBUG) << "finalDestUrl=" << it.value();
+            sonicDebug() << "finalDestUrl=" << it.value();
             return QUrl(it.value());
         }
     }
@@ -1184,7 +1180,7 @@ void CopyJobPrivate::statNextSrc()
      * d->m_dest is /foo/b for b, but we have to revert to /d for item c and following.
      */
     m_dest = m_globalDest;
-    qCDebug(KIO_COPYJOB_DEBUG) << "Setting m_dest to" << m_dest;
+    sonicDebug() << "Setting m_dest to" << m_dest;
     destinationState = m_globalDestinationState;
     ++m_currentStatSrc;
     statCurrentSrc();
@@ -1275,7 +1271,7 @@ void CopyJobPrivate::statCurrentSrc()
         // entries for UDS_USER and UDS_GROUP even on initially empty UDSEntries (#192185)
         // The root item of a listing is named ".", which cannot name the copy, so that source is stated.
         if (entry.contains(KIO::UDSEntry::UDS_NAME) && entry.stringValue(KIO::UDSEntry::UDS_NAME) != QLatin1String(".")) {
-            qCDebug(KIO_COPYJOB_DEBUG) << "fast path! found info about" << m_currentSrcURL << "in KCoreDirLister";
+            sonicDebug() << "fast path! found info about" << m_currentSrcURL << "in KCoreDirLister";
             // sourceStated(entry, m_currentSrcURL); // don't recurse, see #319747, use queued invokeMethod instead
             auto srcStatedFunc = [this, entry]() {
                 sourceStated(entry, m_currentSrcURL);
@@ -1286,7 +1282,7 @@ void CopyJobPrivate::statCurrentSrc()
 
         // Stat the next src url
         Job *job = KIO::stat(m_currentSrcURL, KIO::HideProgressInfo);
-        qCDebug(KIO_COPYJOB_DEBUG) << "KIO::stat on" << m_currentSrcURL;
+        sonicDebug() << "KIO::stat on" << m_currentSrcURL;
         state = STATE_STATING;
         q->addSubjob(job);
         m_currentDestURL = m_dest;
@@ -1297,7 +1293,7 @@ void CopyJobPrivate::statCurrentSrc()
         m_bURLDirty = true;
         slotReport();
 
-        qCDebug(KIO_COPYJOB_DEBUG) << "Stating finished. To copy:" << m_totalSize << ", available:" << m_freeSpace;
+        sonicDebug() << "Stating finished. To copy:" << m_totalSize << ", available:" << m_freeSpace;
 
         if (m_totalSize > m_freeSpace && m_freeSpace != static_cast<KIO::filesize_t>(-1)) {
             q->setError(ERR_DISK_FULL);
@@ -1333,7 +1329,7 @@ void CopyJobPrivate::startRenameJob(const QUrl &workerUrl)
         dest = addPathToUrl(dest, m_currentSrcURL.fileName());
     }
     m_currentDestURL = dest;
-    qCDebug(KIO_COPYJOB_DEBUG) << m_currentSrcURL << "->" << dest << "trying direct rename first";
+    sonicDebug() << m_currentSrcURL << "->" << dest << "trying direct rename first";
     if (state != STATE_RENAMING) {
         q->setTotalAmount(KJob::Files, m_srcList.count());
     }
@@ -1450,7 +1446,7 @@ void CopyJobPrivate::renameDirectory(const QList<CopyInfo>::iterator &it, const 
         if (path.startsWith(oldPath)) {
             QString n = path;
             n.replace(0, oldPath.length(), newPath);
-            /*qDebug() << "dirs list:" << (*renamedirit).uSource.path()
+            /*sonicDebug() << "dirs list:" << (*renamedirit).uSource.path()
                          << "was going to be" << path
                          << ", changed into" << n;*/
             (*renamedirit).uDest.setPath(n, QUrl::DecodedMode);
@@ -1463,7 +1459,7 @@ void CopyJobPrivate::renameDirectory(const QList<CopyInfo>::iterator &it, const 
         if (path.startsWith(oldPath)) {
             QString n = path;
             n.replace(0, oldPath.length(), newPath);
-            /*qDebug() << "files list:" << (*renamefileit).uSource.path()
+            /*sonicDebug() << "files list:" << (*renamefileit).uSource.path()
                          << "was going to be" << path
                          << ", changed into" << n;*/
             (*renamefileit).uDest.setPath(n, QUrl::DecodedMode);
@@ -1516,7 +1512,7 @@ void CopyJobPrivate::slotResultCreatingDirs(KJob *job)
                         // We need to stat the existing dir, to get its last-modification time
                         QUrl existingDest((*it).uDest);
                         SimpleJob *newJob = KIO::stat(existingDest, StatJob::DestinationSide, KIO::StatDefaultDetails, KIO::HideProgressInfo);
-                        qCDebug(KIO_COPYJOB_DEBUG) << "KIO::stat for resolving conflict on" << existingDest;
+                        sonicDebug() << "KIO::stat for resolving conflict on" << existingDest;
                         state = STATE_CONFLICT_CREATING_DIRS;
                         q->addSubjob(newJob);
                         return; // Don't move to next dir yet !
@@ -1713,7 +1709,7 @@ void CopyJobPrivate::createNextDir()
 
                     return;
                 } else { // No Job Ui delegate
-                    qCWarning(KIO_COPYJOB_DEBUG) << msg;
+                    sonicWarning() << msg;
                     q->emitResult();
                     return;
                 }
@@ -1829,7 +1825,7 @@ void CopyJobPrivate::slotResultCopyingFiles(KJob *job)
                     QUrl existingFile((*it).uDest);
                     SimpleJob *newJob =
                         KIO::stat(existingFile, StatJob::DestinationSide, KIO::StatDetail::StatBasic | KIO::StatDetail::StatTime, KIO::HideProgressInfo);
-                    qCDebug(KIO_COPYJOB_DEBUG) << "KIO::stat for resolving conflict on" << existingFile;
+                    sonicDebug() << "KIO::stat for resolving conflict on" << existingFile;
                     state = STATE_CONFLICT_COPYING_FILES;
                     q->addSubjob(newJob);
                     return; // Don't move to next file yet !
@@ -1895,7 +1891,7 @@ void CopyJobPrivate::slotResultCopyingFiles(KJob *job)
     m_processedSize += m_fileProcessedSize;
     m_fileProcessedSize = 0;
 
-    qCDebug(KIO_COPYJOB_DEBUG) << filesToCopy.count() << "files remaining";
+    sonicDebug() << filesToCopy.count() << "files remaining";
 
     // Merge metadata from subjob
     KIO::Job *kiojob = qobject_cast<KIO::Job *>(job);
@@ -1958,10 +1954,10 @@ void CopyJobPrivate::slotResultErrorCopyingFiles(KJob *job)
                 }
                 if (m_bOverwriteWhenOlder && (*it).mtime.isValid() && destMTimeStamp.isValid()) {
                     if ((*it).mtime > destMTimeStamp) {
-                        qCDebug(KIO_COPYJOB_DEBUG) << "dest is older, overwriting" << (*it).uDest;
+                        sonicDebug() << "dest is older, overwriting" << (*it).uDest;
                         res = Result_Overwrite;
                     } else {
-                        qCDebug(KIO_COPYJOB_DEBUG) << "dest is newer, skipping" << (*it).uDest;
+                        sonicDebug() << "dest is newer, skipping" << (*it).uDest;
                         res = Result_Skip;
                     }
                 } else {
@@ -2042,10 +2038,10 @@ void CopyJobPrivate::processFileRenameDialogResult(const QList<CopyInfo>::Iterat
     if (result == Result_OverwriteWhenOlder) {
         m_bOverwriteWhenOlder = true;
         if ((*it).mtime > destmtime) {
-            qCDebug(KIO_COPYJOB_DEBUG) << "dest is older, overwriting" << (*it).uDest;
+            sonicDebug() << "dest is older, overwriting" << (*it).uDest;
             result = Result_Overwrite;
         } else {
-            qCDebug(KIO_COPYJOB_DEBUG) << "dest is newer, skipping" << (*it).uDest;
+            sonicDebug() << "dest is newer, skipping" << (*it).uDest;
             result = Result_Skip;
         }
     }
@@ -2098,12 +2094,12 @@ void CopyJobPrivate::processFileRenameDialogResult(const QList<CopyInfo>::Iterat
 
 KIO::Job *CopyJobPrivate::linkNextFile(const QUrl &uSource, const QUrl &uDest, JobFlags flags)
 {
-    qCDebug(KIO_COPYJOB_DEBUG) << "Linking";
+    sonicDebug() << "Linking";
     if (compareUrls(uSource, uDest)) {
         // This is the case of creating a real symlink
         KIO::SimpleJob *newJob = KIO::symlink(uSource.path(), uDest, flags | HideProgressInfo /*no GUI*/);
         newJob->setParentJob(q_func());
-        qCDebug(KIO_COPYJOB_DEBUG) << "Linking target=" << uSource.path() << "link=" << uDest;
+        sonicDebug() << "Linking target=" << uSource.path() << "link=" << uDest;
         // emit linking( this, uSource.path(), uDest );
         m_bCurrentOperationIsLink = true;
         m_currentSrcURL = uSource;
@@ -2113,12 +2109,12 @@ KIO::Job *CopyJobPrivate::linkNextFile(const QUrl &uSource, const QUrl &uDest, J
         return newJob;
     } else {
         Q_Q(CopyJob);
-        qCDebug(KIO_COPYJOB_DEBUG) << "Linking URL=" << uSource << "link=" << uDest;
+        sonicDebug() << "Linking URL=" << uSource << "link=" << uDest;
         if (uDest.isLocalFile()) {
             // if the source is a devices url, handle it a littlebit special
 
             QString path = uDest.toLocalFile();
-            qCDebug(KIO_COPYJOB_DEBUG) << "path=" << path;
+            sonicDebug() << "path=" << path;
             QFile f(path);
             if (f.open(QIODevice::ReadWrite)) {
                 f.close();
@@ -2151,7 +2147,7 @@ KIO::Job *CopyJobPrivate::linkNextFile(const QUrl &uSource, const QUrl &uDest, J
                 copyNextFile();
                 return nullptr;
             } else {
-                qCDebug(KIO_COPYJOB_DEBUG) << "ERR_CANNOT_OPEN_FOR_WRITING";
+                sonicDebug() << "ERR_CANNOT_OPEN_FOR_WRITING";
                 q->setError(ERR_CANNOT_OPEN_FOR_WRITING);
                 q->setErrorText(uDest.toLocalFile());
                 q->emitResult();
@@ -2216,7 +2212,7 @@ bool CopyJobPrivate::handleMsdosFsQuirks(QList<CopyInfo>::Iterator it, KFileSyst
 
             return true;
         } else { // No Job Ui delegate
-            qCWarning(KIO_COPYJOB_DEBUG) << msg;
+            sonicWarning() << msg;
             q->emitResult();
             return true;
         }
@@ -2509,7 +2505,7 @@ void CopyJobPrivate::copyNextFile()
 {
     Q_Q(CopyJob);
     bool bCopyFile = false;
-    qCDebug(KIO_COPYJOB_DEBUG);
+    sonicDebug();
 
     bool isDestLocal = m_globalDest.isLocalFile();
     applyInvalidCharsAnswer();
@@ -2563,7 +2559,7 @@ void CopyJobPrivate::copyNextFile()
         processCopyNextFile(it, -1, NoSkipType);
     } else {
         // We're done
-        qCDebug(KIO_COPYJOB_DEBUG) << "copyNextFile finished";
+        sonicDebug() << "copyNextFile finished";
         slotReport(); // display final numbers, important if progress dialog stays up
 
         state = STATE_SETTING_DIR_ATTRIBUTES;
@@ -2605,7 +2601,7 @@ void CopyJobPrivate::processCopyNextFile(const QList<CopyInfo>::Iterator &it, in
         break;
     }
 
-    qCDebug(KIO_COPYJOB_DEBUG) << "preparing to copy" << (*it).uSource << (*it).size << m_freeSpace;
+    sonicDebug() << "preparing to copy" << (*it).uSource << (*it).size << m_freeSpace;
     if (!mayFit((*it).size)) {
         q->setError(ERR_DISK_FULL);
         q->emitResult();
@@ -2617,7 +2613,7 @@ void CopyJobPrivate::processCopyNextFile(const QList<CopyInfo>::Iterator &it, in
     // Do we set overwrite ?
     bool bOverwrite;
     const QString destFile = uDest.path();
-    qCDebug(KIO_COPYJOB_DEBUG) << "copying" << destFile;
+    sonicDebug() << "copying" << destFile;
     if (uDest == uSource) {
         bOverwrite = false;
     } else {
@@ -2646,7 +2642,7 @@ void CopyJobPrivate::processCopyNextFile(const QList<CopyInfo>::Iterator &it, in
         KIO::SimpleJob *newJob = KIO::symlink((*it).linkDest, uDest, flags | HideProgressInfo /*no GUI*/);
         newJob->setParentJob(q);
         newjob = newJob;
-        qCDebug(KIO_COPYJOB_DEBUG) << "Linking target=" << (*it).linkDest << "link=" << uDest;
+        sonicDebug() << "Linking target=" << (*it).linkDest << "link=" << uDest;
         m_currentSrcURL = QUrl::fromUserInput((*it).linkDest);
         m_currentDestURL = uDest;
         m_bURLDirty = true;
@@ -2663,7 +2659,7 @@ void CopyJobPrivate::processCopyNextFile(const QList<CopyInfo>::Iterator &it, in
         moveJob->setSourceSize((*it).size);
         moveJob->setModificationTime((*it).mtime); // #55804
         newjob = moveJob;
-        qCDebug(KIO_COPYJOB_DEBUG) << "Moving" << uSource << "to" << uDest;
+        sonicDebug() << "Moving" << uSource << "to" << uDest;
         // emit moving( this, uSource, uDest );
         m_currentSrcURL = uSource;
         m_currentDestURL = uDest;
@@ -2678,7 +2674,7 @@ void CopyJobPrivate::processCopyNextFile(const QList<CopyInfo>::Iterator &it, in
         copyJob->setSourceSize((*it).size);
         copyJob->setModificationTime((*it).mtime);
         newjob = copyJob;
-        qCDebug(KIO_COPYJOB_DEBUG) << "Copying" << uSource << "to" << uDest;
+        sonicDebug() << "Copying" << uSource << "to" << uDest;
         m_currentSrcURL = uSource;
         m_currentDestURL = uDest;
         m_bURLDirty = true;
@@ -2965,13 +2961,13 @@ void CopyJob::emitResult()
         if (d->m_globalDestinationState != DEST_IS_DIR || d->m_asMethod) {
             url = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
         }
-        qCDebug(KIO_COPYJOB_DEBUG) << "KDirNotify'ing FilesAdded" << url;
+        sonicDebug() << "KDirNotify'ing FilesAdded" << url;
 #ifdef WITH_QTDBUS
         org::kde::KDirNotify::emitFilesAdded(url);
 #endif
 
         if (d->m_mode == CopyJob::Move && !d->m_successSrcList.isEmpty()) {
-            qCDebug(KIO_COPYJOB_DEBUG) << "KDirNotify'ing FilesRemoved" << d->m_successSrcList;
+            sonicDebug() << "KDirNotify'ing FilesRemoved" << d->m_successSrcList;
 #ifdef WITH_QTDBUS
             org::kde::KDirNotify::emitFilesRemoved(d->m_successSrcList);
 #endif
@@ -3003,13 +2999,13 @@ void CopyJob::emitResult()
 void CopyJobPrivate::slotProcessedSize(KJob *, qulonglong data_size)
 {
     Q_Q(CopyJob);
-    qCDebug(KIO_COPYJOB_DEBUG) << data_size;
+    sonicDebug() << data_size;
     m_fileProcessedSize = data_size;
 
     if (m_processedSize + m_fileProcessedSize > m_totalSize) {
         // Example: download any attachment from bugs.kde.org
         m_totalSize = m_processedSize + m_fileProcessedSize;
-        qCDebug(KIO_COPYJOB_DEBUG) << "Adjusting m_totalSize to" << m_totalSize;
+        sonicDebug() << "Adjusting m_totalSize to" << m_totalSize;
         q->setTotalAmount(KJob::Bytes, m_totalSize); // safety
     }
 
@@ -3030,19 +3026,19 @@ void CopyJobPrivate::slotProcessedSize(KJob *, qulonglong data_size)
         }
     }
 
-    qCDebug(KIO_COPYJOB_DEBUG) << "emit processedSize" << (unsigned long)(m_processedSize + m_fileProcessedSize);
+    sonicDebug() << "emit processedSize" << (unsigned long)(m_processedSize + m_fileProcessedSize);
 }
 
 void CopyJobPrivate::slotTotalSize(KJob *, qulonglong size)
 {
     Q_Q(CopyJob);
-    qCDebug(KIO_COPYJOB_DEBUG) << size;
+    sonicDebug() << size;
     // Special case for copying a single file
     // This is because some protocols don't implement stat properly
     // (e.g. HTTP), and don't give us a size in some cases (redirection)
     // so we'd rather rely on the size given for the transfer
     if (m_bSingleFileCopy && size != m_totalSize) {
-        qCDebug(KIO_COPYJOB_DEBUG) << "slotTotalSize: updating totalsize to" << size;
+        sonicDebug() << "slotTotalSize: updating totalsize to" << size;
         m_totalSize = size;
         q->setTotalAmount(KJob::Bytes, size);
     }
@@ -3080,8 +3076,8 @@ void CopyJobPrivate::directRenamingFailed(const QUrl &dest)
 {
     Q_Q(CopyJob);
 
-    qCDebug(KIO_COPYJOB_DEBUG) << "Couldn't rename" << m_currentSrcURL << "to" << dest << ", reverting to normal way, starting with stat";
-    qCDebug(KIO_COPYJOB_DEBUG) << "KIO::stat on" << m_currentSrcURL;
+    sonicDebug() << "Couldn't rename" << m_currentSrcURL << "to" << dest << ", reverting to normal way, starting with stat";
+    sonicDebug() << "KIO::stat on" << m_currentSrcURL;
 
     KIO::Job *job = KIO::stat(m_currentSrcURL, KIO::HideProgressInfo);
     state = STATE_STATING;
@@ -3197,10 +3193,10 @@ void CopyJobPrivate::slotResultRenaming(KJob *job)
                 RenameDialog_Result r;
                 if (m_bOverwriteWhenOlder && mtimeSrc.isValid() && mtimeDest.isValid()) {
                     if (mtimeSrc > mtimeDest) {
-                        qCDebug(KIO_COPYJOB_DEBUG) << "dest is older, overwriting" << dest;
+                        sonicDebug() << "dest is older, overwriting" << dest;
                         r = Result_Overwrite;
                     } else {
-                        qCDebug(KIO_COPYJOB_DEBUG) << "dest is newer, skipping" << dest;
+                        sonicDebug() << "dest is newer, skipping" << dest;
                         r = Result_Skip;
                     }
 
@@ -3237,7 +3233,7 @@ void CopyJobPrivate::slotResultRenaming(KJob *job)
                 return;
             }
         } else if (err != KIO::ERR_UNSUPPORTED_ACTION) {
-            qCDebug(KIO_COPYJOB_DEBUG) << "Couldn't rename" << m_currentSrcURL << "to" << dest << ", aborting";
+            sonicDebug() << "Couldn't rename" << m_currentSrcURL << "to" << dest << ", aborting";
             q->setError(err);
             q->setErrorText(errText);
             q->emitResult();
@@ -3249,7 +3245,7 @@ void CopyJobPrivate::slotResultRenaming(KJob *job)
     }
 
     // No error
-    qCDebug(KIO_COPYJOB_DEBUG) << "Renaming succeeded, move on";
+    sonicDebug() << "Renaming succeeded, move on";
     ++m_processedFiles;
     // Emit copyingDone for FileUndoManager to remember what we did.
     // Use resolved URL m_currentSrcURL since that's what we just used for renaming. See bug 391606 and kio_desktop's testTrashAndUndo().
@@ -3276,10 +3272,10 @@ void CopyJobPrivate::processDirectRenamingConflictResult(RenameDialog_Result res
     if (result == Result_OverwriteWhenOlder) {
         m_bOverwriteWhenOlder = true;
         if (mtimeSrc > mtimeDest) {
-            qCDebug(KIO_COPYJOB_DEBUG) << "dest is older, overwriting" << dest;
+            sonicDebug() << "dest is older, overwriting" << dest;
             result = Result_Overwrite;
         } else {
-            qCDebug(KIO_COPYJOB_DEBUG) << "dest is newer, skipping" << dest;
+            sonicDebug() << "dest is newer, skipping" << dest;
             result = Result_Skip;
         }
     }
@@ -3335,7 +3331,7 @@ void CopyJobPrivate::processDirectRenamingConflictResult(RenameDialog_Result res
         // This ensures that when moving several urls into a dir (m_dest),
         // we only overwrite for the current one, not for all.
         // When renaming a single file (m_asMethod), it makes no difference.
-        qCDebug(KIO_COPYJOB_DEBUG) << "adding to overwrite list: " << dest.path();
+        sonicDebug() << "adding to overwrite list: " << dest.path();
         m_overwriteList.insert(dest.path());
         break;
     default:
@@ -3349,7 +3345,7 @@ void CopyJobPrivate::processDirectRenamingConflictResult(RenameDialog_Result res
 void CopyJob::slotResult(KJob *job)
 {
     Q_D(CopyJob);
-    qCDebug(KIO_COPYJOB_DEBUG) << "d->state=" << (int)d->state;
+    sonicDebug() << "d->state=" << (int)d->state;
     // In each case, what we have to do is :
     // 1 - check for errors and treat them
     // 2 - removeSubjob(job);
@@ -3364,8 +3360,8 @@ void CopyJob::slotResult(KJob *job)
         break;
     }
     case STATE_LISTING: // recursive listing finished
-        qCDebug(KIO_COPYJOB_DEBUG) << "totalSize:" << (unsigned int)d->m_totalSize << "filesToCopy:" << d->filesToCopy.count()
-                                   << "dirsToCopy:" << d->dirsToCopy.count();
+        sonicDebug() << "totalSize:" << (unsigned int)d->m_totalSize << "filesToCopy:" << d->filesToCopy.count()
+                     << "dirsToCopy:" << d->dirsToCopy.count();
         // Was there an error ?
         if (job->error()) {
             Job::slotResult(job); // will set the error and emit result(this)
@@ -3438,7 +3434,7 @@ void KIO::CopyJob::setWriteIntoExistingDirectories(bool overwriteAll) // #65926
 
 CopyJob *KIO::copy(const QUrl &src, const QUrl &dest, JobFlags flags)
 {
-    qCDebug(KIO_COPYJOB_DEBUG) << "src=" << src << "dest=" << dest;
+    sonicDebug() << "src=" << src << "dest=" << dest;
     QList<QUrl> srcList;
     srcList.append(src);
     return CopyJobPrivate::newJob(srcList, dest, CopyJob::Copy, false, flags);
@@ -3446,7 +3442,7 @@ CopyJob *KIO::copy(const QUrl &src, const QUrl &dest, JobFlags flags)
 
 CopyJob *KIO::copyAs(const QUrl &src, const QUrl &dest, JobFlags flags)
 {
-    qCDebug(KIO_COPYJOB_DEBUG) << "src=" << src << "dest=" << dest;
+    sonicDebug() << "src=" << src << "dest=" << dest;
     QList<QUrl> srcList;
     srcList.append(src);
     return CopyJobPrivate::newJob(srcList, dest, CopyJob::Copy, true, flags);
@@ -3454,13 +3450,13 @@ CopyJob *KIO::copyAs(const QUrl &src, const QUrl &dest, JobFlags flags)
 
 CopyJob *KIO::copy(const QList<QUrl> &src, const QUrl &dest, JobFlags flags)
 {
-    qCDebug(KIO_COPYJOB_DEBUG) << src << dest;
+    sonicDebug() << src << dest;
     return CopyJobPrivate::newJob(src, dest, CopyJob::Copy, false, flags);
 }
 
 CopyJob *KIO::move(const QUrl &src, const QUrl &dest, JobFlags flags)
 {
-    qCDebug(KIO_COPYJOB_DEBUG) << src << dest;
+    sonicDebug() << src << dest;
     QList<QUrl> srcList;
     srcList.append(src);
     CopyJob *job = CopyJobPrivate::newJob(srcList, dest, CopyJob::Move, false, flags);
@@ -3472,7 +3468,7 @@ CopyJob *KIO::move(const QUrl &src, const QUrl &dest, JobFlags flags)
 
 CopyJob *KIO::moveAs(const QUrl &src, const QUrl &dest, JobFlags flags)
 {
-    qCDebug(KIO_COPYJOB_DEBUG) << src << dest;
+    sonicDebug() << src << dest;
     QList<QUrl> srcList;
     srcList.append(src);
     CopyJob *job = CopyJobPrivate::newJob(srcList, dest, CopyJob::Move, true, flags);
@@ -3484,7 +3480,7 @@ CopyJob *KIO::moveAs(const QUrl &src, const QUrl &dest, JobFlags flags)
 
 CopyJob *KIO::move(const QList<QUrl> &src, const QUrl &dest, JobFlags flags)
 {
-    qCDebug(KIO_COPYJOB_DEBUG) << src << dest;
+    sonicDebug() << src << dest;
     CopyJob *job = CopyJobPrivate::newJob(src, dest, CopyJob::Move, false, flags);
     if (job->uiDelegateExtension()) {
         job->uiDelegateExtension()->createClipboardUpdater(job, JobUiDelegateExtension::UpdateContent);

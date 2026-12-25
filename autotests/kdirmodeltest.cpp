@@ -21,7 +21,6 @@
 
 #include <KFormat>
 
-#include <QDebug>
 #include <QElapsedTimer>
 #include <QMimeData>
 #include <QScopeGuard>
@@ -29,6 +28,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 #ifdef Q_OS_UNIX
 #include <utime.h>
@@ -74,13 +74,13 @@ void KDirModelTest::initTestCase()
 void KDirModelTest::recreateTestData()
 {
     if (m_tempDir) {
-        qDebug() << "Deleting old tempdir" << m_tempDir->path();
+        sonicDebug() << "Deleting old tempdir" << m_tempDir->path();
         m_tempDir.reset();
         qApp->processEvents(); // process inotify events so they don't pollute us later on
     }
 
     m_tempDir = std::make_unique<QTemporaryDir>(homeTmpDir());
-    qDebug() << "new tmp dir:" << m_tempDir->path();
+    sonicDebug() << "new tmp dir:" << m_tempDir->path();
     // Create test data:
     /*
      * PATH/toplevelfile_1
@@ -148,7 +148,7 @@ void KDirModelTest::fillModel(bool reload, bool expectAllIndexes)
     m_dirModel->dirLister()->setAutoErrorHandlingEnabled(false);
     const QString path = m_tempDir->path() + '/';
     KDirLister *dirLister = m_dirModel->dirLister();
-    qDebug() << "Calling openUrl";
+    sonicDebug() << "Calling openUrl";
     m_dirModel->openUrl(QUrl::fromLocalFile(path), reload ? KDirModel::Reload : KDirModel::NoFlags);
     QSignalSpy spyCompleted(dirLister, qOverload<>(&KCoreDirLister::completed));
     QVERIFY(spyCompleted.wait());
@@ -180,7 +180,7 @@ void KDirModelTest::collectKnownIndexes()
         QModelIndex idx = m_dirModel->index(row, 0, QModelIndex());
         QVERIFY(idx.isValid());
         KFileItem item = m_dirModel->itemForIndex(idx);
-        qDebug() << item.url() << "isDir=" << item.isDir();
+        sonicDebug() << item.url() << "isDir=" << item.isDir();
         QString fileName = item.url().fileName();
         if (item.isDir()) {
             m_dirIndex = idx;
@@ -201,7 +201,7 @@ void KDirModelTest::collectKnownIndexes()
     QSignalSpy spyCompleted(m_dirModel->dirLister(), qOverload<>(&KCoreDirLister::completed));
     QVERIFY(m_dirModel->canFetchMore(m_dirIndex));
     m_dirModel->fetchMore(m_dirIndex);
-    qDebug() << "Listing subdir/";
+    sonicDebug() << "Listing subdir/";
     if (spyCompleted.isEmpty()) {
         QVERIFY(spyCompleted.wait());
     }
@@ -221,7 +221,7 @@ void KDirModelTest::collectKnownIndexes()
 
     // List subdir/subsubdir
     QVERIFY(m_dirModel->canFetchMore(subdirIndex));
-    qDebug() << "Listing subdir/subsubdir";
+    sonicDebug() << "Listing subdir/subsubdir";
     spyCompleted.clear();
     m_dirModel->fetchMore(subdirIndex);
     QVERIFY(spyCompleted.wait());
@@ -546,7 +546,7 @@ void KDirModelTest::testIcon()
 
     // Now list subdirwithcustomicon/
     QVERIFY(m_dirModel->canFetchMore(dirWithIconIndex));
-    qDebug() << "Listing subdirwithcustomicon";
+    sonicDebug() << "Listing subdirwithcustomicon";
     m_dirModel->fetchMore(dirWithIconIndex);
     QVERIFY(completedSpy.wait());
     completedSpy.clear();
@@ -696,7 +696,7 @@ void KDirModelTest::testMoveDirectory(const QString &dir /*just a dir name, no s
     QVERIFY(QDir(dest).exists());
 
     // Move
-    qDebug() << "Moving" << srcdir << "to" << dest;
+    sonicDebug() << "Moving" << srcdir << "to" << dest;
     KIO::CopyJob *job = KIO::move(QUrl::fromLocalFile(srcdir), QUrl::fromLocalFile(dest), KIO::HideProgressInfo);
     job->setUiDelegate(nullptr);
     job->setUiDelegateExtension(nullptr);
@@ -712,7 +712,7 @@ void KDirModelTest::testMoveDirectory(const QString &dir /*just a dir name, no s
     QVERIFY(!m_dirModel->indexForUrl(QUrl::fromLocalFile(path + "subdir_renamed")).isValid());
 
     // Move back
-    qDebug() << "Moving" << dest + dir << "back to" << srcdir;
+    sonicDebug() << "Moving" << dest + dir << "back to" << srcdir;
     job = KIO::move(QUrl::fromLocalFile(dest + dir), QUrl::fromLocalFile(srcdir), KIO::HideProgressInfo);
     job->setUiDelegate(nullptr);
     job->setUiDelegateExtension(nullptr);
@@ -776,7 +776,7 @@ void KDirModelTest::testRenameDirectory() // #172945, #174703, (and #180156)
 
     // check renaming happened
     QCOMPARE(m_dirModel->itemForIndex(m_dirIndex).url().toString(), newUrl.toString());
-    qDebug() << newUrl << "indexForUrl=" << m_dirModel->indexForUrl(newUrl) << "m_dirIndex=" << m_dirIndex;
+    sonicDebug() << newUrl << "indexForUrl=" << m_dirModel->indexForUrl(newUrl) << "m_dirIndex=" << m_dirIndex;
     QVERIFY(m_dirModel->indexForUrl(QUrl::fromLocalFile(path + "subdir_renamed")).isValid());
     QVERIFY(m_dirModel->indexForUrl(QUrl::fromLocalFile(path + "subdir_renamed/testfile")).isValid());
     QVERIFY(m_dirModel->indexForUrl(QUrl::fromLocalFile(path + "subdir_renamed/subsubdir")).isValid());
@@ -785,7 +785,7 @@ void KDirModelTest::testRenameDirectory() // #172945, #174703, (and #180156)
     // Check the other kdirmodel got redirected
     QCOMPARE(dirListerForExpand->url().toLocalFile(), QString(path + "subdir_renamed"));
 
-    qDebug() << "calling testMoveDirectory(subdir_renamed)";
+    sonicDebug() << "calling testMoveDirectory(subdir_renamed)";
 
     // Test moving the renamed directory; if something inside KDirModel
     // wasn't properly updated by the renaming, this would detect it and crash (#180673)
@@ -876,7 +876,7 @@ void KDirModelTest::testRenameDirectoryInCache() // #188807
     const QUrl url = QUrl::fromLocalFile(path);
     QUrl newUrl = url.adjusted(QUrl::StripTrailingSlash);
     newUrl.setPath(newUrl.path() + "_renamed");
-    qDebug() << newUrl;
+    sonicDebug() << newUrl;
     KIO::SimpleJob *job = KIO::rename(url, newUrl, KIO::HideProgressInfo);
     QVERIFY(job->exec());
 
@@ -920,7 +920,7 @@ void KDirModelTest::testChmodDirectory() // #53397
     // If we come here, then dataChanged() was emitted - all good.
     QCOMPARE(spyDataChanged.count(), 1);
     QModelIndex receivedIndex = spyDataChanged[0][0].value<QModelIndex>();
-    qDebug() << "receivedIndex" << receivedIndex;
+    sonicDebug() << "receivedIndex" << receivedIndex;
     QVERIFY(!receivedIndex.isValid());
 
     const KFileItem newRootItem = m_dirModel->itemForIndex(QModelIndex());
@@ -1038,7 +1038,7 @@ void KDirModelTest::testExpandToUrl()
 
     // Now it should exist
     if (!expandToPath.isEmpty() && expandToPath != QLatin1String(".")) {
-        qDebug() << "Do I know" << m_urlToExpandTo << "?";
+        sonicDebug() << "Do I know" << m_urlToExpandTo << "?";
         QVERIFY(m_dirModelForExpand->indexForUrl(m_urlToExpandTo).isValid());
     }
 
@@ -1072,7 +1072,7 @@ void KDirModelTest::slotExpand(const QModelIndex &index)
     const QString path = m_tempDir->path() + '/';
     KFileItem item = m_dirModelForExpand->itemForIndex(index);
     QVERIFY(!item.isNull());
-    qDebug() << item.url().toLocalFile();
+    sonicDebug() << item.url().toLocalFile();
     QCOMPARE(item.url().toLocalFile(), QString(path + m_expectedExpandSignals[m_nextExpectedExpandSignals++]));
 
     // if rowsInserted wasn't emitted yet, then any proxy model would be unable to do anything with index at this point
@@ -1094,7 +1094,7 @@ void KDirModelTest::testUpdateParentAfterExpand() // #193364
 {
     const QString path = m_tempDir->path() + '/';
     const QString file = path + "subdir/aNewFile";
-    qDebug() << "Creating" << file;
+    sonicDebug() << "Creating" << file;
     QVERIFY(!QFile::exists(file));
     createTestFile(file);
     QSignalSpy spyRowsInserted(m_dirModelForExpand, &QAbstractItemModel::rowsInserted);
@@ -1133,7 +1133,7 @@ void KDirModelTest::testFilter()
             dirName = QStringLiteral("root");
         }
         rowsRemovedPerDir[dirName] += args[2].toInt() - args[1].toInt() + 1;
-        // qDebug() << parentIdx << args[1].toInt() << args[2].toInt();
+        // sonicDebug() << parentIdx << args[1].toInt() << args[2].toInt();
     }
     QCOMPARE(rowsRemovedPerDir.count(), 3); // once for every dir
     QCOMPARE(rowsRemovedPerDir.value("root"), 1); // one from toplevel ('special chars')
@@ -1148,7 +1148,7 @@ void KDirModelTest::testFilter()
     spyItemsFilteredByMime.clear();
 
     // Reset the filter
-    qDebug() << "reset to no filter";
+    sonicDebug() << "reset to no filter";
     m_dirModel->dirLister()->setNameFilter(QString());
     m_dirModel->dirLister()->emitChanges();
 
@@ -1685,7 +1685,7 @@ void KDirModelTest::testDeleteFileWhileListing() // doesn't really test that yet
     QModelIndex fileIndex = m_dirModel->indexForUrl(QUrl::fromLocalFile(path + "toplevelfile_1"));
     QVERIFY(!fileIndex.isValid());
 
-    qDebug() << "Test done, recreating file";
+    sonicDebug() << "Test done, recreating file";
 
     // Recreate the file, for consistency in the next tests
     // So the second part of this test is a "testCreateFile"
@@ -1746,7 +1746,7 @@ void KDirModelTest::testOverwriteFileWithDir() // #151851 c4
     KFileItem newItem = m_dirModel->itemForIndex(newIndex);
     QVERIFY(newItem.isDir()); // yes, the file is a dir now ;-)
 
-    qDebug() << "========= Test done, recreating test data =========";
+    sonicDebug() << "========= Test done, recreating test data =========";
 
     recreateTestData();
     fillModel(false);
@@ -1776,9 +1776,9 @@ void KDirModelTest::testDeleteFiles()
     const int topLevelRowCount = m_dirModel->rowCount();
     QCOMPARE(topLevelRowCount, oldTopLevelRowCount - 3); // three less than before
 
-    qDebug() << "Recreating test data";
+    sonicDebug() << "Recreating test data";
     recreateTestData();
-    qDebug() << "Re-filling model";
+    sonicDebug() << "Re-filling model";
     fillModel(false);
 }
 
@@ -1884,7 +1884,7 @@ void KDirModelTest::testDeleteCurrentDirectory()
     for (i = 0; i < spyRowsRemoved.count(); ++i) {
         const int from = spyRowsRemoved[i][1].toInt();
         const int to = spyRowsRemoved[i][2].toInt();
-        qDebug() << spyRowsRemoved[i][0].value<QModelIndex>() << from << to;
+        sonicDebug() << spyRowsRemoved[i][0].value<QModelIndex>() << from << to;
         if (!spyRowsRemoved[i][0].value<QModelIndex>().isValid()) {
             numDeleted += (to - from) + 1;
         }
@@ -1912,24 +1912,24 @@ void KDirModelTest::testQUrlHash()
     for (int i = 0; i < count; ++i) {
         qurlHash.insert(urls[i], i);
     }
-    // qDebug() << "inserting" << count << "urls into QHash using old qHash:" << dt.elapsed() << "msecs";
+    // sonicDebug() << "inserting" << count << "urls into QHash using old qHash:" << dt.elapsed() << "msecs";
     dt.start();
     for (int i = 0; i < count; ++i) {
         kurlHash.insert(urls[i], i);
     }
-    // qDebug() << "inserting" << count << "urls into QHash using new qHash:" << dt.elapsed() << "msecs";
+    // sonicDebug() << "inserting" << count << "urls into QHash using new qHash:" << dt.elapsed() << "msecs";
     // Nice results: for count=30000 I got 4515 (before) and 103 (after)
 
     dt.start();
     for (int i = 0; i < count; ++i) {
         QCOMPARE(qurlHash.value(urls[i]), i);
     }
-    // qDebug() << "looking up" << count << "urls into QHash using old qHash:" << dt.elapsed() << "msecs";
+    // sonicDebug() << "looking up" << count << "urls into QHash using old qHash:" << dt.elapsed() << "msecs";
     dt.start();
     for (int i = 0; i < count; ++i) {
         QCOMPARE(kurlHash.value(urls[i]), i);
     }
-    // qDebug() << "looking up" << count << "urls into QHash using new qHash:" << dt.elapsed() << "msecs";
+    // sonicDebug() << "looking up" << count << "urls into QHash using new qHash:" << dt.elapsed() << "msecs";
     // Nice results: for count=30000 I got 4296 (before) and 63 (after)
 }
 

@@ -10,11 +10,10 @@
 
 #include "connection_p.h"
 #include "connectionbackend_p.h"
-#include "kiocoredebug.h"
 #include "socketconnectionbackend_p.h"
 #include <QDataStream>
-#include <QDebug>
 #include <QIODevice>
+#include <Sonic/Logging/Log>
 
 using namespace KIO;
 
@@ -36,7 +35,7 @@ void ConnectionPrivate::dequeue()
 
 void ConnectionPrivate::commandReceived(const Task &task)
 {
-    // qDebug() << this << "Command" << task.cmd << "added to the queue";
+    // sonicDebug() << this << "Command" << task.cmd << "added to the queue";
     if (!suspended && incomingTasks.isEmpty() && readMode == Connection::ReadMode::EventDriven) {
         auto dequeueFunc = [this]() {
             dequeue();
@@ -83,7 +82,7 @@ Connection::~Connection()
 
 void Connection::suspend()
 {
-    // qDebug() << this << "Suspended";
+    // sonicDebug() << this << "Suspended";
     d->suspended = true;
     if (d->backend) {
         d->backend->setSuspended(true);
@@ -100,7 +99,7 @@ void Connection::resume()
         QMetaObject::invokeMethod(this, dequeueFunc, Qt::QueuedConnection);
     }
 
-    // qDebug() << this << "Resumed";
+    // sonicDebug() << this << "Resumed";
     d->suspended = false;
     if (d->backend) {
         d->backend->setSuspended(false);
@@ -138,11 +137,11 @@ bool Connection::suspended() const
 
 void Connection::connectToRemote(const QUrl &address)
 {
-    // qDebug() << "Connection requested to" << address;
+    // sonicDebug() << "Connection requested to" << address;
     const QString scheme = address.scheme();
 
     if (scheme != QLatin1String("local")) {
-        qCWarning(KIO_CORE) << "Unknown protocol requested:" << scheme << "(" << address << ")";
+        sonicWarning() << "Unknown protocol requested:" << scheme << "(" << address << ")";
         Q_ASSERT(0);
         return;
     }
@@ -155,7 +154,7 @@ void Connection::connectToRemote(const QUrl &address)
 
     // connection succeeded
     if (!backendPtr->connectToRemote(address)) {
-        // qCWarning(KIO_CORE) << "could not connect to" << address << "using scheme" << scheme;
+        // sonicWarning() << "could not connect to" << address << "using scheme" << scheme;
         d->backend.reset();
         return;
     }
@@ -170,7 +169,7 @@ bool Connection::send(int cmd, const QByteArray &data)
     // happens. Specifically while reading a possible answer from the Application we may get socketDisconnected()
     // we'll never get an answer in that case.
     if (m_type == Type::Worker && !inited()) {
-        qCWarning(KIO_CORE) << "Connection::send() called with connection not inited";
+        sonicWarning() << "Connection::send() called with connection not inited";
         return false;
     }
     if (!inited() || !d->outgoingTasks.isEmpty()) {
@@ -184,7 +183,7 @@ bool Connection::send(int cmd, const QByteArray &data)
 bool Connection::send(int cmd, const TaskPayload &payload)
 {
     if (m_type == Type::Worker && !inited()) {
-        qCWarning(KIO_CORE) << "Connection::send() called with connection not inited";
+        sonicWarning() << "Connection::send() called with connection not inited";
         return false;
     }
     if (!inited() || !d->outgoingTasks.isEmpty()) {
@@ -197,7 +196,7 @@ bool Connection::send(int cmd, const TaskPayload &payload)
 bool Connection::sendnow(int cmd, const TaskPayload &payload)
 {
     if (!isConnected()) {
-        qCWarning(KIO_CORE) << "Connection::sendnow not connected";
+        sonicWarning() << "Connection::sendnow not connected";
         return false;
     }
 
@@ -207,16 +206,16 @@ bool Connection::sendnow(int cmd, const TaskPayload &payload)
 bool Connection::sendnow(int cmd, const QByteArray &data)
 {
     if (!d->backend) {
-        qCWarning(KIO_CORE) << "Connection::sendnow has no backend";
+        sonicWarning() << "Connection::sendnow has no backend";
         return false;
     }
 
     if (!isConnected()) {
-        qCWarning(KIO_CORE) << "Connection::sendnow not connected";
+        sonicWarning() << "Connection::sendnow not connected";
         return false;
     }
 
-    // qDebug() << this << "Sending command" << cmd << "of size" << data.size();
+    // sonicDebug() << this << "Sending command" << cmd << "of size" << data.size();
     return d->backend->sendCommand(cmd, data);
 }
 
@@ -241,11 +240,11 @@ int Connection::read(int *_cmd, QByteArray &data, TaskPayload *payload)
 {
     // if it's still empty, then it's an error
     if (d->incomingTasks.isEmpty()) {
-        // qCWarning(KIO_CORE) << this << "Task list is empty!";
+        // sonicWarning() << this << "Task list is empty!";
         return -1;
     }
     const Task &task = d->incomingTasks.constFirst();
-    // qDebug() << this << "Command" << task.cmd << "removed from the queue";
+    // sonicDebug() << this << "Command" << task.cmd << "removed from the queue";
     *_cmd = task.cmd;
     data = task.bytes();
     if (payload) {

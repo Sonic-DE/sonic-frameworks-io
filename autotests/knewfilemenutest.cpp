@@ -6,6 +6,7 @@
 */
 
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 #include <KCollapsibleGroupBox>
 #include <KConfigGroup>
@@ -143,7 +144,7 @@ private Q_SLOTS:
         QVERIFY(textAct != nullptr);
         if (!textAct) {
             for (const QAction *act : actionsList) {
-                qDebug() << act << act->text() << act->data();
+                sonicDebug() << act << act->text() << act->data();
             }
             const QString err = QLatin1String("action with text \"") + actionText + QLatin1String("\" not found.");
             QVERIFY2(textAct, qPrintable(err));

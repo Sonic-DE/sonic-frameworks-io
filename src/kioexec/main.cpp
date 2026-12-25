@@ -10,7 +10,6 @@
 #include "main.h"
 #include "filecopyjob.h"
 #include "kio_version.h"
-#include "kioexecdebug.h"
 #include "kioexecdinterface.h"
 #include "statjob.h"
 
@@ -23,7 +22,7 @@
 #include <KMessageBox>
 #include <KService>
 #include <QApplication>
-#include <QDebug>
+#include <Sonic/Logging/Logging>
 #include <copyjob.h>
 #include <desktopexecparser.h>
 #include <job.h>
@@ -41,6 +40,8 @@
 #include <private/qtx11extras_p.h>
 #endif
 
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.kioexec")
+
 KIOExec::KIOExec(const QStringList &args, bool tempFiles, const QString &suggestedFileName)
     : mExited(false)
     , mTempFiles(tempFiles)
@@ -50,7 +51,7 @@ KIOExec::KIOExec(const QStringList &args, bool tempFiles, const QString &suggest
     , command(args.first())
     , jobCounter(0)
 {
-    qCDebug(KIOEXEC) << "command=" << command << "args=" << args;
+    sonicDebug() << "command=" << command << "args=" << args;
 
     for (int i = 1; i < args.count(); i++) {
         const QUrl urlArg = QUrl::fromUserInput(args.value(i));
@@ -104,7 +105,7 @@ KIOExec::KIOExec(const QStringList &args, bool tempFiles, const QString &suggest
 
                 expectedCounter++;
                 const QUrl dest = QUrl::fromLocalFile(tmp);
-                qCDebug(KIOEXEC) << "Copying" << url << "to" << dest;
+                sonicDebug() << "Copying" << url << "to" << dest;
                 KIO::Job *job = KIO::file_copy(url, dest);
                 jobList.append(job);
 
@@ -144,19 +145,19 @@ void KIOExec::slotResult(KJob *job)
             if (it != fileList.end()) {
                 fileList.erase(it);
             } else {
-                qCDebug(KIOEXEC) << path << "not found in list";
+                sonicDebug() << path << "not found in list";
             }
         } else {
             // Tell kioexecd to watch the file for changes.
             const QString dest = copyJob->srcUrl().toString();
-            qCDebug(KIOEXEC) << "Telling kioexecd to watch path" << path << "dest" << dest;
+            sonicDebug() << "Telling kioexecd to watch path" << path << "dest" << dest;
             OrgKdeKIOExecdInterface kioexecd(QStringLiteral("org.kde.kioexecd6"), QStringLiteral("/modules/kioexecd"), QDBusConnection::sessionBus());
             // Wait for the answer: lastError() still holds the missing owner when this call starts kioexecd.
             QDBusPendingReply<> reply = kioexecd.watch(path, dest);
             reply.waitForFinished();
             mUseDaemon = !reply.isError();
             if (!mUseDaemon) {
-                qCDebug(KIOEXEC) << "Not using kioexecd";
+                sonicDebug() << "Not using kioexecd";
             }
         }
     }
@@ -167,7 +168,7 @@ void KIOExec::slotResult(KJob *job)
         return;
     }
 
-    qCDebug(KIOEXEC) << "All files downloaded, will call slotRunApp shortly";
+    sonicDebug() << "All files downloaded, will call slotRunApp shortly";
     // We know we can run the app now - but let's finish the job properly first.
     QTimer::singleShot(0, this, &KIOExec::slotRunApp);
 
@@ -177,7 +178,7 @@ void KIOExec::slotResult(KJob *job)
 void KIOExec::slotRunApp()
 {
     if (fileList.isEmpty()) {
-        qCDebug(KIOEXEC) << "No files downloaded -> exiting";
+        sonicDebug() << "No files downloaded -> exiting";
         mExited = true;
         QApplication::exit(1);
         return;
@@ -199,12 +200,12 @@ void KIOExec::slotRunApp()
     KIO::DesktopExecParser execParser(service, list);
     QStringList params = execParser.resultingArguments();
     if (params.isEmpty()) {
-        qWarning() << execParser.errorMessage();
+        sonicWarning() << execParser.errorMessage();
         QApplication::exit(-1);
         return;
     }
 
-    qCDebug(KIOEXEC) << "EXEC" << params.join(QLatin1Char(' '));
+    sonicDebug() << "EXEC" << params.join(QLatin1Char(' '));
 
 #if HAVE_X11
     // propagate the startup identification to the started process
@@ -224,7 +225,7 @@ void KIOExec::slotRunApp()
     KStartupInfo::resetStartupEnv();
 #endif
 
-    qCDebug(KIOEXEC) << "EXEC done";
+    sonicDebug() << "EXEC done";
 
     QStringList tempFilesToRemove;
 
@@ -253,7 +254,7 @@ void KIOExec::slotRunApp()
                                                     KGuiItem(i18n("Upload")),
                                                     KGuiItem(i18n("Do Not Upload")));
                 if (result == KMessageBox::PrimaryAction) {
-                    qCDebug(KIOEXEC) << "src=" << src << "dest=" << dest;
+                    sonicDebug() << "src=" << src << "dest=" << dest;
                     // Do it the synchronous way.
                     KIO::CopyJob *job = KIO::copy(QUrl::fromLocalFile(src), dest);
                     if (!job->exec()) {
@@ -275,18 +276,18 @@ void KIOExec::slotRunApp()
         // on startup (like OOo or amarok) it will have time to start up and
         // read the file before it gets deleted. #130709.
         const int sleepSecs = 180;
-        qCDebug(KIOEXEC) << "sleeping for" << sleepSecs << "seconds before deleting" << tempFilesToRemove.count() << "temp files...";
+        sonicDebug() << "sleeping for" << sleepSecs << "seconds before deleting" << tempFilesToRemove.count() << "temp files...";
         QThread::sleep(sleepSecs);
-        qCDebug(KIOEXEC) << sleepSecs << "seconds have passed, deleting temp files";
+        sonicDebug() << sleepSecs << "seconds have passed, deleting temp files";
 
         for (const QString &src : std::as_const(tempFilesToRemove)) {
             QFileInfo info(src);
             const QString parentDir = info.path();
-            qCDebug(KIOEXEC) << "deleting" << info.filePath();
+            sonicDebug() << "deleting" << info.filePath();
             QFile(src).remove();
             // NOTE: this is not necessarily a temporary directory.
             if (QDir().rmdir(parentDir)) {
-                qCDebug(KIOEXEC) << "Removed empty parent directory" << parentDir;
+                sonicDebug() << "Removed empty parent directory" << parentDir;
             }
         }
     }
@@ -297,6 +298,7 @@ void KIOExec::slotRunApp()
 
 int main(int argc, char **argv)
 {
+    Sonic::Logging::install();
     QCoreApplication::setAttribute(Qt::AA_DisableSessionManager);
 
     QApplication app(argc, argv);

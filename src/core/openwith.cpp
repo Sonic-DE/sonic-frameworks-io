@@ -26,7 +26,7 @@
 #include <KSharedConfig>
 
 #include "desktopexecparser.h"
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 
 namespace
 {
@@ -151,31 +151,31 @@ OpenWith::AcceptResult OpenWith::accept(KService::Ptr &service,
         initialServiceName = serviceName;
         // Also remember the executableName with a path, if any, for the
         // check that the executable exists.
-        qCDebug(KIO_CORE) << "initialServiceName=" << initialServiceName;
+        sonicDebug() << "initialServiceName=" << initialServiceName;
         int i = 1; // We have app, app-2, app-3... Looks better for the user.
         bool ok = false;
         // Check if there's already a service by that name, with the same Exec line
         do {
-            qCDebug(KIO_CORE) << "looking for service" << serviceName;
+            sonicDebug() << "looking for service" << serviceName;
             KService::Ptr serv = KService::serviceByDesktopName(serviceName);
             ok = !serv; // ok if no such service yet
             // also ok if we find the exact same service (well, "kwrite" == "kwrite %U")
             if (serv && !serv->noDisplay() /* #297720 */) {
                 if (serv->isApplication()) {
-                    qCDebug(KIO_CORE) << "typedExec=" << typedExec << "serv->exec=" << serv->exec()
-                                      << "simplifiedExecLineFromService=" << simplifiedExecLineFromService(fullExec);
+                    sonicDebug() << "typedExec=" << typedExec << "serv->exec=" << serv->exec()
+                                 << "simplifiedExecLineFromService=" << simplifiedExecLineFromService(fullExec);
                     serviceExec = simplifiedExecLineFromService(serv->exec());
                     if (typedExec == serviceExec) {
                         ok = true;
                         service = serv;
-                        qCDebug(KIO_CORE) << "OK, found identical service: " << serv->entryPath();
+                        sonicDebug() << "OK, found identical service: " << serv->entryPath();
                     } else {
-                        qCDebug(KIO_CORE) << "Exec line differs, service says:" << serviceExec;
+                        sonicDebug() << "Exec line differs, service says:" << serviceExec;
                         configPath = serv->entryPath();
                         serviceExec = serv->exec();
                     }
                 } else {
-                    qCDebug(KIO_CORE) << "Found, but not an application:" << serv->entryPath();
+                    sonicDebug() << "Found, but not an application:" << serv->entryPath();
                 }
             }
             if (!ok) { // service was found, but it was different -> keep looking
@@ -191,7 +191,7 @@ OpenWith::AcceptResult OpenWith::accept(KService::Ptr &service,
         fullExec = service->exec();
     } else {
         const QString binaryName = KIO::DesktopExecParser::executablePath(typedExec);
-        qCDebug(KIO_CORE) << "binaryName=" << binaryName;
+        sonicDebug() << "binaryName=" << binaryName;
         // Ensure that the typed binary name actually exists (#81190)
         if (QStandardPaths::findExecutable(binaryName).isEmpty()) {
             // QStandardPaths::findExecutable does not find non-executable files.
@@ -208,7 +208,7 @@ OpenWith::AcceptResult OpenWith::accept(KService::Ptr &service,
         service = nullptr; // It's not exactly this service we're running
     }
 
-    qCDebug(KIO_CORE) << "bRemember=" << remember << "service found=" << service;
+    sonicDebug() << "bRemember=" << remember << "service found=" << service;
     if (service) {
         if (remember) {
             // Associate this app with qMimeType in mimeapps.list
@@ -232,7 +232,7 @@ OpenWith::AcceptResult OpenWith::accept(KService::Ptr &service,
                         fullExec += QLatin1Char(' ') + QStringView(serviceExec).mid(index, 2);
                     }
                 }
-                // qDebug() << "Creating service with Exec=" << fullExec;
+                // sonicDebug() << "Creating service with Exec=" << fullExec;
                 service = new KService(configPath);
                 service->setExec(fullExec);
             }
@@ -252,7 +252,7 @@ OpenWith::AcceptResult OpenWith::accept(KService::Ptr &service,
             serviceName = QFileInfo(serviceName).fileName();
 #endif
             QString newPath = KService::newServicePath(false /* ignored argument */, serviceName, &menuId);
-            // qDebug() << "Creating new service" << serviceName << "(" << newPath << ")" << "menuId=" << menuId;
+            // sonicDebug() << "Creating new service" << serviceName << "(" << newPath << ")" << "menuId=" << menuId;
 
             KDesktopFile desktopFile(newPath);
             KConfigGroup cg = desktopFile.desktopGroup();

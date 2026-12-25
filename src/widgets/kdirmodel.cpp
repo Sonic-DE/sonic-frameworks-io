@@ -23,7 +23,6 @@
 #include <kio/statjob.h>
 
 #include <QBitArray>
-#include <QDebug>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>

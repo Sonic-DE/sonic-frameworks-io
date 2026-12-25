@@ -38,8 +38,12 @@ extern "C" KIO::AuthInfo *_kioworker_init_kio()
 }
 #endif
 
+#include <Sonic/Logging/Logging>
+
 int main(int argc, char **argv)
 {
+    // The worker plugins loaded below log under their own components.
+    Sonic::Logging::install();
     if (argc < 5) {
         fprintf(stderr, "Usage: kioworker <worker-lib> <protocol> <klauncher-socket> <app-socket>\n\nThis program is part of KDE.\n");
         return 1;

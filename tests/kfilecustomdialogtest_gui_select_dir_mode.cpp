@@ -9,11 +9,11 @@
 #include "kfilecustomdialog.h"
 
 #include <QApplication>
-#include <QDebug>
 #include <QDialog>
 #include <QLabel>
 #include <QObject>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 int main(int argc, char **argv)
 {
@@ -27,7 +27,7 @@ int main(int argc, char **argv)
     dlg.setWindowTitle(QStringLiteral("Select folder"));
 
     dlg.connect(dlg.fileWidget(), &KFileWidget::accepted, &app, [&dlg]() {
-        qDebug() << "Selected dir URL:" << dlg.fileWidget()->selectedUrl();
+        sonicDebug() << "Selected dir URL:" << dlg.fileWidget()->selectedUrl();
     });
     dlg.show();
 

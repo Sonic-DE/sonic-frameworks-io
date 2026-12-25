@@ -9,8 +9,8 @@
 
 #include "dataprotocoltest.h"
 
-#include <QDebug>
 #include <QTest>
+#include <Sonic/Logging/Log>
 #include <kio/metadata.h>
 
 QTEST_MAIN(DataProtocolTest)
@@ -32,7 +32,7 @@ public:
 
     void totalSize(KIO::filesize_t /*bytes*/)
     {
-        //    qDebug() << "content size: " << bytes << " bytes";
+        //    sonicDebug() << "content size: " << bytes << " bytes";
     }
 
     void setMetaData(const QString &key, const QString &value)
@@ -62,7 +62,7 @@ public:
         KIO::MetaData::ConstIterator it = attributes_expected.constBegin();
         KIO::MetaData::ConstIterator end = attributes_expected.constEnd();
         for (; it != end; ++it) {
-            qDebug() << "Metadata[\"" << it.key() << "\"] was expected but not defined";
+            sonicDebug() << "Metadata[\"" << it.key() << "\"] was expected but not defined";
         }
         QVERIFY(attributes_expected.isEmpty());
     }
@@ -70,7 +70,7 @@ public:
     void data(const QByteArray &a)
     {
         if (a.isEmpty()) {
-            //    qDebug() << "<no more data>";
+            //    sonicDebug() << "<no more data>";
         } else {
             QCOMPARE(a, content_expected);
         } /*end if*/

@@ -14,7 +14,6 @@
 #include <QTimer>
 #include <kurlauthorized.h>
 
-#include <QDebug>
 
 using namespace KIO;
 
@@ -232,7 +231,7 @@ void ListJobPrivate::slotRedirection(const QUrl &url)
 {
     Q_Q(ListJob);
     if (!KUrlAuthorized::authorizeUrlAction(QStringLiteral("redirect"), m_url, url)) {
-        qCWarning(KIO_CORE) << "Redirection from" << m_url << "to" << url << "REJECTED!";
+        sonicWarning() << "Redirection from" << m_url << "to" << url << "REJECTED!";
         return;
     }
     m_redirectionURL = url; // We'll remember that when the job finishes
@@ -244,7 +243,7 @@ void ListJob::slotFinished()
     Q_D(ListJob);
 
     if (!d->m_redirectionURL.isEmpty() && d->m_redirectionURL.isValid() && !error()) {
-        // qDebug() << "Redirection to " << d->m_redirectionURL;
+        // sonicDebug() << "Redirection to " << d->m_redirectionURL;
         if (queryMetaData(QStringLiteral("permanent-redirect")) == QLatin1String("true")) {
             Q_EMIT permanentRedirection(this, d->m_url, d->m_redirectionURL);
         }

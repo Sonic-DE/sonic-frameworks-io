@@ -12,7 +12,7 @@
 #include "../utils_p.h"
 #include "config-kiowidgets.h"
 #include "kfileitem.h"
-#include "kio_widgets_debug.h"
+#include <Sonic/Logging/Log>
 
 #include <gpudetection_p.h>
 #include <kbuildsycocaprogressdialog.h>
@@ -211,7 +211,7 @@ KFilePropsPlugin::KFilePropsPlugin(KPropertiesDialog *_props)
     d->bMultiple = (itemsList.count() > 1);
     d->bIconChanged = false;
     d->bDesktopFile = KDesktopPropsPlugin::supports(itemsList);
-    // qDebug() << "KFilePropsPlugin::KFilePropsPlugin bMultiple=" << d->bMultiple;
+    // sonicDebug() << "KFilePropsPlugin::KFilePropsPlugin bMultiple=" << d->bMultiple;
 
     // We set this data from the first item, and we'll
     // check that the other items match against it, resetting when not.
@@ -222,7 +222,7 @@ KFilePropsPlugin::KFilePropsPlugin(KPropertiesDialog *_props)
     if (isLocal || isReallyLocal) {
         mp = KMountPoint::currentMountPoints(KMountPoint::DetailsNeededFlag::NeedMountOptions).findByPath(url.toLocalFile());
         if (!mp) {
-            qCWarning(KIO_WIDGETS) << "Could not find mount point for" << url;
+            sonicWarning() << "Could not find mount point for" << url;
         }
     }
     bool bDesktopFile = firstItem.isDesktopFile();
@@ -309,7 +309,7 @@ KFilePropsPlugin::KFilePropsPlugin(KPropertiesDialog *_props)
             }
 
             const QUrl url = item.url();
-            // qDebug() << "KFilePropsPlugin::KFilePropsPlugin " << url.toDisplayString();
+            // sonicDebug() << "KFilePropsPlugin::KFilePropsPlugin " << url.toDisplayString();
             // The list of things we check here should match the variables defined
             // at the beginning of this method.
             if (url.isLocalFile() != isLocal) {
@@ -777,7 +777,7 @@ void KFilePropsPlugin::slotDirSizeFinished(KJob *job)
 void KFilePropsPlugin::slotSizeDetermine()
 {
     d->m_ui->sizeLabel->setText(i18n("Calculating...\n"));
-    // qDebug() << "properties->item()=" << properties->item() << "URL=" << properties->item().url();
+    // sonicDebug() << "properties->item()=" << properties->item() << "URL=" << properties->item().url();
 
     d->dirSizeJob = KIO::directorySize(properties->items());
     d->dirSizeUpdateTimer = new QTimer(this);
@@ -836,7 +836,7 @@ void KFilePropsPlugin::applyChanges()
         slotSizeStop();
     }
 
-    // qDebug() << "KFilePropsPlugin::applyChanges";
+    // sonicDebug() << "KFilePropsPlugin::applyChanges";
 
     if (!d->m_ui->fileNameLineEdit->isHidden()) {
         QString n = d->m_ui->fileNameLineEdit->text();
@@ -851,8 +851,8 @@ void KFilePropsPlugin::applyChanges()
         }
 
         // Do we need to rename the file ?
-        // qDebug() << "oldname = " << d->oldName;
-        // qDebug() << "newname = " << n;
+        // sonicDebug() << "oldname = " << d->oldName;
+        // sonicDebug() << "newname = " << n;
         if (d->oldName != n || d->m_bFromTemplate) { // true for any from-template file
             KIO::CopyJob *job = nullptr;
             QUrl oldurl = properties->url();
@@ -870,8 +870,8 @@ void KFilePropsPlugin::applyChanges()
                 determineRelativePath(properties->url().toLocalFile());
             }
 
-            // qDebug() << "New URL = " << properties->url();
-            // qDebug() << "old = " << oldurl.url();
+            // sonicDebug() << "New URL = " << properties->url();
+            // sonicDebug() << "old = " << oldurl.url();
 
             // Don't remove the template !!
             if (!d->m_bFromTemplate) { // (normal renaming)
@@ -898,7 +898,7 @@ void KFilePropsPlugin::applyChanges()
 
 void KFilePropsPlugin::slotCopyFinished(KJob *job)
 {
-    // qDebug() << "KFilePropsPlugin::slotCopyFinished";
+    // sonicDebug() << "KFilePropsPlugin::slotCopyFinished";
     if (job) {
         if (job->error()) {
             job->uiDelegate()->showErrorMessage();
@@ -914,10 +914,10 @@ void KFilePropsPlugin::slotCopyFinished(KJob *job)
 
     // Save the file locally
     if (d->bDesktopFile && !d->m_sRelativePath.isEmpty()) {
-        // qDebug() << "KFilePropsPlugin::slotCopyFinished " << d->m_sRelativePath;
+        // sonicDebug() << "KFilePropsPlugin::slotCopyFinished " << d->m_sRelativePath;
         const QString newPath = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation) + QLatin1Char('/') + d->m_sRelativePath;
         const QUrl newURL = QUrl::fromLocalFile(newPath);
-        // qDebug() << "KFilePropsPlugin::slotCopyFinished path=" << newURL;
+        // sonicDebug() << "KFilePropsPlugin::slotCopyFinished path=" << newURL;
         properties->updateUrl(newURL);
     }
 
@@ -943,7 +943,7 @@ void KFilePropsPlugin::slotCopyFinished(KJob *job)
         const KFileItem item = properties->item();
         const QString newTarget = d->m_ui->symlinkTargetEdit->text();
         if (newTarget != item.linkDest()) {
-            // qDebug() << "Updating target of symlink to" << newTarget;
+            // sonicDebug() << "Updating target of symlink to" << newTarget;
             KIO::Job *job = KIO::symlink(newTarget, item.url(), KIO::Overwrite);
             job->uiDelegate()->setAutoErrorHandlingEnabled(true);
             job->exec();
@@ -1009,13 +1009,13 @@ void KFilePropsPlugin::applyIconChanges()
         }
         // (otherwise write empty value)
 
-        // qDebug() << "**" << path << "**";
+        // sonicDebug() << "**" << path << "**";
 
         // If default icon and no .directory file -> don't create one
         if (!sIcon.isEmpty() || QFile::exists(path)) {
             KDesktopFile cfg(path);
-            // qDebug() << "sIcon = " << (sIcon);
-            // qDebug() << "str = " << (str);
+            // sonicDebug() << "sIcon = " << (sIcon);
+            // sonicDebug() << "str = " << (str);
             cfg.desktopGroup().writeEntry("Icon", sIcon);
             cfg.sync();
 
@@ -1215,7 +1215,7 @@ KFilePermissionsPropsPlugin::KFilePermissionsPropsPlugin(KPropertiesDialog *_pro
         if (myself.isValid()) {
             isMyFile = (d->strOwner == myself.loginName());
         } else {
-            qCWarning(KIO_WIDGETS) << "I don't exist ?! geteuid=" << KUserId::currentEffectiveUserId().toString();
+            sonicWarning() << "I don't exist ?! geteuid=" << KUserId::currentEffectiveUserId().toString();
         }
     } else {
         // We don't know, for remote files, if they are ours or not.
@@ -2414,7 +2414,7 @@ void KChecksumsPlugin::computeChecksum(QPromise<KChecksumsPlugin::CheckType> &pr
     for (int i = 0; i < items.size(); ++i) {
         QFile file{items.at(i).localPath()};
         if (!file.open(QIODevice::ReadOnly)) {
-            qCWarning(KIO_WIDGETS) << "Failed to open file for checksum calculation" << file.errorString();
+            sonicWarning() << "Failed to open file for checksum calculation" << file.errorString();
             return;
         }
         const qint64 fileSize = file.size();
@@ -3102,7 +3102,7 @@ void KDesktopPropsPlugin::checkCommandChanged()
 
 void KDesktopPropsPlugin::applyChanges()
 {
-    // qDebug();
+    // sonicDebug();
     KIO::StatJob *job = KIO::mostLocalUrl(properties->url());
     KJobWidgets::setWindow(job, properties);
     job->exec();
@@ -3152,7 +3152,7 @@ void KDesktopPropsPlugin::applyChanges()
         }
     }
 
-    // qDebug() << mimeTypes;
+    // sonicDebug() << mimeTypes;
     config.writeXdgListEntry("MimeType", mimeTypes);
 
     if (!d->w->nameEdit->isHidden()) {

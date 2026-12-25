@@ -6,9 +6,9 @@
 */
 
 #include <QCoreApplication>
-#include <QDebug>
 #include <QDir>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 #include <kmountpoint.h>
 
 // This is a test program for KMountPoint
@@ -31,26 +31,26 @@ int main(int argc, char **argv)
 
     KMountPoint::Ptr mp = mountPoints.findByDevice(url.toLocalFile());
     if (!mp) {
-        qDebug() << "no mount point for device" << url << "found";
+        sonicDebug() << "no mount point for device" << url << "found";
     } else {
-        qDebug() << mp->mountPoint() << "is the mount point for device" << url;
+        sonicDebug() << mp->mountPoint() << "is the mount point for device" << url;
     }
 
     mp = mountPoints.findByPath(url.toLocalFile());
     if (!mp) {
-        qDebug() << "no mount point for path" << url << "found";
+        sonicDebug() << "no mount point for path" << url << "found";
     } else {
-        qDebug() << mp->mountPoint() << "is the mount point for path" << url;
-        qDebug() << url << "is probably" << (mp->isOnRemoteStorage() ? "slow" : "normal") << "mounted";
+        sonicDebug() << mp->mountPoint() << "is the mount point for path" << url;
+        sonicDebug() << url << "is probably" << (mp->isOnRemoteStorage() ? "slow" : "normal") << "mounted";
     }
 
     url = QUrl::fromLocalFile(QDir::homePath());
 
     mp = mountPoints.findByPath(url.toLocalFile());
     if (!mp) {
-        qDebug() << "no mount point for path" << url << "found";
+        sonicDebug() << "no mount point for path" << url << "found";
     } else {
-        qDebug() << mp->mountPoint() << "is the mount point for path" << url;
+        sonicDebug() << mp->mountPoint() << "is the mount point for path" << url;
     }
 
     return 0;

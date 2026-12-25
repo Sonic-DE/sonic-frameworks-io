@@ -5,8 +5,8 @@
     SPDX-License-Identifier: LGPL-2.0-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
 */
 
-#include "kiogui_debug.h"
 #include "systemdprocessrunner_p.h"
+#include <Sonic/Logging/Log>
 
 #include "managerinterface.h"
 #include "propertiesinterface.h"
@@ -42,7 +42,7 @@ KProcessRunner::LaunchMode calculateLaunchMode()
     QDBusReply<QDBusVariant> reply = bus.call(queryVersionMessage);
     QVersionNumber systemdVersion = QVersionNumber::fromString(reply.value().variant().toString());
     if (systemdVersion.isNull()) {
-        qCWarning(KIO_GUI) << "Failed to determine systemd version, falling back to extremely legacy forking mode.";
+        sonicWarning() << "Failed to determine systemd version, falling back to extremely legacy forking mode.";
         return KProcessRunner::Forking;
     }
     if (systemdVersion.majorVersion() < 250) { // first version with ExitType=cgroup, which won't cleanup when the first process exits
@@ -57,7 +57,7 @@ KProcessRunner::LaunchMode SystemdProcessRunner::modeAvailable()
     static KProcessRunner::LaunchMode launchMode = Forking;
     std::call_once(launchModeCalculated, [] {
         launchMode = calculateLaunchMode();
-        qCDebug(KIO_GUI) << "Launching processes via" << launchMode;
+        sonicDebug() << "Launching processes via" << launchMode;
         qDBusRegisterMetaType<QVariantMultiItem>();
         qDBusRegisterMetaType<QVariantMultiMap>();
         qDBusRegisterMetaType<TransientAux>();
@@ -98,7 +98,7 @@ static QStringList prepareEnvironment(const QProcessEnvironment &environment)
     };
     for (const auto variables = allowedEnvironment.keys(); const auto &variable : variables) {
         if (variable.isEmpty() || variable.front().isDigit() || !std::ranges::all_of(variable, allowedBySystemd)) {
-            qCWarning(KIO_GUI) << "Not passing environment variable" << variable << "to systemd because its name contains illegal characters";
+            sonicWarning() << "Not passing environment variable" << variable << "to systemd because its name contains illegal characters";
             allowedEnvironment.remove(variable);
         }
     }
@@ -133,7 +133,7 @@ void SystemdProcessRunner::startProcess()
             [this](uint jobId, const QDBusObjectPath &jobPath, const QString &unitName, const QString &result) {
                 Q_UNUSED(jobId)
                 if (jobPath.path() == m_jobPath && unitName == m_serviceName && result != QLatin1String("done")) {
-                    qCWarning(KIO_GUI) << "Failed to launch process as service:" << m_serviceName << ", result " << result;
+                    sonicWarning() << "Failed to launch process as service:" << m_serviceName << ", result " << result;
                     // result=failed is not a fatal error, service is actually created in this case
                     if (result != QLatin1String("failed")) {
                         systemdError(result);
@@ -166,10 +166,10 @@ void SystemdProcessRunner::startProcess()
         QDBusPendingReply<QDBusObjectPath> reply = *watcher;
         watcher->deleteLater();
         if (reply.isError()) {
-            qCWarning(KIO_GUI) << "Failed to launch process as service:" << m_serviceName << reply.error().name() << reply.error().message();
+            sonicWarning() << "Failed to launch process as service:" << m_serviceName << reply.error().name() << reply.error().message();
             return systemdError(reply.error().message());
         }
-        qCDebug(KIO_GUI) << "Successfully asked systemd to launch process as service:" << m_serviceName;
+        sonicDebug() << "Successfully asked systemd to launch process as service:" << m_serviceName;
         m_jobPath = reply.argumentAt<0>().path();
     });
 }
@@ -179,10 +179,10 @@ void SystemdProcessRunner::handleProperties(QDBusPendingCallWatcher *watcher)
     const QDBusPendingReply<QVariantMap> reply = *watcher;
     watcher->deleteLater();
     if (reply.isError()) {
-        qCWarning(KIO_GUI) << "Failed to get properties for service:" << m_serviceName << reply.error().name() << reply.error().message();
+        sonicWarning() << "Failed to get properties for service:" << m_serviceName << reply.error().name() << reply.error().message();
         return systemdError(reply.error().message());
     }
-    qCDebug(KIO_GUI) << "Successfully retrieved properties for service:" << m_serviceName;
+    sonicDebug() << "Successfully retrieved properties for service:" << m_serviceName;
     if (m_exited) {
         return;
     }
@@ -211,7 +211,7 @@ void SystemdProcessRunner::handleProperties(QDBusPendingCallWatcher *watcher)
     }
     m_exited = true;
 
-    qCDebug(KIO_GUI) << m_serviceName << "pid=" << m_pid << "exitCode=" << exitCodeOrSignalNumber << "exitStatus=" << exitStatus;
+    sonicDebug() << m_serviceName << "pid=" << m_pid << "exitCode=" << exitCodeOrSignalNumber << "exitStatus=" << exitStatus;
     terminateStartupNotification();
     deleteLater();
 
@@ -220,10 +220,10 @@ void SystemdProcessRunner::handleProperties(QDBusPendingCallWatcher *watcher)
         QDBusPendingReply<> reply = *watcher;
         watcher->deleteLater();
         if (reply.isError()) {
-            qCWarning(KIO_GUI) << "Failed to unref service:" << m_serviceName << reply.error().name() << reply.error().message();
+            sonicWarning() << "Failed to unref service:" << m_serviceName << reply.error().name() << reply.error().message();
             return systemdError(reply.error().message());
         }
-        qCDebug(KIO_GUI) << "Successfully unref'd service:" << m_serviceName;
+        sonicDebug() << "Successfully unref'd service:" << m_serviceName;
     });
 }
 
@@ -232,7 +232,7 @@ void SystemdProcessRunner::handleUnitNew(const QString &newName, const QDBusObje
     if (newName != m_serviceName) {
         return;
     }
-    qCDebug(KIO_GUI) << "Successfully launched process as service:" << m_serviceName;
+    sonicDebug() << "Successfully launched process as service:" << m_serviceName;
 
     // Get PID (and possibly exit code) from systemd service properties
     m_servicePath = newPath.path();
@@ -245,7 +245,7 @@ void SystemdProcessRunner::handleUnitNew(const QString &newName, const QDBusObje
         if (m_exited) {
             return;
         }
-        qCDebug(KIO_GUI) << "Got PropertiesChanged signal:" << m_serviceName;
+        sonicDebug() << "Got PropertiesChanged signal:" << m_serviceName;
         // We need to look at the full list of properties rather than only those which changed
         auto reply = m_serviceProperties->GetAll(QString());
         connect(new QDBusPendingCallWatcher(reply, this), &QDBusPendingCallWatcher::finished, this, &SystemdProcessRunner::handleProperties);

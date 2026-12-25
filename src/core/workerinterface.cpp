@@ -9,9 +9,9 @@
 
 #include "commands_p.h"
 #include "connection_p.h"
-#include "kiocoredebug.h"
 #include "usernotificationhandler_p.h"
 #include "workerbase.h"
+#include <Sonic/Logging/Log>
 
 #include <KLocalizedString>
 
@@ -75,7 +75,7 @@ void WorkerInterface::calcSpeed()
 
         KIO::filesize_t lspeed = 1000 * (m_sizes[m_nums - 1] - m_sizes[0]) / (m_times[m_nums - 1] - m_times[0]);
 
-        // qDebug() << (long)m_filesize << diff
+        // sonicDebug() << (long)m_filesize << diff
         //          << long(m_sizes[m_nums-1] - m_sizes[0])
         //          << m_times[m_nums-1] - m_times[0]
         //          << long(lspeed) << double(m_filesize) / diff
@@ -93,7 +93,7 @@ void WorkerInterface::calcSpeed()
 
 bool WorkerInterface::dispatch(int _cmd, const QByteArray &rawdata)
 {
-    // qDebug() << "dispatch " << _cmd;
+    // sonicDebug() << "dispatch " << _cmd;
 
     QDataStream stream(rawdata);
 
@@ -112,7 +112,7 @@ bool WorkerInterface::dispatch(int _cmd, const QByteArray &rawdata)
         Q_EMIT open();
         break;
     case MSG_FINISHED:
-        // qDebug() << "Finished [this = " << this << "]";
+        // sonicDebug() << "Finished [this = " << this << "]";
         m_offset = 0;
         m_speed_timer.stop();
         Q_EMIT finished();
@@ -213,7 +213,7 @@ bool WorkerInterface::dispatch(int _cmd, const QByteArray &rawdata)
         Q_EMIT warning(carried<QString>(m_incomingPayload, stream));
         break;
     case INF_MESSAGEBOX: {
-        // qDebug() << "needs a msg box";
+        // sonicDebug() << "needs a msg box";
         QString text;
         QString title;
         QString primaryActionText;
@@ -251,7 +251,7 @@ bool WorkerInterface::dispatch(int _cmd, const QByteArray &rawdata)
         Q_EMIT privilegeOperationRequested();
         break;
     default:
-        qCWarning(KIO_CORE) << "Worker sends unknown command (" << _cmd << "), dropping worker.";
+        sonicWarning() << "Worker sends unknown command (" << _cmd << "), dropping worker.";
         return false;
     }
     return true;
@@ -269,7 +269,7 @@ KIO::filesize_t WorkerInterface::offset() const
 
 void WorkerInterface::sendResumeAnswer(bool resume)
 {
-    // qDebug() << "ok for resuming:" << resume;
+    // sonicDebug() << "ok for resuming:" << resume;
     m_connection->sendnow(resume ? CMD_RESUMEANSWER : CMD_NONE, QByteArray());
 }
 
@@ -286,7 +286,7 @@ void WorkerInterface::sendMessageBoxAnswer(int result)
     QDataStream stream(&packedArgs, QIODevice::WriteOnly);
     stream << result;
     m_connection->sendnow(CMD_MESSAGEBOXANSWER, packedArgs);
-    // qDebug() << "message box answer" << result;
+    // sonicDebug() << "message box answer" << result;
 }
 
 void WorkerInterface::sendSslErrorAnswer(int result)
@@ -302,7 +302,7 @@ void WorkerInterface::sendSslErrorAnswer(int result)
     QDataStream stream(&packedArgs, QIODevice::WriteOnly);
     stream << result;
     m_connection->sendnow(CMD_SSLERRORANSWER, packedArgs);
-    // qDebug() << "message box answer" << result;
+    // sonicDebug() << "message box answer" << result;
 }
 
 void WorkerInterface::messageBox(int type, const QString &text, const QString &title, const QString &primaryActionText, const QString &secondaryActionText)

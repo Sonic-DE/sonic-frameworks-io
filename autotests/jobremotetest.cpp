@@ -8,12 +8,12 @@
 
 #include "jobremotetest.h"
 
-#include <QDebug>
 #include <QDir>
 #include <QEventLoop>
 #include <QStandardPaths>
 #include <QTest>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 #include <KLocalizedString>
 
@@ -80,12 +80,12 @@ void JobRemoteTest::initTestCase()
     if (!myExists(url)) {
         const bool ok = url.isLocalFile() ? QDir().mkpath(url.toLocalFile()) : myMkdir(url);
         if (!ok) {
-            qFatal("couldn't create %s", qPrintable(url.toString()));
+            sonicFatal().noquote() << QString::asprintf("couldn't create %s", qPrintable(url.toString()));
         }
     }
     const bool ok = QDir().mkpath(localTmpDir());
     if (!ok) {
-        qFatal("couldn't create %s", qPrintable(localTmpDir()));
+        sonicFatal().noquote() << QString::asprintf("couldn't create %s", qPrintable(localTmpDir()));
     }
 }
 
@@ -198,7 +198,7 @@ void JobRemoteTest::openFileWriting()
     enterLoop();
     QCOMPARE(m_result, 0); // no error
     QVERIFY(m_closeSignalCalled); // close signal called.
-    qDebug() << "m_data: " << m_data;
+    sonicDebug() << "m_data: " << m_data;
     QCOMPARE(m_data, QByteArray("test....test....test....test....test....test....end"));
 }
 
@@ -250,7 +250,7 @@ void JobRemoteTest::slotFileJobClose(KIO::Job *job)
 {
     Q_UNUSED(job);
     m_closeSignalCalled = true;
-    qDebug() << "+++++++++ filejob closed";
+    sonicDebug() << "+++++++++ filejob closed";
 }
 
 ////
@@ -294,14 +294,14 @@ void JobRemoteTest::openFileReading()
     enterLoop();
     QCOMPARE(m_result, 0); // no error
     QVERIFY(m_closeSignalCalled); // close signal called.
-    qDebug() << "resulting m_data: " << QString(m_data);
+    sonicDebug() << "resulting m_data: " << QString(m_data);
     QCOMPARE(m_data, QByteArray("test5test4test3test2test1"));
 }
 
 void JobRemoteTest::slotFileJob2Data(KIO::Job *job, const QByteArray &data)
 {
     Q_UNUSED(job);
-    qDebug() << "m_rwCount = " << m_rwCount << " data: " << data;
+    sonicDebug() << "m_rwCount = " << m_rwCount << " data: " << data;
     m_data.append(data);
 
     if (m_rwCount < 0) {
@@ -320,7 +320,7 @@ void JobRemoteTest::slotFileJob2Redirection(KIO::Job *job, const QUrl &url)
 void JobRemoteTest::slotFileJob2Mimetype(KIO::Job *job, const QString &type)
 {
     Q_UNUSED(job);
-    qDebug() << "MIME type: " << type;
+    sonicDebug() << "MIME type: " << type;
 }
 
 void JobRemoteTest::slotFileJob2Open(KIO::Job *job)
@@ -338,7 +338,7 @@ void JobRemoteTest::slotFileJob2Written(KIO::Job *job, KIO::filesize_t written)
 void JobRemoteTest::slotFileJob2Position(KIO::Job *job, KIO::filesize_t offset)
 {
     Q_UNUSED(job);
-    qDebug() << "position : " << offset << " -> read (5)";
+    sonicDebug() << "position : " << offset << " -> read (5)";
     fileJob->read(5);
 }
 
@@ -401,7 +401,7 @@ void JobRemoteTest::slotFileJob3Open(KIO::Job *job)
 void JobRemoteTest::slotFileJob3Position(KIO::Job *job, KIO::filesize_t offset)
 {
     Q_UNUSED(job);
-    qDebug() << "position : " << offset << " -> read (0)";
+    sonicDebug() << "position : " << offset << " -> read (0)";
     fileJob->read(0);
 }
 
@@ -455,7 +455,7 @@ void JobRemoteTest::slotFileJob4Open(KIO::Job *job)
 {
     Q_UNUSED(job);
     fileJob->truncate(10);
-    qDebug() << "Truncating file to 10";
+    sonicDebug() << "Truncating file to 10";
 }
 
 void JobRemoteTest::slotFileJob4Truncated(KIO::Job *job, KIO::filesize_t length)
@@ -465,17 +465,17 @@ void JobRemoteTest::slotFileJob4Truncated(KIO::Job *job, KIO::filesize_t length)
         m_truncatedFile.seek(0);
         QCOMPARE(m_truncatedFile.readAll(), QByteArray("test1\x00\x00\x00\x00\x00", 10));
         fileJob->truncate(4);
-        qDebug() << "Truncating file to 4";
+        sonicDebug() << "Truncating file to 4";
     } else if (length == 4) {
         m_truncatedFile.seek(0);
         QCOMPARE(m_truncatedFile.readAll(), QByteArray("test"));
         fileJob->truncate(0);
-        qDebug() << "Truncating file to 0";
+        sonicDebug() << "Truncating file to 0";
     } else {
         m_truncatedFile.seek(0);
         QCOMPARE(m_truncatedFile.readAll(), QByteArray());
         fileJob->close();
-        qDebug() << "Truncating file finished";
+        sonicDebug() << "Truncating file finished";
     }
 }
 

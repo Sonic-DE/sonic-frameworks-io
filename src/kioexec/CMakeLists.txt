@@ -10,16 +10,7 @@ target_sources(kioexecd PRIVATE
     ${kioexecd_dbus_SRCS}
 )
 
-ecm_qt_declare_logging_category(kioexecd
-    HEADER kioexecdebug.h
-    IDENTIFIER KIOEXEC
-    CATEGORY_NAME kf.kio.execd
-    OLD_CATEGORY_NAMES kf5.kio.execd
-    DESCRIPTION "kioexecd (KIO)"
-    EXPORT KIO
-)
-
-target_link_libraries(kioexecd KF6::I18n KF6::DBusAddons KF6::WidgetsAddons KF6::KIOCore)
+target_link_libraries(kioexecd KF6::I18n KF6::DBusAddons KF6::WidgetsAddons KF6::KIOCore Sonic::Logging)
 
 kdbusaddons_generate_dbus_service_file(kiod6 org.kde.kioexecd6 ${KDE_INSTALL_FULL_LIBEXECDIR_KF})
 
@@ -34,7 +25,6 @@ qt_add_dbus_interface(kioexec_dbus_SRCS ${CMAKE_CURRENT_BINARY_DIR}/org.kde.KIOE
 target_sources(kioexec PRIVATE
     ${kioexec_dbus_SRCS}
     main.cpp
-    kioexecdebug.cpp
 )
 
 configure_file(config-kioexec.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config-kioexec.h)
@@ -46,6 +36,7 @@ target_link_libraries(kioexec
     KF6::WidgetsAddons # KMessageBox
     KF6::WindowSystem  # KStartupInfo
     KF6::DBusAddons    # KDBusService
+    Sonic::Logging
  )
 
 if (HAVE_X11)

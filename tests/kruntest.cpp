@@ -15,11 +15,11 @@
 #include <KService>
 
 #include <QApplication>
-#include <QDebug>
 #include <QLabel>
 #include <QLayout>
 #include <QPushButton>
 #include <QTest> // QFINDTESTDATA
+#include <Sonic/Logging/Log>
 
 #include <QDir>
 
@@ -109,13 +109,13 @@ void Receiver::slotLaunchTest(QPushButton *sender)
     if (QByteArray(s_tests[testNumber].exec) == "nonexec") {
         const QString desktopFile = QFINDTESTDATA("../src/kioworkers/trash/kcmtrash.desktop");
         if (desktopFile.isEmpty()) {
-            qWarning() << "kcmtrash.desktop not found!";
+            sonicWarning() << "kcmtrash.desktop not found!";
         }
         const QString dest = QStringLiteral("kcmtrash.desktop");
         QFile::remove(dest);
         bool ok = QFile::copy(desktopFile, dest);
         if (!ok) {
-            qWarning() << "Failed to copy" << desktopFile << "to" << dest;
+            sonicWarning() << "Failed to copy" << desktopFile << "to" << dest;
         }
         service = KService::Ptr(new KService(QDir::currentPath() + QLatin1Char('/') + dest));
     } else {
@@ -130,7 +130,7 @@ void Receiver::slotLaunchTest(QPushButton *sender)
 void Receiver::slotStop()
 {
     for (int i = 0; i < s_maxJobs; i++) {
-        qDebug() << "deleting job" << i;
+        sonicDebug() << "deleting job" << i;
         delete jobArray[i];
     }
     start->setEnabled(true);
@@ -140,7 +140,7 @@ void Receiver::slotStop()
 void Receiver::slotStart()
 {
     for (int i = 0; i < s_maxJobs; i++) {
-        qDebug() << "creating testjob" << i;
+        sonicDebug() << "creating testjob" << i;
         jobArray[i] = new KIO::OpenUrlJob(QUrl::fromLocalFile(QDir::tempPath()));
         jobArray[i]->setAutoDelete(false);
         jobArray[i]->start();

@@ -46,19 +46,19 @@ MimetypeJob::~MimetypeJob()
 void MimetypeJob::slotFinished()
 {
     Q_D(MimetypeJob);
-    // qDebug();
+    // sonicDebug();
     if (error() == KIO::ERR_IS_DIRECTORY) {
         // It is in fact a directory. This happens when HTTP redirects to FTP.
         // Due to the "protocol doesn't support listing" code in KRun, we
         // assumed it was a file.
-        // qDebug() << "It is in fact a directory!";
+        // sonicDebug() << "It is in fact a directory!";
         d->m_mimetype = QStringLiteral("inode/directory");
         Q_EMIT TransferJob::mimeTypeFound(this, d->m_mimetype);
         setError(0);
     }
 
     if (!d->m_redirectionURL.isEmpty() && d->m_redirectionURL.isValid() && !error()) {
-        // qDebug() << "Redirection to " << m_redirectionURL;
+        // sonicDebug() << "Redirection to " << m_redirectionURL;
         if (queryMetaData(QStringLiteral("permanent-redirect")) == QLatin1String("true")) {
             Q_EMIT permanentRedirection(this, d->m_url, d->m_redirectionURL);
         }

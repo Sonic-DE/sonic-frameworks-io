@@ -9,16 +9,15 @@
 
 #include "../utils_p.h"
 
-#include <QDebug>
 #include <QFile>
 #include <QFileInfo>
 #include <QSet>
 #include <QTextStream>
 
-#include "kiocoredebug.h"
 #include <KConfig>
 #include <KConfigGroup>
 #include <KDirWatch>
+#include <Sonic/Logging/Log>
 
 class Q_DECL_HIDDEN KNFSShare::KNFSSharePrivate
 {
@@ -62,7 +61,7 @@ bool KNFSShare::KNFSSharePrivate::findExportsFile()
     if (QFile::exists(QStringLiteral("/etc/exports"))) {
         exportsFile = QStringLiteral("/etc/exports");
     } else {
-        // qDebug() << "Could not find exports file! /etc/exports doesn't exist. Configure it in share/config/knfsshare, [General], exportsFile=....";
+        // sonicDebug() << "Could not find exports file! /etc/exports doesn't exist. Configure it in share/config/knfsshare, [General], exportsFile=....";
         return false;
     }
 
@@ -77,10 +76,10 @@ bool KNFSShare::KNFSSharePrivate::readExportsFile()
 {
     QFile f(exportsFile);
 
-    // qDebug() << exportsFile;
+    // sonicDebug() << exportsFile;
 
     if (!f.open(QIODevice::ReadOnly)) {
-        qCWarning(KIO_CORE) << "KNFSShare: Could not open" << exportsFile;
+        sonicWarning() << "KNFSShare: Could not open" << exportsFile;
         return false;
     }
 
@@ -120,7 +119,7 @@ bool KNFSShare::KNFSSharePrivate::readExportsFile()
         if (completeLine[0] == QLatin1Char('\"')) {
             int i = completeLine.indexOf(QLatin1Char('"'), 1);
             if (i == -1) {
-                qCWarning(KIO_CORE) << "KNFSShare: Parse error: Missing quotation mark:" << completeLine;
+                sonicWarning() << "KNFSShare: Parse error: Missing quotation mark:" << completeLine;
                 continue;
             }
             path = completeLine.mid(1, i - 1);
@@ -138,7 +137,7 @@ bool KNFSShare::KNFSSharePrivate::readExportsFile()
             }
         }
 
-        // qDebug() << "KNFSShare: Found path: " << path;
+        // sonicDebug() << "KNFSShare: Found path: " << path;
 
         if (!path.isEmpty()) {
             // Append a '/' to normalize path

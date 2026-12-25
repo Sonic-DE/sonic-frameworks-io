@@ -124,20 +124,20 @@ __attribute__((unused)) static void appendACLAtoms(const QByteArray &path, KIO::
     }
 
     if (acl || defaultAcl) {
-        // qDebug() << path.constData() << "has extended ACL entries";
+        // sonicDebug() << path.constData() << "has extended ACL entries";
         entry.replace(KIO::UDSEntry::UDS_EXTENDED_ACL, 1);
 
         if (acl) {
             const QString str = aclToText(acl);
             entry.replace(KIO::UDSEntry::UDS_ACL_STRING, str);
-            // qDebug() << path.constData() << "ACL:" << str;
+            // sonicDebug() << path.constData() << "ACL:" << str;
             acl_free(acl);
         }
 
         if (defaultAcl) {
             const QString str = aclToText(defaultAcl);
             entry.replace(KIO::UDSEntry::UDS_DEFAULT_ACL_STRING, str);
-            // qDebug() << path.constData() << "DEFAULT ACL:" << str;
+            // sonicDebug() << path.constData() << "DEFAULT ACL:" << str;
             acl_free(defaultAcl);
         }
     }

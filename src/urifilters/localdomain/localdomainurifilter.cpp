@@ -14,12 +14,9 @@
 #include <KProtocolInfo>
 
 #include <QHostInfo>
-#include <QLoggingCategory>
+#include <Sonic/Logging/Log>
 
-namespace
-{
-Q_LOGGING_CATEGORY(category, "kf.kio.urifilters.localdomain", QtWarningMsg)
-}
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.urifilters.localdomain")
 
 bool LocalDomainUriFilter::filterUri(KUriFilterData &data) const
 {
@@ -35,7 +32,7 @@ bool LocalDomainUriFilter::filterUri(KUriFilterData &data) const
             host.truncate(pos); // Remove port number
         }
         if (exists(host)) {
-            qCDebug(category) << "QHostInfo found a host called" << host;
+            sonicDebug() << "QHostInfo found a host called" << host;
             QString scheme(data.defaultUrlScheme());
             if (scheme.isEmpty()) {
                 scheme = QStringLiteral("http://");
@@ -51,7 +48,7 @@ bool LocalDomainUriFilter::filterUri(KUriFilterData &data) const
 
 bool LocalDomainUriFilter::exists(const QString &host) const
 {
-    qCDebug(category) << "Checking if a host called" << host << "exists";
+    sonicDebug() << "Checking if a host called" << host << "exists";
     QHostInfo hostInfo = resolveName(host, 1500);
     return hostInfo.error() == QHostInfo::NoError;
 }

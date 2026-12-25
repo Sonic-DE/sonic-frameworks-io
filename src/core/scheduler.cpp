@@ -199,7 +199,7 @@ void WorkerManager::grimReaper()
         if (worker->idleTime() >= s_idleWorkerLifetime) {
             it = m_idleWorkers.erase(it);
             if (worker->job()) {
-                // qDebug() << "Idle worker" << worker << "still has job" << worker->job();
+                // sonicDebug() << "Idle worker" << worker << "still has job" << worker->job();
             }
             // avoid invoking slotWorkerDied() because its cleanup services are not needed
             worker->kill();
@@ -320,7 +320,7 @@ ProtoQueue::ProtoQueue(int maxWorkers, int maxWorkersPerHost)
     , m_runningJobsCount(0)
 
 {
-    /*qDebug() << "m_maxConnectionsTotal:" << m_maxConnectionsTotal
+    /*sonicDebug() << "m_maxConnectionsTotal:" << m_maxConnectionsTotal
                  << "m_maxConnectionsPerHost:" << m_maxConnectionsPerHost;*/
     Q_ASSERT(m_maxConnectionsPerHost >= 1);
     Q_ASSERT(maxWorkers >= maxWorkersPerHost);
@@ -455,7 +455,7 @@ Worker *ProtoQueue::createWorker(const QString &protocol, SimpleJob *job, const 
             schedulerPrivate()->slotWorkerDied(worker);
         });
     } else {
-        qCWarning(KIO_CORE) << "couldn't create worker:" << errortext;
+        sonicWarning() << "couldn't create worker:" << errortext;
         if (job) {
             job->slotError(error, errortext);
         }
@@ -487,18 +487,18 @@ void ProtoQueue::startAJob()
     verifyRunningJobsCount(&m_queuesByHostname, m_runningJobsCount);
 
 #ifdef SCHEDULER_DEBUG
-    // qDebug() << "m_runningJobsCount:" << m_runningJobsCount;
+    // sonicDebug() << "m_runningJobsCount:" << m_runningJobsCount;
     auto it = m_queuesByHostname.cbegin();
     for (; it != m_queuesByHostname.cend(); ++it) {
         const QList<KIO::SimpleJob *> list = it->second.runningJobs();
         for (SimpleJob *job : list) {
-            // qDebug() << SimpleJobPrivate::get(job)->m_url;
+            // sonicDebug() << SimpleJobPrivate::get(job)->m_url;
         }
     }
 #endif
     if (m_runningJobsCount >= m_maxConnectionsTotal) {
 #ifdef SCHEDULER_DEBUG
-        // qDebug() << "not starting any jobs because maxConnectionsTotal has been reached.";
+        // sonicDebug() << "not starting any jobs because maxConnectionsTotal has been reached.";
 #endif
         return;
     }
@@ -555,7 +555,7 @@ void ProtoQueue::startAJob()
         }
     } else {
 #ifdef SCHEDULER_DEBUG
-        // qDebug() << "not starting any jobs because there is no queued job.";
+        // sonicDebug() << "not starting any jobs because there is no queued job.";
 #endif
     }
 
@@ -635,12 +635,12 @@ void Scheduler::emitReparseSlaveConfiguration()
 void SchedulerPrivate::slotReparseSlaveConfiguration(const QString &proto, const QDBusMessage &)
 {
     if (m_ignoreConfigReparse) {
-        // qDebug() << "Ignoring signal sent by myself";
+        // sonicDebug() << "Ignoring signal sent by myself";
         m_ignoreConfigReparse = false;
         return;
     }
 
-    // qDebug() << "proto=" << proto;
+    // sonicDebug() << "proto=" << proto;
     KProtocolManager::reparseConfiguration();
     WorkerConfig::self()->reset();
 
@@ -669,7 +669,7 @@ void SchedulerPrivate::slotReparseSlaveConfiguration(const QString &proto, const
 
 void SchedulerPrivate::doJob(SimpleJob *job)
 {
-    // qDebug() << job;
+    // sonicDebug() << job;
     KIO::SimpleJobPrivate *const jobPriv = SimpleJobPrivate::get(job);
     jobPriv->m_protocol = job->url().scheme();
 
@@ -683,11 +683,11 @@ void SchedulerPrivate::cancelJob(SimpleJob *job)
     // this method is called all over the place in job.cpp, so just do this check here to avoid
     // much boilerplate in job code.
     if (jobPriv->m_schedSerial == 0) {
-        // qDebug() << "Doing nothing because I don't know job" << job;
+        // sonicDebug() << "Doing nothing because I don't know job" << job;
         return;
     }
     Worker *worker = jobSWorker(job);
-    // qDebug() << job << worker;
+    // sonicDebug() << job << worker;
     jobFinished(job, worker);
     if (worker) {
         ProtoQueue *pq = m_protocols.value(jobPriv->m_protocol);
@@ -700,7 +700,7 @@ void SchedulerPrivate::cancelJob(SimpleJob *job)
 
 void SchedulerPrivate::jobFinished(SimpleJob *job, Worker *worker)
 {
-    // qDebug() << job << worker;
+    // sonicDebug() << job << worker;
     KIO::SimpleJobPrivate *const jobPriv = SimpleJobPrivate::get(job);
 
     // make sure that we knew about the job!
@@ -751,7 +751,7 @@ void SchedulerPrivate::setupWorker(KIO::Worker *worker, const QUrl &url, const Q
 
 void SchedulerPrivate::slotWorkerDied(KIO::Worker *worker)
 {
-    // qDebug() << worker;
+    // sonicDebug() << worker;
     Q_ASSERT(worker);
     Q_ASSERT(!worker->isAlive());
     ProtoQueue *pq = m_protocols.value(worker->protocol());
@@ -774,7 +774,7 @@ void SchedulerPrivate::slotWorkerDied(KIO::Worker *worker)
 void SchedulerPrivate::putWorkerOnHold(KIO::SimpleJob *job, const QUrl &url)
 {
     Worker *worker = jobSWorker(job);
-    // qDebug() << job << url << worker;
+    // sonicDebug() << job << url << worker;
     worker->disconnect(job);
     // prevent the fake death of the worker from trying to kill the job again;
     // cf. Worker::hold(const QUrl &url) called in SchedulerPrivate::publishWorkerOnHold().
@@ -814,17 +814,17 @@ Worker *SchedulerPrivate::heldWorkerForJob(SimpleJob *job)
                 KIO::MetaData outgoing = tJob->outgoingMetaData();
                 const QString resume = outgoing.value(QStringLiteral("resume"));
                 const QString rangeStart = outgoing.value(QStringLiteral("range-start"));
-                // qDebug() << "Resume metadata is" << resume;
+                // sonicDebug() << "Resume metadata is" << resume;
                 canJobReuse = (resume.isEmpty() || resume == QLatin1Char('0')) && (rangeStart.isEmpty() || rangeStart == QLatin1Char('0'));
             }
         }
 
         if (job->url() == m_urlOnHold) {
             if (canJobReuse) {
-                // qDebug() << "HOLD: Reusing held worker (" << m_workerOnHold << ")";
+                // sonicDebug() << "HOLD: Reusing held worker (" << m_workerOnHold << ")";
                 worker = m_workerOnHold;
             } else {
-                // qDebug() << "HOLD: Discarding held worker (" << m_workerOnHold << ")";
+                // sonicDebug() << "HOLD: Discarding held worker (" << m_workerOnHold << ")";
                 m_workerOnHold->kill();
             }
             m_workerOnHold = nullptr;
@@ -837,7 +837,7 @@ Worker *SchedulerPrivate::heldWorkerForJob(SimpleJob *job)
 
 void SchedulerPrivate::removeWorkerOnHold()
 {
-    // qDebug() << m_workerOnHold;
+    // sonicDebug() << m_workerOnHold;
     if (m_workerOnHold) {
         m_workerOnHold->kill();
     }
@@ -849,7 +849,7 @@ ProtoQueue *SchedulerPrivate::protoQ(const QString &protocol, const QString &hos
 {
     ProtoQueue *pq = m_protocols.value(protocol, nullptr);
     if (!pq) {
-        // qDebug() << "creating ProtoQueue instance for" << protocol;
+        // sonicDebug() << "creating ProtoQueue instance for" << protocol;
 
         const int maxWorkers = KProtocolInfo::maxWorkers(protocol);
         int maxWorkersPerHost = -1;

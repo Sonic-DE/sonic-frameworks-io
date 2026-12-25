@@ -20,6 +20,9 @@
 #include <KFileItemListProperties>
 #include <KLocalizedString>
 #include <KPluginFactory>
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.dropintonewfolder")
 
 K_PLUGIN_CLASS_WITH_JSON(DropIntoNewFolderPlugin, "dropintonewfolderPlugin.json")
 
@@ -42,7 +45,7 @@ QList<QAction *> DropIntoNewFolderPlugin::setup(const KFileItemListProperties &f
         auto statJob = KIO::stat(destination, KIO::StatJob::StatSide::SourceSide, KIO::StatDetail::StatBasic);
 
         if (!statJob->exec()) {
-            qWarning() << "Could not stat destination" << destination;
+            sonicWarning() << "Could not stat destination" << destination;
             allowed = false;
         } else {
             KFileItem item(statJob->statResult(), destination);

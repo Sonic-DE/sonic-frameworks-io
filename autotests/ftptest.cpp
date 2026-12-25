@@ -16,6 +16,7 @@
 #include <QStandardPaths>
 #include <QTest>
 #include <QTimeZone>
+#include <Sonic/Logging/Log>
 
 class FTPTest : public QObject
 {
@@ -40,7 +41,7 @@ private Q_SLOTS:
         proc.setProgram(RubyExe_EXECUTABLE);
         proc.setArguments({QFINDTESTDATA("ftpd"), QStringLiteral("0"), remoteDir.path(), listingMode});
         proc.setProcessChannelMode(QProcess::ForwardedOutputChannel);
-        qDebug() << proc.arguments();
+        sonicDebug() << proc.arguments();
         proc.start();
         QVERIFY(proc.waitForStarted());
         QCOMPARE(proc.state(), QProcess::Running);
@@ -50,7 +51,7 @@ private Q_SLOTS:
             [&]() -> bool {
                 const QString err = proc.readAllStandardError();
                 if (!err.isEmpty()) {
-                    qDebug() << "STDERR:" << err;
+                    sonicDebug() << "STDERR:" << err;
                 }
                 if (!err.startsWith("port = ")) {
                     return false;
@@ -75,7 +76,7 @@ private Q_SLOTS:
         // Once it's started we can simply forward the output. Possibly should do the
         // same for stdout so it has a prefix.
         connect(&m_daemonProc, &QProcess::readyReadStandardError, this, [this] {
-            qDebug() << "ftpd STDERR:" << m_daemonProc.readAllStandardError();
+            sonicDebug() << "ftpd STDERR:" << m_daemonProc.readAllStandardError();
         });
 
         QStandardPaths::setTestModeEnabled(true);
@@ -187,7 +188,7 @@ private Q_SLOTS:
         const QString path("/testOverwriteCopy");
         const auto url = this->url(path);
 
-        qDebug() << (m_remoteDir.path() + path);
+        sonicDebug() << (m_remoteDir.path() + path);
         QVERIFY(QFile::copy(QFINDTESTDATA("ftp/testOverwriteCopy1"), m_remoteDir.path() + path));
 
         // File already exists, we expect it to be overwritten.
@@ -206,7 +207,7 @@ private Q_SLOTS:
         const QString path("/testOverwriteCopyWithoutFlag");
         const auto url = this->url(path);
 
-        qDebug() << (m_remoteDir.path() + path);
+        sonicDebug() << (m_remoteDir.path() + path);
         QVERIFY(QFile::copy(QFINDTESTDATA("ftp/testOverwriteCopy1"), m_remoteDir.path() + path));
 
         // Without overwrite flag.

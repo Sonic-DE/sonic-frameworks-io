@@ -9,7 +9,7 @@
 
 #include "global.h"
 #include "job.h"
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 
 #include <KLocalizedString>
 
@@ -109,7 +109,7 @@ void KIO::FuseMountJobPrivate::fail(int code, const QString &text)
 void KIO::FuseMountJobPrivate::mount()
 {
     if (!m_url.isValid() || m_url.scheme().isEmpty()) {
-        qCDebug(KIO_CORE) << "Malformed URL" << m_url;
+        sonicDebug() << "Malformed URL" << m_url;
         fail(KIO::ERR_MALFORMED_URL, m_url.toDisplayString());
         return;
     }
@@ -146,7 +146,7 @@ void KIO::FuseMountJobPrivate::slotReply()
     }
 
     const QDBusError error = reply.error();
-    qCDebug(KIO_CORE) << "kio-fuse could not mount" << m_url.toDisplayString() << error;
+    sonicDebug() << "kio-fuse could not mount" << m_url.toDisplayString() << error;
 
     switch (error.type()) {
     case QDBusError::ServiceUnknown:

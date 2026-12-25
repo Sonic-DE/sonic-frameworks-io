@@ -40,7 +40,7 @@ bool KIO::SslUi::askIgnoreSslErrors(const KSslErrorUiData &uiData, RulesStorage 
         // remove previously seen and acknowledged errors
         const QList<QSslError> remainingErrors = rule.filterErrors(ud->sslErrors);
         if (remainingErrors.isEmpty()) {
-            // qDebug() << "Error list empty after removing errors to be ignored. Continuing.";
+            // sonicDebug() << "Error list empty after removing errors to be ignored. Continuing.";
             return true;
         }
     }

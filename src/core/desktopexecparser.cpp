@@ -30,7 +30,7 @@
 
 #include <config-kiocore.h> // KDE_INSTALL_FULL_LIBEXECDIR_KF
 
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 
 #include <memory>
 #include <vector>
@@ -79,7 +79,7 @@ int KRunMX1::expandEscapedMacro(const QString &str, int pos, QStringList &ret)
         break;
     case 'm':
         //       ret << "-miniicon" << service.icon().replace( '%', "%%" );
-        qCWarning(KIO_CORE) << "-miniicon isn't supported anymore (service" << service.name() << ')';
+        sonicWarning() << "-miniicon isn't supported anymore (service" << service.name() << ')';
         break;
     case 'u':
     case 'U':
@@ -158,10 +158,10 @@ int KRunMX2::expandEscapedMacro(const QString &str, int pos, QStringList &ret)
     case 'v':
         if (urls.isEmpty()) {
             if (!ignFile) {
-                // qCDebug(KIO_CORE) << "No URLs supplied to single-URL service" << str;
+                // sonicDebug() << "No URLs supplied to single-URL service" << str;
             }
         } else if (urls.count() > 1) {
-            qCWarning(KIO_CORE) << urls.count() << "URLs supplied to single-URL service" << str;
+            sonicWarning() << urls.count() << "URLs supplied to single-URL service" << str;
         } else {
             subst(option, urls.first(), ret);
         }
@@ -192,7 +192,7 @@ QStringList KIO::DesktopExecParser::supportedProtocols(const KService &service)
     QString exec = service.exec();
     if (mx1.expandMacrosShellQuote(exec) && !mx1.hasUrls) {
         if (!supportedProtocols.isEmpty()) {
-            qCWarning(KIO_CORE) << service.entryPath() << "contains supported protocols but doesn't use %u or %U in its Exec line! This is inconsistent.";
+            sonicWarning() << service.entryPath() << "contains supported protocols but doesn't use %u or %U in its Exec line! This is inconsistent.";
         }
         return QStringList();
     } else {
@@ -209,7 +209,7 @@ QStringList KIO::DesktopExecParser::supportedProtocols(const KService &service)
         }
     }
 
-    // qCDebug(KIO_CORE) << "supportedProtocols:" << supportedProtocols;
+    // sonicDebug() << "supportedProtocols:" << supportedProtocols;
     return supportedProtocols;
 }
 
@@ -230,7 +230,7 @@ bool KIO::DesktopExecParser::hasSchemeHandler(const QUrl &url) // KF6 TODO move 
     }
     const KService::Ptr service = KApplicationTrader::preferredService(QLatin1String("x-scheme-handler/") + url.scheme());
     if (service) {
-        qCDebug(KIO_CORE) << QLatin1String("preferred service for x-scheme-handler/") + url.scheme() << service->desktopEntryName();
+        sonicDebug() << QLatin1String("preferred service for x-scheme-handler/") + url.scheme() << service->desktopEntryName();
     }
     return service;
 }
@@ -299,8 +299,8 @@ static QString findNonExecutableProgram(const QString &executable)
         const QFileInfo fileInfo(candidate);
         if (fileInfo.exists()) {
             if (fileInfo.isExecutable()) {
-                qWarning() << "Internal program error. QStandardPaths::findExecutable couldn't find" << executable << "but our own logic found it at"
-                           << candidate << ". Please report a bug at https://bugs.kde.org";
+                sonicWarning() << "Internal program error. QStandardPaths::findExecutable couldn't find" << executable << "but our own logic found it at"
+                               << candidate << ". Please report a bug at https://bugs.kde.org";
             } else {
                 return candidate;
             }
@@ -333,7 +333,7 @@ QStringList KIO::DesktopExecParser::resultingArguments() const
     QString exec = d->service.exec();
     if (exec.isEmpty()) {
         d->m_errorString = i18n("No Exec field in %1", d->service.entryPath());
-        qCWarning(KIO_CORE) << "No Exec field in" << d->service.entryPath();
+        sonicWarning() << "No Exec field in" << d->service.entryPath();
         return QStringList();
     }
 
@@ -377,7 +377,7 @@ QStringList KIO::DesktopExecParser::resultingArguments() const
 
     if (!mx1.expandMacrosShellQuote(exec) || mx1.hasError) { // Error in shell syntax
         d->m_errorString = i18n("Syntax error in command %1 coming from %2", exec, d->service.entryPath());
-        qCWarning(KIO_CORE) << "Syntax error in command" << d->service.exec() << ", service" << d->service.name();
+        sonicWarning() << "Syntax error in command" << d->service.exec() << ", service" << d->service.name();
         return QStringList();
     }
 
@@ -522,7 +522,7 @@ QStringList KIO::DesktopExecParser::resultingArguments() const
 
         if (terminalPath.isEmpty()) {
             d->m_errorString = i18n("Terminal %1 not found while trying to run %2", terminal, d->service.entryPath());
-            qCWarning(KIO_CORE) << "Terminal" << terminal << "not found, service" << d->service.name();
+            sonicWarning() << "Terminal" << terminal << "not found, service" << d->service.name();
             return QStringList();
         }
         terminalParts[0] = terminalPath;
@@ -539,7 +539,7 @@ QStringList KIO::DesktopExecParser::resultingArguments() const
         terminal += QLatin1Char(' ') + d->service.terminalOptions();
         if (!mx1.expandMacrosShellQuote(terminal) || mx1.hasError) {
             d->m_errorString = i18n("Syntax error in command %1 while trying to run %2", terminal, d->service.entryPath());
-            qCWarning(KIO_CORE) << "Syntax error in command" << terminal << ", service" << d->service.name();
+            sonicWarning() << "Syntax error in command" << terminal << ", service" << d->service.name();
             return QStringList();
         }
         mx2.expandMacrosShellQuote(terminal);

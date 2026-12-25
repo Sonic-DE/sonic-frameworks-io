@@ -7,14 +7,14 @@
 #include <kio/listjob.h>
 
 #include <QCoreApplication>
-#include <QDebug>
 #include <QDir>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 int main(int argc, char **argv)
 {
     if (argc < 2) {
-        qWarning() << "Expected a path or URL.";
+        sonicWarning() << "Expected a path or URL.";
         return 1;
     }
 
@@ -23,7 +23,7 @@ int main(int argc, char **argv)
 
     for (int i = 1; i < argc; ++i) {
         QUrl url = QUrl::fromUserInput(QString::fromLocal8Bit(argv[i]), QDir::currentPath());
-        qDebug() << "Starting listJob for the URL:" << url;
+        sonicDebug() << "Starting listJob for the URL:" << url;
 
         KIO::ListJob *job = KIO::listDir(url, KIO::HideProgressInfo);
         job->setUiDelegate(nullptr);
@@ -31,7 +31,7 @@ int main(int argc, char **argv)
 
         QObject::connect(job, &KIO::ListJob::entries, job, [&entriesListed](KIO::Job *, const KIO::UDSEntryList &entries) {
             entriesListed += entries.size();
-            qDebug() << "Listed" << entriesListed << "files.";
+            sonicDebug() << "Listed" << entriesListed << "files.";
         });
     }
 

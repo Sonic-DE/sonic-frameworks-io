@@ -19,9 +19,9 @@
 
 #include <kio_version.h>
 
-#include <QLoggingCategory>
-Q_DECLARE_LOGGING_CATEGORY(KIOD_CATEGORY)
-Q_LOGGING_CATEGORY(KIOD_CATEGORY, "kf.kio.kiod")
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.kiod")
 
 class KIOD : public QObject
 {
@@ -46,14 +46,14 @@ void KIOD::loadModule(const QString &name)
         return;
     }
 
-    qCDebug(KIOD_CATEGORY) << "loadModule" << name;
+    sonicDebug() << "loadModule" << name;
     auto result = KPluginFactory::instantiatePlugin<KDEDModule>(KPluginMetaData(QStringLiteral("kf6/kiod/") + name));
     if (result) {
         module = result.plugin;
         module->setModuleName(name); // makes it register to DBus
         m_modules.insert(name, module);
     } else {
-        qCWarning(KIOD_CATEGORY) << "Error loading plugin:" << result.errorText;
+        sonicWarning() << "Error loading plugin:" << result.errorText;
     }
 }
 
@@ -81,6 +81,7 @@ extern Q_DBUS_EXPORT void qDBusAddSpyHook(void (*)(const QDBusMessage &));
 
 int main(int argc, char *argv[])
 {
+    Sonic::Logging::install();
 #ifdef Q_OS_MACOS
     // do the "early" step to make this an "agent" application:
     // set the LSUIElement InfoDict key programmatically.
@@ -106,11 +107,11 @@ int main(int argc, char *argv[])
     for (const KPluginMetaData &metaData : plugins) {
         const QString serviceName = metaData.value(QStringLiteral("X-KDE-DBus-ServiceName"));
         if (serviceName.isEmpty()) {
-            qCWarning(KIOD_CATEGORY) << "No X-KDE-DBus-ServiceName found in" << metaData.fileName();
+            sonicWarning() << "No X-KDE-DBus-ServiceName found in" << metaData.fileName();
             continue;
         }
         if (!bus->registerService(serviceName)) {
-            qCWarning(KIOD_CATEGORY) << "Couldn't register name" << serviceName << "with DBUS - another process owns it already!";
+            sonicWarning() << "Couldn't register name" << serviceName << "with DBUS - another process owns it already!";
         }
     }
 

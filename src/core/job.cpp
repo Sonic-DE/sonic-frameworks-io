@@ -54,7 +54,7 @@ void Job::setUiDelegateExtension(JobUiDelegateExtension *extension)
 
 bool Job::addSubjob(KJob *jobBase)
 {
-    // qDebug() << "addSubjob(" << jobBase << ") this=" << this;
+    // sonicDebug() << "addSubjob(" << jobBase << ") this=" << this;
 
     bool ok = KCompositeJob::addSubjob(jobBase);
     KIO::Job *job = qobject_cast<KIO::Job *>(jobBase);
@@ -84,7 +84,7 @@ bool Job::addSubjob(KJob *jobBase)
 
 bool Job::removeSubjob(KJob *jobBase)
 {
-    // qDebug() << "removeSubjob(" << jobBase << ") this=" << this << "subjobs=" << subjobs().count();
+    // sonicDebug() << "removeSubjob(" << jobBase << ") this=" << this << "subjobs=" << subjobs().count();
     return KCompositeJob::removeSubjob(jobBase);
 }
 

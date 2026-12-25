@@ -9,10 +9,10 @@
 
 #include "../utils_p.h"
 
-#include "debug.h"
 #include <KConfigGroup>
 #include <KDesktopFile>
 #include <KLocalizedString>
+#include <Sonic/Logging/Log>
 
 #include <QDir>
 #include <QFile>
@@ -25,7 +25,7 @@ RemoteImpl::RemoteImpl()
 
 void RemoteImpl::listRoot(KIO::UDSEntryList &list) const
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteImpl::listRoot";
+    sonicDebug() << "RemoteImpl::listRoot";
 
     QStringList names_found;
     const QStringList dirList = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, QStringLiteral("remoteview"), QStandardPaths::LocateDirectory);
@@ -50,7 +50,7 @@ void RemoteImpl::listRoot(KIO::UDSEntryList &list) const
 
 bool RemoteImpl::findDirectory(const QString &filename, QString &directory) const
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteImpl::findDirectory";
+    sonicDebug() << "RemoteImpl::findDirectory";
 
     const QStringList dirList = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, QStringLiteral("remoteview"), QStandardPaths::LocateDirectory);
 
@@ -66,7 +66,7 @@ bool RemoteImpl::findDirectory(const QString &filename, QString &directory) cons
 
 QString RemoteImpl::findDesktopFile(const QString &filename) const
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteImpl::findDesktopFile";
+    sonicDebug() << "RemoteImpl::findDesktopFile";
 
     QString directory;
     const QString desktopFileName = filename + QLatin1String(".desktop");
@@ -79,7 +79,7 @@ QString RemoteImpl::findDesktopFile(const QString &filename) const
 
 QUrl RemoteImpl::findBaseURL(const QString &filename) const
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteImpl::findBaseURL";
+    sonicDebug() << "RemoteImpl::findBaseURL";
 
     const QString file = findDesktopFile(filename);
     if (!file.isEmpty()) {
@@ -109,13 +109,13 @@ void RemoteImpl::createTopLevelEntry(KIO::UDSEntry &entry) const
 
 bool RemoteImpl::createEntry(KIO::UDSEntry &entry, const QString &directory, const QString &file) const
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteImpl::createEntry";
+    sonicDebug() << "RemoteImpl::createEntry";
 
     const QString dir = Utils::slashAppended(directory);
 
     KDesktopFile desktop(dir + file);
 
-    qCDebug(KIOREMOTE_LOG) << "path = " << directory << file << desktop.readName();
+    sonicDebug() << "path = " << directory << file << desktop.readName();
 
     entry.clear();
 
@@ -145,7 +145,7 @@ bool RemoteImpl::createEntry(KIO::UDSEntry &entry, const QString &directory, con
 
 bool RemoteImpl::statNetworkFolder(KIO::UDSEntry &entry, const QString &filename) const
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteImpl::statNetworkFolder: " << filename;
+    sonicDebug() << "RemoteImpl::statNetworkFolder: " << filename;
 
     QString directory;
     const QString desktopFileName = filename + QLatin1String(".desktop");
@@ -154,12 +154,12 @@ bool RemoteImpl::statNetworkFolder(KIO::UDSEntry &entry, const QString &filename
 
 bool RemoteImpl::deleteNetworkFolder(const QString &filename) const
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteImpl::deleteNetworkFolder: " << filename;
+    sonicDebug() << "RemoteImpl::deleteNetworkFolder: " << filename;
 
     QString directory;
     const QString desktopFileName = filename + QLatin1String(".desktop");
     if (findDirectory(desktopFileName, directory)) {
-        qCDebug(KIOREMOTE_LOG) << "Removing " << directory << filename << ".desktop";
+        sonicDebug() << "Removing " << directory << filename << ".desktop";
         return QFile::remove(directory + desktopFileName);
     }
 
@@ -168,7 +168,7 @@ bool RemoteImpl::deleteNetworkFolder(const QString &filename) const
 
 bool RemoteImpl::renameFolders(const QString &src, const QString &dest, bool overwrite) const
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteImpl::renameFolders: " << src << ", " << dest;
+    sonicDebug() << "RemoteImpl::renameFolders: " << src << ", " << dest;
 
     QString directory;
     const QString srcDesktopFileName = src + QLatin1String(".desktop");
@@ -179,7 +179,7 @@ bool RemoteImpl::renameFolders(const QString &src, const QString &dest, bool ove
             return false;
         }
 
-        qCDebug(KIOREMOTE_LOG) << "Renaming " << directory << src << ".desktop";
+        sonicDebug() << "Renaming " << directory << src << ".desktop";
         QDir dir(directory);
         bool res = dir.rename(srcDesktopFileName, destDesktopFileName);
         if (res) {
@@ -194,7 +194,7 @@ bool RemoteImpl::renameFolders(const QString &src, const QString &dest, bool ove
 
 bool RemoteImpl::changeFolderTarget(const QString &src, const QString &target, bool overwrite) const
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteImpl::changeFolderTarget: " << src << ", " << target;
+    sonicDebug() << "RemoteImpl::changeFolderTarget: " << src << ", " << target;
 
     QString directory;
     const QString srcDesktopFileName = src + QLatin1String(".desktop");
@@ -204,7 +204,7 @@ bool RemoteImpl::changeFolderTarget(const QString &src, const QString &target, b
             return false;
         }
 
-        qCDebug(KIOREMOTE_LOG) << "Changing target " << directory << src << ".desktop";
+        sonicDebug() << "Changing target " << directory << src << ".desktop";
         KDesktopFile desktop(srcDesktopFilePath);
         desktop.desktopGroup().writeEntry("URL", target);
         return true;

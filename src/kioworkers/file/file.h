@@ -27,8 +27,7 @@
 #include <acl/libacl.h>
 #endif
 
-#include <QLoggingCategory>
-Q_DECLARE_LOGGING_CATEGORY(KIO_FILE)
+#include <Sonic/Logging/Log>
 
 #ifndef Q_OS_WIN
 #include <functional>

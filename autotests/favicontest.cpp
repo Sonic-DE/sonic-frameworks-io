@@ -17,6 +17,7 @@
 #include <QTcpSocket>
 #include <QTest>
 #include <QThread>
+#include <Sonic/Logging/Log>
 
 #include <QFutureSynchronizer>
 #include <QThreadPool>
@@ -164,7 +165,7 @@ void FavIconTest::initTestCase()
     QVERIFY(!QFileInfo::exists(favIconCacheDir));
 
     // Enable debug output
-    QLoggingCategory::setFilterRules(QStringLiteral("kf.kio.gui.favicons.debug=true"));
+    QLoggingCategory::setFilterRules(QStringLiteral("org.sonicde.frameworks.io.gui.debug=true"));
 }
 
 void FavIconTest::cleanupTestCase()
@@ -301,7 +302,7 @@ void FavIconTest::failedDownloadShouldBeRemembered()
     QVERIFY(willDownload(job));
     QVERIFY(!job->exec());
     QVERIFY(job->iconFile().isEmpty());
-    qDebug() << job->errorString();
+    sonicDebug() << job->errorString();
     QCOMPARE(job->error(), int(KIO::ERR_DOES_NOT_EXIST));
     QCOMPARE(job->errorString(), expectedError);
 

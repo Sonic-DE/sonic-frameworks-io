@@ -13,12 +13,15 @@
 #include <KIO/CommandLauncherJob>
 #include <KLocalizedString>
 #include <QApplication>
-#include <QDebug>
 #include <QMessageBox>
 #include <QUrl>
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.ktelnetservice")
 
 int main(int argc, char **argv)
 {
+    Sonic::Logging::install();
     QCoreApplication::setAttribute(Qt::AA_DisableSessionManager);
 
     QApplication a(argc, argv);
@@ -46,7 +49,7 @@ int main(int argc, char **argv)
     } else if (url.scheme() == QLatin1String("rlogin")) {
         cmd << QStringLiteral("rlogin");
     } else {
-        qCritical() << "Invalid protocol " << url.scheme();
+        sonicCritical() << "Invalid protocol " << url.scheme();
         return 2;
     }
 
@@ -68,7 +71,7 @@ int main(int argc, char **argv)
     }
 
     if (host.isEmpty() || host.startsWith(QLatin1Char('-'))) {
-        qCritical() << "Invalid hostname " << host;
+        sonicCritical() << "Invalid hostname " << host;
         return 2;
     }
 

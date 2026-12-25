@@ -9,7 +9,7 @@
 
 #include "job_p.h"
 #include "kcoredirlister.h"
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 #include <kdirnotify.h>
 
 #include <QTimer>
@@ -89,7 +89,7 @@ void RestoreJob::slotResult(KJob *job)
 {
     Q_D(RestoreJob);
     if (job->error()) {
-        qCDebug(KIO_CORE) << job->errorString();
+        sonicDebug() << job->errorString();
         KIO::Job::slotResult(job); // will set the error and emit result(this)
         return;
     }

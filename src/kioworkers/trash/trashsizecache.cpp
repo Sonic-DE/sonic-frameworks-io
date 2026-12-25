@@ -21,7 +21,7 @@ TrashSizeCache::TrashSizeCache(const QString &path)
     : mTrashSizeCachePath(path + QLatin1String("/directorysizes"))
     , mTrashPath(path)
 {
-    // qCDebug(KIO_TRASH) << "CACHE:" << mTrashSizeCachePath;
+    // sonicDebug() << "CACHE:" << mTrashSizeCachePath;
 }
 
 // Only the last part of the line: space, directory name, '\n'
@@ -33,7 +33,7 @@ static QByteArray spaceAndDirectoryAndNewline(const QString &directoryName)
 
 void TrashSizeCache::add(const QString &directoryName, qint64 directorySize)
 {
-    // qCDebug(KIO_TRASH) << directoryName << directorySize;
+    // sonicDebug() << directoryName << directorySize;
     const QByteArray spaceAndDirAndNewline = spaceAndDirectoryAndNewline(directoryName);
     QFile file(mTrashSizeCachePath);
     QSaveFile out(mTrashSizeCachePath);
@@ -44,7 +44,7 @@ void TrashSizeCache::add(const QString &directoryName, qint64 directorySize)
                 if (line.endsWith(spaceAndDirAndNewline)) {
                     // Already there!
                     out.cancelWriting();
-                    // qCDebug(KIO_TRASH) << "already there!";
+                    // sonicDebug() << "already there!";
                     return;
                 }
                 out.write(line);
@@ -59,12 +59,12 @@ void TrashSizeCache::add(const QString &directoryName, qint64 directorySize)
             out.commit();
         }
     }
-    // qCDebug(KIO_TRASH) << mTrashSizeCachePath << "exists:" << QFile::exists(mTrashSizeCachePath);
+    // sonicDebug() << mTrashSizeCachePath << "exists:" << QFile::exists(mTrashSizeCachePath);
 }
 
 void TrashSizeCache::remove(const QString &directoryName)
 {
-    // qCDebug(KIO_TRASH) << directoryName;
+    // sonicDebug() << directoryName;
     const QByteArray spaceAndDirAndNewline = spaceAndDirectoryAndNewline(directoryName);
     QFile file(mTrashSizeCachePath);
     QSaveFile out(mTrashSizeCachePath);

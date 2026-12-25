@@ -19,7 +19,6 @@
 #include <QUrl>
 
 #include <KConfigGroup>
-#include <QDebug>
 
 #include "kioglobal_p.h"
 
@@ -136,7 +135,7 @@ bool FileProtocol::setWindowsModificationTime(const QString &path, const QDateTi
 
 WorkerResult FileProtocol::copy(const QUrl &src, const QUrl &dest, int _mode, JobFlags _flags)
 {
-    // qDebug() << "copy(): " << src << " -> " << dest << ", mode=" << _mode;
+    // sonicDebug() << "copy(): " << src << " -> " << dest << ", mode=" << _mode;
 
     QFileInfo _src(src.toLocalFile());
     QFileInfo _dest(dest.toLocalFile());
@@ -177,7 +176,7 @@ WorkerResult FileProtocol::copy(const QUrl &src, const QUrl &dest, int _mode, Jo
         } else if (dwLastErr == ERROR_ACCESS_DENIED) {
             return WorkerResult::fail(KIO::ERR_ACCESS_DENIED, _dest.filePath());
         } else {
-            // qDebug() <<  "Copying file " << _src.filePath() << " failed (" << dwLastErr << ")";
+            // sonicDebug() <<  "Copying file " << _src.filePath() << " failed (" << dwLastErr << ")";
             return WorkerResult::fail(KIO::ERR_CANNOT_RENAME, _src.filePath());
         }
     }
@@ -192,13 +191,13 @@ WorkerResult FileProtocol::batchCopy(QDataStream &)
 
 WorkerResult FileProtocol::listDir(const QUrl &url)
 {
-    // qDebug() << "========= LIST " << url << " =========";
+    // sonicDebug() << "========= LIST " << url << " =========";
 
     if (!url.isLocalFile()) {
         QUrl redir(url);
         redir.setScheme(configValue(QStringLiteral("DefaultRemoteProtocol"), QStringLiteral("smb")));
         redirection(redir);
-        // qDebug() << "redirecting to " << redir;
+        // sonicDebug() << "redirecting to " << redir;
         return WorkerResult::pass();
     }
 
@@ -216,12 +215,12 @@ WorkerResult FileProtocol::listDir(const QUrl &url)
     dir.setFilter(QDir::AllEntries | QDir::Hidden);
 
     if (!dir.exists()) {
-        // qDebug() << "========= ERR_DOES_NOT_EXIST  =========";
+        // sonicDebug() << "========= ERR_DOES_NOT_EXIST  =========";
         return WorkerResult::fail(KIO::ERR_DOES_NOT_EXIST, path);
     }
 
     if (!dir.isReadable()) {
-        // qDebug() << "========= ERR_CANNOT_ENTER_DIRECTORY =========";
+        // sonicDebug() << "========= ERR_CANNOT_ENTER_DIRECTORY =========";
         return WorkerResult::fail(KIO::ERR_CANNOT_ENTER_DIRECTORY, path);
     }
     QDirIterator it(dir);
@@ -234,14 +233,14 @@ WorkerResult FileProtocol::listDir(const QUrl &url)
         entry.clear();
     }
 
-    // qDebug() << "============= COMPLETED LIST ============";
+    // sonicDebug() << "============= COMPLETED LIST ============";
 
     return WorkerResult::pass();
 }
 
 WorkerResult FileProtocol::rename(const QUrl &src, const QUrl &dest, KIO::JobFlags _flags)
 {
-    // qDebug() << "rename(): " << src << " -> " << dest;
+    // sonicDebug() << "rename(): " << src << " -> " << dest;
 
     QFileInfo _src(src.toLocalFile());
     QFileInfo _dest(dest.toLocalFile());
@@ -276,7 +275,7 @@ WorkerResult FileProtocol::rename(const QUrl &src, const QUrl &dest, KIO::JobFla
         } else if (dwLastErr == ERROR_ACCESS_DENIED) {
             return WorkerResult::fail(KIO::ERR_ACCESS_DENIED, _dest.filePath());
         } else {
-            qCDebug(KIO_FILE) << "Renaming file " << _src.filePath() << " failed (" << dwLastErr << ")";
+            sonicDebug() << "Renaming file " << _src.filePath() << " failed (" << dwLastErr << ")";
             return WorkerResult::fail(KIO::ERR_CANNOT_RENAME, _src.filePath());
         }
     }
@@ -345,7 +344,7 @@ WorkerResult FileProtocol::del(const QUrl &url, bool isfile)
      *****/
 
     if (isfile) {
-        // qDebug() << "Deleting file " << _path;
+        // sonicDebug() << "Deleting file " << _path;
 
         if (DeleteFileW((LPCWSTR)_path.utf16()) == 0) {
             DWORD dwLastErr = GetLastError();
@@ -355,11 +354,11 @@ WorkerResult FileProtocol::del(const QUrl &url, bool isfile)
                 return WorkerResult::fail(KIO::ERR_ACCESS_DENIED, _path);
             } else {
                 return WorkerResult::fail(KIO::ERR_CANNOT_DELETE, _path);
-                // qDebug() <<  "Deleting file " << _path << " failed (" << dwLastErr << ")";
+                // sonicDebug() <<  "Deleting file " << _path << " failed (" << dwLastErr << ")";
             }
         }
     } else {
-        // qDebug() << "Deleting directory " << _path;
+        // sonicDebug() << "Deleting directory " << _path;
         auto deleteResult = deleteRecursive(_path);
         if (!deleteResult.success()) {
             return deleteResult;
@@ -376,7 +375,7 @@ WorkerResult FileProtocol::del(const QUrl &url, bool isfile)
                 return WorkerResult::fail(KIO::ERR_ACCESS_DENIED, _path);
             } else {
                 return WorkerResult::fail(KIO::ERR_CANNOT_DELETE, _path);
-                // qDebug() <<  "Deleting directory " << _path << " failed (" << dwLastErr << ")";
+                // sonicDebug() <<  "Deleting directory " << _path << " failed (" << dwLastErr << ")";
             }
         }
     }

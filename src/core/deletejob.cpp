@@ -250,7 +250,7 @@ void DeleteJobPrivate::slotEntries(KIO::Job *job, const UDSEntryList &list)
                 url.setPath(Utils::concatPaths(url.path(), displayName));
             }
 
-            // qDebug() << displayName << "(" << url << ")";
+            // sonicDebug() << displayName << "(" << url << ")";
             if (entry.isLink()) {
                 symlinks.append(url);
             } else if (entry.isDir()) {
@@ -265,7 +265,7 @@ void DeleteJobPrivate::slotEntries(KIO::Job *job, const UDSEntryList &list)
 void DeleteJobPrivate::statNextSrc()
 {
     Q_Q(DeleteJob);
-    // qDebug();
+    // sonicDebug();
     if (m_currentStat != m_srcList.end()) {
         m_currentURL = (*m_currentStat);
 
@@ -289,7 +289,7 @@ void DeleteJobPrivate::statNextSrc()
             if (cachedItem.isNull()) {
                 break;
             }
-            // qDebug() << "Found cached info about" << m_currentURL << "isDir=" << cachedItem.isDir() << "isLink=" << cachedItem.isLink();
+            // sonicDebug() << "Found cached info about" << m_currentURL << "isDir=" << cachedItem.isDir() << "isLink=" << cachedItem.isLink();
             currentSourceStated(cachedItem.isDir(), cachedItem.isLink());
             ++m_currentStat;
         }
@@ -310,7 +310,7 @@ void DeleteJobPrivate::statNextSrc()
             statNextSrc();
         } else {
             KIO::SimpleJob *job = KIO::stat(m_currentURL, StatJob::SourceSide, KIO::StatBasic, KIO::HideProgressInfo);
-            // qDebug() << "stat'ing" << m_currentURL;
+            // sonicDebug() << "stat'ing" << m_currentURL;
             q->addSubjob(job);
         }
     } else {
@@ -377,7 +377,7 @@ void DeleteJobPrivate::deleteFileUsingJob(const QUrl &url, bool isLink)
 
 void DeleteJobPrivate::deleteNextFile()
 {
-    // qDebug();
+    // sonicDebug();
 
     // if there is something else to delete
     // the loop is run using callbacks slotResult and rmFileResult
@@ -524,7 +524,7 @@ void DeleteJobPrivate::currentSourceStated(bool isDir, bool isLink)
             KDirWatch::self()->stopDirScan(url.adjusted(QUrl::StripTrailingSlash).toLocalFile());
         }
         if (!KProtocolManager::canDeleteRecursive(url)) {
-            // qDebug() << url << "is a directory, let's list it";
+            // sonicDebug() << url << "is a directory, let's list it";
             ListJob *newjob = KIO::listRecursive(url, KIO::HideProgressInfo);
             newjob->setDetails(KIO::StatBasic);
             newjob->setUnrestricted(true); // No KIOSK restrictions
@@ -536,10 +536,10 @@ void DeleteJobPrivate::currentSourceStated(bool isDir, bool isLink)
         }
     } else {
         if (isLink) {
-            // qDebug() << "Target is a symlink";
+            // sonicDebug() << "Target is a symlink";
             symlinks.append(url);
         } else {
-            // qDebug() << "Target is a file";
+            // sonicDebug() << "Target is a file";
             files.append(url);
         }
     }

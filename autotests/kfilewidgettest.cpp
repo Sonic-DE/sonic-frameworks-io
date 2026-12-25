@@ -8,7 +8,6 @@
 #include "kfilewidget.h"
 
 #include <QLabel>
-#include <QLoggingCategory>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -40,8 +39,7 @@
 
 #include <algorithm>
 
-Q_DECLARE_LOGGING_CATEGORY(KIO_KFILEWIDGETS_FW)
-Q_LOGGING_CATEGORY(KIO_KFILEWIDGETS_FW, "kf.kio.kfilewidgets.kfilewidget", QtInfoMsg)
+#include <Sonic/Logging/Log>
 
 static QWidget *findLocationLabel(QWidget *parent)
 {
@@ -749,7 +747,7 @@ void KFileWidgetTest::testTokenize()
             localUrl = QUrl::fromLocalFile(filePath);
         }
         fileUrls.append(localUrl);
-        qCDebug(KIO_KFILEWIDGETS_FW) << fileName << " => " << localUrl;
+        sonicDebug() << fileName << " => " << localUrl;
     }
 
     KFileWidget fw(tempDirUrl);
@@ -858,7 +856,7 @@ void KFileWidgetTest::testTokenizeForSave()
     if (fileUrl.scheme().isEmpty()) {
         fileUrl.setScheme("file");
     }
-    qCDebug(KIO_KFILEWIDGETS_FW) << fileName << " => " << fileUrl;
+    sonicDebug() << fileName << " => " << fileUrl;
 
     KFileWidget fw(tempDirUrl);
     fw.setOperationMode(KFileWidget::Saving);
@@ -974,7 +972,7 @@ void KFileWidgetTest::testReplaceLocationEditFilename()
         } else {
             QFile file(url.toLocalFile());
             if (!file.open(QIODevice::WriteOnly)) {
-                qFatal("Couldn't create %s", qPrintable(url.toLocalFile()));
+                sonicFatal().noquote() << QString::asprintf("Couldn't create %s", qPrintable(url.toLocalFile()));
             }
             file.write(QByteArray("Test file"));
             file.close();

@@ -137,7 +137,7 @@ void FileJobPrivate::slotData(const QByteArray &_data)
 void FileJobPrivate::slotRedirection(const QUrl &url)
 {
     Q_Q(FileJob);
-    // qDebug() << url;
+    // sonicDebug() << url;
     Q_EMIT q->redirection(q, url);
 }
 
@@ -183,7 +183,7 @@ void FileJobPrivate::slotWritten(KIO::filesize_t t_written)
 void FileJobPrivate::slotFinished()
 {
     Q_Q(FileJob);
-    // qDebug() << this << m_url;
+    // sonicDebug() << this << m_url;
     m_open = false;
 
     Q_EMIT q->fileClosed(q);

@@ -11,6 +11,7 @@
 #include <QElapsedTimer>
 #include <QSignalSpy>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 /*
    KSambaShare runs testparm and "net usershare info" once per process. This measures
@@ -48,7 +49,7 @@ void KSambaShareBenchmark::firstQuery()
         availableMs = timer.nsecsElapsed() / 1000000.0;
     }
 
-    qInfo("shares available after %.1f ms", availableMs);
+    sonicInfo().noquote() << QString::asprintf("shares available after %.1f ms", availableMs);
     QTest::setBenchmarkResult(blockedMs, QTest::WalltimeMilliseconds);
 }
 

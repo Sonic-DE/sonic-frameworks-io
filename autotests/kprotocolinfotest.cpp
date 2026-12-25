@@ -7,12 +7,12 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include <KPluginMetaData>
-#include <QDebug>
 #include <QFile>
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QTest>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 #include <algorithm>
 #include <kprotocolmanager.h>
 
@@ -63,7 +63,7 @@ void KProtocolInfoTest::testExtraFields()
     KProtocolInfo::ExtraFieldList extraFields = KProtocolInfo::extraFields(QUrl(QStringLiteral("trash:/")));
     KProtocolInfo::ExtraFieldList::Iterator extraFieldsIt = extraFields.begin();
     for (; extraFieldsIt != extraFields.end(); ++extraFieldsIt) {
-        qDebug() << (*extraFieldsIt).name << " " << (*extraFieldsIt).type;
+        sonicDebug() << (*extraFieldsIt).name << " " << (*extraFieldsIt).type;
     }
     // TODO
 }
@@ -77,7 +77,7 @@ void KProtocolInfoTest::testShowFilePreview()
 void KProtocolInfoTest::testCapabilities()
 {
     QStringList capabilities = KProtocolInfo::capabilities(QStringLiteral("imap"));
-    qDebug() << "kio_imap capabilities: " << capabilities;
+    sonicDebug() << "kio_imap capabilities: " << capabilities;
     // QVERIFY(capabilities.contains("ACL"));
 }
 

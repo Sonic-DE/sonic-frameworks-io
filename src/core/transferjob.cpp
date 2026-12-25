@@ -9,7 +9,6 @@
 #include "transferjob.h"
 #include "job_p.h"
 #include "worker_p.h"
-#include <QDebug>
 #include <kurlauthorized.h>
 
 using namespace KIO;
@@ -40,7 +39,7 @@ void TransferJob::slotData(const QByteArray &_data)
 {
     Q_D(TransferJob);
     if (d->m_command == CMD_GET && !d->m_isMimetypeEmitted) {
-        qCWarning(KIO_CORE) << "mimeType() not emitted when sending first data!; job URL =" << d->m_url << "data size =" << _data.size();
+        sonicWarning() << "mimeType() not emitted when sending first data!; job URL =" << d->m_url << "data size =" << _data.size();
     }
     // shut up the warning, HACK: downside is that it changes the meaning of the variable
     d->m_isMimetypeEmitted = true;
@@ -64,9 +63,9 @@ void KIO::TransferJob::setSourceSize(KIO::filesize_t size)
 void TransferJob::slotRedirection(const QUrl &url)
 {
     Q_D(TransferJob);
-    // qDebug() << url;
+    // sonicDebug() << url;
     if (!KUrlAuthorized::authorizeUrlAction(QStringLiteral("redirect"), d->m_url, url)) {
-        qCWarning(KIO_CORE) << "Redirection from" << d->m_url << "to" << url << "REJECTED!";
+        sonicWarning() << "Redirection from" << d->m_url << "to" << url << "REJECTED!";
         return;
     }
 
@@ -74,7 +73,7 @@ void TransferJob::slotRedirection(const QUrl &url)
     // acts as the stage in a state-machine. We define "endless redirections"
     // as 5 redirections to the same URL.
     if (d->m_redirectionList.count(url) > 5) {
-        // qDebug() << "CYCLIC REDIRECTION!";
+        // sonicDebug() << "CYCLIC REDIRECTION!";
         setError(ERR_CYCLIC_LINK);
         setErrorText(d->m_url.toDisplayString());
     } else {
@@ -95,9 +94,9 @@ void TransferJob::slotFinished()
 {
     Q_D(TransferJob);
 
-    // qDebug() << d->m_url;
+    // sonicDebug() << d->m_url;
     if (!d->m_redirectionURL.isEmpty() && d->m_redirectionURL.isValid()) {
-        // qDebug() << "Redirection to" << m_redirectionURL;
+        // sonicDebug() << "Redirection to" << m_redirectionURL;
         if (queryMetaData(QStringLiteral("permanent-redirect")) == QLatin1String("true")) {
             Q_EMIT permanentRedirection(this, d->m_url, d->m_redirectionURL);
         }
@@ -216,7 +215,7 @@ void TransferJob::slotDataReq()
 
     static const int max_size = 14 * 1024 * 1024;
     if (dataForWorker.size() > max_size) {
-        // qDebug() << "send" << dataForWorker.size() / 1024 / 1024 << "MB of data in TransferJob::dataReq. This needs to be split, which requires a copy. Fix
+        // sonicDebug() << "send" << dataForWorker.size() / 1024 / 1024 << "MB of data in TransferJob::dataReq. This needs to be split, which requires a copy. Fix
         // the application.";
         d->staticData = QByteArray(dataForWorker.data() + max_size, dataForWorker.size() - max_size);
         dataForWorker.truncate(max_size);
@@ -230,7 +229,7 @@ void TransferJob::slotMimetype(const QString &type)
     Q_D(TransferJob);
     d->m_mimetype = type;
     if (d->m_command == CMD_GET && d->m_isMimetypeEmitted) {
-        qCWarning(KIO_CORE) << "mimetype() emitted again, or after sending first data!; job URL =" << d->m_url;
+        sonicWarning() << "mimetype() emitted again, or after sending first data!; job URL =" << d->m_url;
     }
     d->m_isMimetypeEmitted = true;
     Q_EMIT mimeTypeFound(this, type);

@@ -8,7 +8,7 @@
 
 #include "mkdirjob.h"
 #include "job_p.h"
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 #include <kurlauthorized.h>
 #include <worker_p.h>
 
@@ -65,9 +65,9 @@ void MkdirJobPrivate::start(Worker *worker)
 void MkdirJobPrivate::slotRedirection(const QUrl &url)
 {
     Q_Q(MkdirJob);
-    // qDebug() << url;
+    // sonicDebug() << url;
     if (!KUrlAuthorized::authorizeUrlAction(QStringLiteral("redirect"), m_url, url)) {
-        qCWarning(KIO_CORE) << "Redirection from" << m_url << "to" << url << "REJECTED!";
+        sonicWarning() << "Redirection from" << m_url << "to" << url << "REJECTED!";
         q->setError(ERR_ACCESS_DENIED);
         q->setErrorText(url.toDisplayString());
         return;
@@ -82,7 +82,7 @@ void MkdirJob::slotFinished()
     Q_D(MkdirJob);
 
     if (!d->m_redirectionURL.isEmpty() && d->m_redirectionURL.isValid()) {
-        // qDebug() << "MkdirJob: Redirection to " << m_redirectionURL;
+        // sonicDebug() << "MkdirJob: Redirection to " << m_redirectionURL;
         if (queryMetaData(QStringLiteral("permanent-redirect")) == QLatin1String("true")) {
             Q_EMIT permanentRedirection(this, d->m_url, d->m_redirectionURL);
         }
@@ -120,7 +120,7 @@ void MkdirJob::setOwnership(int uid, int gid)
 // TODO KF7 add uid/gid parameters
 KIO::MkdirJob *KIO::mkdir(const QUrl &url, int permissions)
 {
-    // qDebug() << "mkdir " << url;
+    // sonicDebug() << "mkdir " << url;
     KIO_ARGS << url << permissions;
     return MkdirJobPrivate::newJob(url, CMD_MKDIR, packedArgs);
 }

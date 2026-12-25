@@ -6,7 +6,7 @@
 */
 
 #include "trashdirnotify.h"
-#include "debug.h"
+#include <Sonic/Logging/Log>
 
 #include <KDirNotify>
 #include <KDirWatch>
@@ -25,7 +25,7 @@ TrashDirNotify::TrashDirNotify()
     if (m_trashImpl.init()) {
         m_homeFilesDir = m_trashImpl.homeTrashDirectory() + QLatin1String("/files");
     } else {
-        qCWarning(KIO_TRASHNOTIFY_LOG) << "Failed to initialize the home trash directory, trash notifications may be incomplete";
+        sonicWarning() << "Failed to initialize the home trash directory, trash notifications may be incomplete";
     }
 
     connect(m_dirWatch, &KDirWatch::created, this, &TrashDirNotify::slotTrashChanged);

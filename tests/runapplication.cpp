@@ -12,7 +12,7 @@
 #include <KService>
 
 #include <QApplication>
-#include <QDebug>
+#include <Sonic/Logging/Log>
 
 int main(int argc, char *argv[])
 {
@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
     if (!service) {
         service = KService::serviceByStorageId(serviceId + QLatin1String(".desktop"));
         if (!service) {
-            qWarning() << "Service not found" << serviceId;
+            sonicWarning() << "Service not found" << serviceId;
             return 1;
         }
     }
@@ -45,7 +45,7 @@ int main(int argc, char *argv[])
         if (job->error()) {
             app.exit(1);
         } else {
-            qDebug() << "Started. pid=" << job->pid();
+            sonicDebug() << "Started. pid=" << job->pid();
         }
     });
 

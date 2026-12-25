@@ -14,14 +14,9 @@ if(BUILD_TESTING)
 endif()
 
 ########### next target ###############
-ecm_qt_declare_logging_category(kio_trash_PART_DEBUG_SRCS
-    HEADER kiotrashdebug.h
-    IDENTIFIER KIO_TRASH
-    CATEGORY_NAME kf.kio.workers.trash
-    OLD_CATEGORY_NAMES kf5.kio.trash kf.kio.slaves.trash
-    DESCRIPTION "kio trash (KIO)"
-    EXPORT KIO
-)
+# The trash worker's Sonic Logging component. In the static library it is the default for the
+# binaries that link it; one that declares its own component never pulls it in.
+set(kio_trash_PART_DEBUG_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/sonic_logging_component.cpp)
 kcoreaddons_add_plugin(kio_trash INSTALL_NAMESPACE "kf6/kio")
 
 if(WIN32)
@@ -45,6 +40,7 @@ else()
         KF6::I18n
         KF6::ConfigCore
         Qt6::Network
+        Sonic::Logging
         ${DBUS_LIB}
     )
     if(APPLE)
@@ -64,6 +60,7 @@ target_link_libraries(kio_trash
   Qt6::Network
   KF6::I18n
   KF6::ConfigCore
+  Sonic::Logging
 )
 if(APPLE)
     target_link_libraries(kio_trash "-framework DiskArbitration -framework CoreFoundation")
@@ -86,6 +83,7 @@ target_link_libraries(ktrash6
   KF6::KIOCore
   KF6::I18n
   KF6::ConfigCore
+  Sonic::Logging
 )
 
 install(TARGETS ktrash6 ${KF_INSTALL_TARGETS_DEFAULT_ARGS})

@@ -43,7 +43,6 @@
 
 #include <QBuffer>
 #include <QDateTime>
-#include <QDebug>
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
@@ -59,6 +58,7 @@
 #include <QStorageInfo>
 #include <QTemporaryFile>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 #include <QTimer>
 #include <QUrl>
@@ -129,7 +129,7 @@ void JobTest::initTestCase()
     if (!QFile::exists(otherTmpDir())) {
         bool ok = QDir().mkdir(otherTmpDir());
         if (!ok) {
-            qFatal("couldn't create %s", qPrintable(otherTmpDir()));
+            sonicFatal().noquote() << QString::asprintf("couldn't create %s", qPrintable(otherTmpDir()));
         }
     }
 
@@ -161,7 +161,7 @@ void JobTest::initTestCase()
                 return QStringList{QLatin1String("-w"), attrName, value, fileName};
             };
             if (!m_getXattrCmd.endsWith("xattr")) {
-                qWarning() << "Neither getfattr, getextattr nor xattr was found.";
+                sonicWarning() << "Neither getfattr, getextattr nor xattr was found.";
             }
         }
     }
@@ -201,7 +201,7 @@ void JobTest::enterLoop()
 
 void JobTest::storedGet()
 {
-    // qDebug();
+    // sonicDebug();
     const QString filePath = homeTmpDir() + "fileFromHome";
     createTestFile(filePath);
     QUrl u = QUrl::fromLocalFile(filePath);
@@ -657,7 +657,7 @@ void JobTest::storedPutIODeviceSlowDevice()
         const auto pos = putDataBuffer.pos();
         size += putDataBuffer.write(putDataContents);
         putDataBuffer.seek(pos);
-        //         qDebug() << "written" << size;
+        //         sonicDebug() << "written" << size;
     };
 
     QTimer::singleShot(200, this, writeOnce);
@@ -703,7 +703,7 @@ void JobTest::storedPutIODeviceSlowDeviceBigChunk()
         const auto pos = putDataBuffer.pos();
         size += putDataBuffer.write(putDataContents);
         putDataBuffer.seek(pos);
-        //         qDebug() << "written" << size;
+        //         sonicDebug() << "written" << size;
     };
 
     QTimer::singleShot(200, this, writeOnce);
@@ -786,8 +786,8 @@ bool JobTest::setXattr(const QString &dest)
         }
         QList<QByteArray> resultdest = xattrWriter.readAllStandardOutput().split('\n');
         if (!resultdest[0].isEmpty()) {
-            qWarning() << "Error writing user xattr. Xattr copy tests will be disabled.";
-            qDebug() << resultdest;
+            sonicWarning() << "Error writing user xattr. Xattr copy tests will be disabled.";
+            sonicDebug() << resultdest;
             return false;
         }
     }
@@ -954,7 +954,7 @@ void JobTest::copyLocalDirectory(const QString &src, const QString &_dest, int f
 
     if (flags & AlreadyExists) {
         dest += '/' + u.fileName();
-        // qDebug() << "Expecting dest=" << dest;
+        // sonicDebug() << "Expecting dest=" << dest;
     }
 
     // CopyJob::setNextDirAttribute isn't implemented for Windows currently.
@@ -1779,7 +1779,7 @@ void JobTest::copyFileWithItsOwnModeDropsAcl()
 
 void JobTest::copyDirectoryToSamePartition()
 {
-    // qDebug();
+    // sonicDebug();
     const QString src = homeTmpDir() + "dirFromHome";
     const QString dest = homeTmpDir() + "dirFromHome_copied";
     createTestDirectory(src);
@@ -1840,7 +1840,7 @@ void JobTest::moveDirectoryToOtherPartitionKeepsUserXattrs()
 
 void JobTest::copyDirectoryToExistingDirectory()
 {
-    // qDebug();
+    // sonicDebug();
     // just the same as copyDirectoryToSamePartition, but this time dest exists.
     // So we get a subdir, "dirFromHome_copy/dirFromHome"
     const QString src = homeTmpDir() + "dirFromHome";
@@ -1904,7 +1904,7 @@ void JobTest::copyDirectoryWithOverwriteCreatesNewSubdirs()
 
 void JobTest::copyDirectoryToExistingSymlinkedDirectory()
 {
-    // qDebug();
+    // sonicDebug();
     // just the same as copyDirectoryToSamePartition, but this time dest is a symlink.
     // So we get a file in the symlink dir, "dirFromHome_symlink/dirFromHome" and
     // "dirFromHome_symOrigin/dirFromHome"
@@ -1916,7 +1916,7 @@ void JobTest::copyDirectoryToExistingSymlinkedDirectory()
 
     bool ok = KIOPrivate::createSymlink(origSymlink, targetSymlink);
     if (!ok) {
-        qFatal("couldn't create symlink: %s", strerror(errno));
+        sonicFatal().noquote() << QString::asprintf("couldn't create symlink: %s", strerror(errno));
     }
     QVERIFY(QFileInfo(targetSymlink).isSymLink());
     QVERIFY(QFileInfo(targetSymlink).isDir());
@@ -1937,7 +1937,7 @@ void JobTest::copyDirectoryToExistingSymlinkedDirectory()
 
 void JobTest::copyFileToOtherPartition()
 {
-    // qDebug();
+    // sonicDebug();
     const QString homeDir = homeTmpDir();
     const QString otherHomeDir = otherTmpDir();
     const QString filePath = homeDir + "fileFromHome";
@@ -2044,7 +2044,7 @@ void JobTest::testMkdirPermissionsAndOwnership()
 
 void JobTest::copyDirectoryToOtherPartition()
 {
-    // qDebug();
+    // sonicDebug();
     const QString src = homeTmpDir() + "dirFromHome";
     const QString dest = otherTmpDir() + "dirFromHome_copied";
     createTestDirectory(src);
@@ -2102,7 +2102,7 @@ void JobTest::copyFolderWithUnaccessibleSubfolder()
     ScopedCleaner cleaner([&] {
         QFile(inaccessible).setPermissions(QFile::Permissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
 
-        qDebug() << "Cleaning up" << src_dir << "and" << dst_dir;
+        sonicDebug() << "Cleaning up" << src_dir << "and" << dst_dir;
         KIO::DeleteJob *deljob1 = KIO::del(QUrl::fromLocalFile(src_dir), KIO::HideProgressInfo);
         deljob1->setUiDelegate(nullptr); // no skip dialog, thanks
         const bool job1OK = deljob1->exec();
@@ -2113,7 +2113,7 @@ void JobTest::copyFolderWithUnaccessibleSubfolder()
         const bool job2OK = deljob2->exec();
         QVERIFY(job2OK);
 
-        qDebug() << "Result:" << job1OK << job2OK;
+        sonicDebug() << "Result:" << job1OK << job2OK;
     });
 
     KIO::CopyJob *job = KIO::copy(QUrl::fromLocalFile(src_dir), QUrl::fromLocalFile(dst_dir), KIO::HideProgressInfo);
@@ -2235,7 +2235,7 @@ static void moveLocalSymlink(const QString &src, const QString &dest)
 
 void JobTest::moveLocalDirectory(const QString &src, const QString &dest)
 {
-    qDebug() << src << " " << dest;
+    sonicDebug() << src << " " << dest;
     QVERIFY(QFile::exists(src));
     QVERIFY(QFileInfo(src).isDir());
     QVERIFY(QFileInfo(src + "/testfile").isFile());
@@ -2260,7 +2260,7 @@ void JobTest::moveLocalDirectory(const QString &src, const QString &dest)
 
 void JobTest::moveFileToSamePartition()
 {
-    qDebug();
+    sonicDebug();
     const QString filePath = homeTmpDir() + "fileFromHome";
     const QString dest = homeTmpDir() + "fileFromHome_moved";
     createTestFile(filePath);
@@ -2269,7 +2269,7 @@ void JobTest::moveFileToSamePartition()
 
 void JobTest::moveDirectoryToSamePartition()
 {
-    qDebug();
+    sonicDebug();
     const QString src = homeTmpDir() + "dirFromHome";
     const QString dest = homeTmpDir() + "dirFromHome_moved";
     createTestDirectory(src);
@@ -2278,7 +2278,7 @@ void JobTest::moveDirectoryToSamePartition()
 
 void JobTest::moveDirectoryIntoItself()
 {
-    qDebug();
+    sonicDebug();
     const QString src = homeTmpDir() + "dirFromHome";
     const QString dest = src + "/foo";
     createTestDirectory(src);
@@ -2294,7 +2294,7 @@ void JobTest::moveDirectoryIntoItself()
 
 void JobTest::moveFileToOtherPartition()
 {
-    qDebug();
+    sonicDebug();
     const QString filePath = homeTmpDir() + "fileFromHome";
     const QString dest = otherTmpDir() + "fileFromHome_moved";
     createTestFile(filePath);
@@ -2304,7 +2304,7 @@ void JobTest::moveFileToOtherPartition()
 void JobTest::moveSymlinkToOtherPartition()
 {
 #ifndef Q_OS_WIN
-    qDebug();
+    sonicDebug();
     const QString filePath = homeTmpDir() + "testlink";
     const QString dest = otherTmpDir() + "testlink_moved";
     createTestSymlink(filePath);
@@ -2314,7 +2314,7 @@ void JobTest::moveSymlinkToOtherPartition()
 
 void JobTest::moveDirectoryToOtherPartition()
 {
-    qDebug();
+    sonicDebug();
 #ifndef Q_OS_WIN
     const QString src = homeTmpDir() + "dirFromHome";
     const QString dest = otherTmpDir() + "dirFromHome_moved";
@@ -2509,8 +2509,8 @@ void JobTest::listRecursive()
     const QByteArray ref_names = expectedListRecursiveOutput();
     const QString joinedNames = m_names.join(QLatin1Char(','));
     if (joinedNames.toLatin1() != ref_names) {
-        qDebug("%s", qPrintable(joinedNames));
-        qDebug("%s", ref_names.data());
+        sonicDebug().noquote() << QString::asprintf("%s", qPrintable(joinedNames));
+        sonicDebug().noquote() << QString::asprintf("%s", ref_names.data());
     }
     QCOMPARE(joinedNames.toLatin1(), ref_names);
 }
@@ -2589,8 +2589,8 @@ void JobTest::listRecursiveExcludeDots()
     const QByteArray ref_names = expectedListRecursiveOutputExcludeDots();
     const QString joinedNames = m_names.join(QLatin1Char(','));
     if (joinedNames.toLatin1() != ref_names) {
-        qDebug("%s", qPrintable(joinedNames));
-        qDebug("%s", ref_names.data());
+        sonicDebug().noquote() << QString::asprintf("%s", qPrintable(joinedNames));
+        sonicDebug().noquote() << QString::asprintf("%s", ref_names.data());
     }
     QCOMPARE(joinedNames.toLatin1(), ref_names);
 }
@@ -2618,8 +2618,8 @@ void JobTest::listRecursiveExcludeDotsHiddenToggle()
         const QByteArray ref_names = ".hidden-file," + expectedListRecursiveOutputExcludeDots();
         const QString joinedNames = m_names.join(QLatin1Char(','));
         if (joinedNames.toLatin1() != ref_names) {
-            qDebug("%s", qPrintable(joinedNames));
-            qDebug("%s", ref_names.data());
+            sonicDebug().noquote() << QString::asprintf("%s", qPrintable(joinedNames));
+            sonicDebug().noquote() << QString::asprintf("%s", ref_names.data());
         }
         QCOMPARE(joinedNames.toLatin1(), ref_names);
     }
@@ -2637,8 +2637,8 @@ void JobTest::listRecursiveExcludeDotsHiddenToggle()
         const QByteArray ref_names = expectedListRecursiveOutputExcludeDots();
         const QString joinedNames = m_names.join(QLatin1Char(','));
         if (joinedNames.toLatin1() != ref_names) {
-            qDebug("%s", qPrintable(joinedNames));
-            qDebug("%s", ref_names.data());
+            sonicDebug().noquote() << QString::asprintf("%s", qPrintable(joinedNames));
+            sonicDebug().noquote() << QString::asprintf("%s", ref_names.data());
         }
         QCOMPARE(joinedNames.toLatin1(), ref_names);
     }
@@ -2669,8 +2669,8 @@ void JobTest::multipleListRecursive()
     const QByteArray ref_names = expectedListRecursiveOutput();
     const QString joinedNames = m_names.join(QLatin1Char(','));
     if (joinedNames.toLatin1() != ref_names) {
-        qDebug("%s", qPrintable(joinedNames));
-        qDebug("%s", ref_names.data());
+        sonicDebug().noquote() << QString::asprintf("%s", qPrintable(joinedNames));
+        sonicDebug().noquote() << QString::asprintf("%s", ref_names.data());
     }
     QCOMPARE(joinedNames.toLatin1(), ref_names);
 }
@@ -2737,9 +2737,9 @@ void JobTest::directorySize()
     KIO::DirectorySizeJob *job = KIO::directorySize(QUrl::fromLocalFile(src));
     job->setUiDelegate(nullptr);
     QVERIFY2(job->exec(), qPrintable(job->errorString()));
-    qDebug() << "totalSize: " << job->totalSize();
-    qDebug() << "totalFiles: " << job->totalFiles();
-    qDebug() << "totalSubdirs: " << job->totalSubdirs();
+    sonicDebug() << "totalSize: " << job->totalSize();
+    sonicDebug() << "totalFiles: " << job->totalFiles();
+    sonicDebug() << "totalSubdirs: " << job->totalSubdirs();
 #ifdef Q_OS_WIN
     QCOMPARE(job->totalFiles(), 5ULL); // see expected result in listRecursive() above
     QCOMPARE(job->totalSubdirs(), 3ULL); // see expected result in listRecursive() above
@@ -2881,7 +2881,7 @@ void JobTest::deleteDirectory()
     const auto srcFileName = QFile::encodeName(QFileInfo(QFINDTESTDATA("jobtest.cpp")).absolutePath()).constData();
     const auto symLinkFileName = QFile::encodeName(dest + "/symlink_to_dir").constData();
     if (symlink(srcFileName, symLinkFileName) != 0) {
-        qFatal("couldn't create symlink: %s", strerror(errno));
+        sonicFatal().noquote() << QString::asprintf("couldn't create symlink: %s", strerror(errno));
     }
 #endif
 
@@ -2946,7 +2946,7 @@ void JobTest::deleteManyDirs(bool using_fast_path)
         QVERIFY(!QFile::exists(dir.toLocalFile()));
     }
 
-    qDebug() << "Deleted" << numDirs << "dirs in" << dt.elapsed() << "milliseconds";
+    sonicDebug() << "Deleted" << numDirs << "dirs in" << dt.elapsed() << "milliseconds";
     kio_resolve_local_urls = true;
 }
 
@@ -2986,13 +2986,13 @@ void JobTest::deleteManyFilesIndependently()
         const QUrl url = urls.at(i);
         const QString file = url.toLocalFile();
         QVERIFY(QFile::exists(file));
-        // qDebug() << file;
+        // sonicDebug() << file;
         KIO::Job *job = KIO::del(url, KIO::HideProgressInfo);
         job->setUiDelegate(nullptr);
         QVERIFY2(job->exec(), qPrintable(job->errorString()));
         QVERIFY(!QFile::exists(file));
     }
-    qDebug() << "Deleted" << numFiles << "files in" << dt.elapsed() << "milliseconds";
+    sonicDebug() << "Deleted" << numFiles << "files in" << dt.elapsed() << "milliseconds";
 }
 
 void JobTest::deleteManyFilesTogether(bool using_fast_path)
@@ -3007,11 +3007,11 @@ void JobTest::deleteManyFilesTogether(bool using_fast_path)
     const QList<QUrl> urls = createManyFiles(baseDir, numFiles);
     QCOMPARE(urls.count(), numFiles);
 
-    // qDebug() << file;
+    // sonicDebug() << file;
     KIO::Job *job = KIO::del(urls, KIO::HideProgressInfo);
     job->setUiDelegate(nullptr);
     QVERIFY2(job->exec(), qPrintable(job->errorString()));
-    qDebug() << "Deleted" << numFiles << "files in" << dt.elapsed() << "milliseconds";
+    sonicDebug() << "Deleted" << numFiles << "files in" << dt.elapsed() << "milliseconds";
 
     kio_resolve_local_urls = true;
 }
@@ -3111,7 +3111,7 @@ static void localMachineHost_data()
         // The match must be case-insensitive.
         QTest::newRow("hostname uppercase") << localHost.toUpper();
     } else {
-        qWarning("QHostInfo::localHostName() is empty; skipping the hostname-based rows");
+        sonicWarning().noquote() << QString::asprintf("QHostInfo::localHostName() is empty; skipping the hostname-based rows");
     }
 }
 
@@ -4152,11 +4152,11 @@ void JobTest::moveDestAlreadyExistsAutoRename(const QString &destDir, bool moveD
 
     QSignalSpy spyRenamed(job, &KIO::CopyJob::renamed);
 
-    // qDebug() << QDir(destDir).entryList();
+    // sonicDebug() << QDir(destDir).entryList();
 
     QVERIFY2(job->exec(), qPrintable(job->errorString()));
 
-    // qDebug() << QDir(destDir).entryList();
+    // sonicDebug() << QDir(destDir).entryList();
     QVERIFY(!QFile::exists(file1)); // it was moved
     QVERIFY(!QFile::exists(file2)); // it was moved
 
@@ -4843,7 +4843,7 @@ void JobTest::cancelCopyAndCleanDest()
 
     QTemporaryFile f(srcTemplate);
     if (!f.open()) {
-        qFatal("Couldn't open %s", qPrintable(f.fileName()));
+        sonicFatal().noquote() << QString::asprintf("Couldn't open %s", qPrintable(f.fileName()));
     }
 
     const int sz = 4000000; //~4MB
@@ -4865,7 +4865,7 @@ void JobTest::cancelCopyAndCleanDest()
     connect(copyJob, &KIO::Job::processedSize, this, [destFile, suspend, destToCheck](KJob *job, qulonglong processedSize) {
         if (processedSize > 0) {
             QVERIFY2(QFile::exists(destToCheck), qPrintable(destToCheck));
-            qDebug() << "processedSize=" << processedSize << "file size" << QFileInfo(destToCheck).size();
+            sonicDebug() << "processedSize=" << processedSize << "file size" << QFileInfo(destToCheck).size();
             if (suspend) {
                 job->suspend();
             }

@@ -7,9 +7,9 @@
 
 #include "untrustedprogramhandlerinterface.h"
 
-#include "kiocoredebug.h"
 #include <QFile>
 #include <QSaveFile>
+#include <Sonic/Logging/Log>
 
 using namespace KIO;
 
@@ -38,14 +38,14 @@ bool UntrustedProgramHandlerInterface::makeServiceFileExecutable(const QString &
     QFile desktopFile(fileName);
     if (!desktopFile.open(QFile::ReadOnly)) {
         errorString = desktopFile.errorString();
-        qCWarning(KIO_CORE) << "Error opening service" << fileName << errorString;
+        sonicWarning() << "Error opening service" << fileName << errorString;
         return false;
     }
 
     QByteArray header = desktopFile.peek(2); // First two chars of file
     if (header.size() == 0) {
         errorString = desktopFile.errorString();
-        qCWarning(KIO_CORE) << "Error inspecting service" << fileName << errorString;
+        sonicWarning() << "Error inspecting service" << fileName << errorString;
         return false; // Some kind of error
     }
 
@@ -55,14 +55,14 @@ bool UntrustedProgramHandlerInterface::makeServiceFileExecutable(const QString &
         saveFile.setFileName(fileName);
         if (!saveFile.open(QIODevice::WriteOnly)) {
             errorString = saveFile.errorString();
-            qCWarning(KIO_CORE) << "Unable to open replacement file for" << fileName << errorString;
+            sonicWarning() << "Unable to open replacement file for" << fileName << errorString;
             return false;
         }
 
         QByteArray shebang("#!/usr/bin/env xdg-open\n");
         if (saveFile.write(shebang) != shebang.size()) {
             errorString = saveFile.errorString();
-            qCWarning(KIO_CORE) << "Error occurred adding header for" << fileName << errorString;
+            sonicWarning() << "Error occurred adding header for" << fileName << errorString;
             saveFile.cancelWriting();
             return false;
         }
@@ -71,14 +71,14 @@ bool UntrustedProgramHandlerInterface::makeServiceFileExecutable(const QString &
         QByteArray desktopData(desktopFile.readAll());
         if (desktopData.isEmpty()) {
             errorString = desktopFile.errorString();
-            qCWarning(KIO_CORE) << "Unable to read service" << fileName << errorString;
+            sonicWarning() << "Unable to read service" << fileName << errorString;
             saveFile.cancelWriting();
             return false;
         }
 
         if (saveFile.write(desktopData) != desktopData.size()) {
             errorString = saveFile.errorString();
-            qCWarning(KIO_CORE) << "Error copying service" << fileName << errorString;
+            sonicWarning() << "Error copying service" << fileName << errorString;
             saveFile.cancelWriting();
             return false;
         }
@@ -86,13 +86,13 @@ bool UntrustedProgramHandlerInterface::makeServiceFileExecutable(const QString &
         desktopFile.close();
         if (!saveFile.commit()) { // Figures....
             errorString = saveFile.errorString();
-            qCWarning(KIO_CORE) << "Error committing changes to service" << fileName << errorString;
+            sonicWarning() << "Error committing changes to service" << fileName << errorString;
             return false;
         }
 
         if (!desktopFile.open(QFile::ReadOnly)) {
             errorString = desktopFile.errorString();
-            qCWarning(KIO_CORE) << "Error re-opening service" << fileName << errorString;
+            sonicWarning() << "Error re-opening service" << fileName << errorString;
             return false;
         }
     } // Add header
@@ -108,7 +108,7 @@ bool UntrustedProgramHandlerInterface::setExecuteBit(const QString &fileName, QS
     // isn't the owner we can't change perms anyways.
     if (!file.setPermissions(QFile::ExeUser | file.permissions())) {
         errorString = file.errorString();
-        qCWarning(KIO_CORE) << "Unable to change permissions for" << fileName << errorString;
+        sonicWarning() << "Unable to change permissions for" << fileName << errorString;
         return false;
     }
 

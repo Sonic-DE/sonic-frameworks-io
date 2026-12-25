@@ -8,6 +8,10 @@
 #include "trashdirnotifymodule.h"
 
 #include <KPluginFactory>
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.workers.trash.notify")
+SONIC_LOGGING_AUTO_INSTALL()
 
 K_PLUGIN_CLASS_WITH_JSON(TrashDirNotifyModule, "trashdirnotify.json")
 

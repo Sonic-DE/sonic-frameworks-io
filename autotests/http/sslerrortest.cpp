@@ -8,6 +8,7 @@
 #include <KIO/TransferJob>
 #include <QApplication>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 int main(int argc, char **argv)
 {
@@ -17,9 +18,9 @@ int main(int argc, char **argv)
 
     QObject::connect(job, &KJob::result, &app, [](KJob *job) {
         if (!job->error()) {
-            qWarning() << "job succeeded";
+            sonicWarning() << "job succeeded";
         } else {
-            qWarning() << "job error" << job->error() << job->errorString();
+            sonicWarning() << "job error" << job->error() << job->errorString();
         }
     });
 

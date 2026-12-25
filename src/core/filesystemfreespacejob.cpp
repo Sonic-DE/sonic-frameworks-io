@@ -80,8 +80,8 @@ void FileSystemFreeSpaceJob::slotFinished()
         // "total" is optional. A filesystem always has a size, and never more room than that size.
         const bool inconsistent = (!availableStr.isEmpty() && !availableValid) || (!totalStr.isEmpty() && (!totalValid || total == 0 || available > total));
         if (inconsistent) {
-            qCWarning(KIO_CORE) << "The" << url().scheme() << "worker reported a total size of" << totalStr << "and an available size of" << availableStr
-                                << "for" << url();
+            sonicWarning() << "The" << url().scheme() << "worker reported a total size of" << totalStr << "and an available size of" << availableStr
+                           << "for" << url();
         }
         if (availableStr.isEmpty() || inconsistent) {
             setError(KIO::ERR_UNSUPPORTED_ACTION);

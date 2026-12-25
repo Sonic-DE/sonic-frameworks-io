@@ -6,10 +6,12 @@
 */
 
 #include "kio_remote.h"
-#include "debug.h"
 #include <stdlib.h>
 
 #include <QCoreApplication>
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.workers.remote")
 
 // Pseudo plugin class to embed meta data
 class KIOPluginForMetaData : public QObject
@@ -43,7 +45,7 @@ RemoteProtocol::~RemoteProtocol()
 
 KIO::WorkerResult RemoteProtocol::listDir(const QUrl &url)
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteProtocol::listDir: " << url;
+    sonicDebug() << "RemoteProtocol::listDir: " << url;
 
     if (url.path().length() <= 1) {
         return listRoot();
@@ -53,7 +55,7 @@ KIO::WorkerResult RemoteProtocol::listDir(const QUrl &url)
     const QString root_dirname = url.path().mid(1, second_slash_idx - 1);
 
     QUrl target = m_impl.findBaseURL(root_dirname);
-    qCDebug(KIOREMOTE_LOG) << "possible redirection target : " << target;
+    sonicDebug() << "possible redirection target : " << target;
     if (target.isValid()) {
         if (second_slash_idx < 0) {
             second_slash_idx = url.path().size();
@@ -62,7 +64,7 @@ KIO::WorkerResult RemoteProtocol::listDir(const QUrl &url)
         if (!urlPath.isEmpty()) {
             target.setPath(QStringLiteral("%1/%2").arg(target.path(), urlPath));
         }
-        qCDebug(KIOREMOTE_LOG) << "complete redirection target : " << target;
+        sonicDebug() << "complete redirection target : " << target;
         redirection(target);
         return KIO::WorkerResult::pass();
     }
@@ -94,7 +96,7 @@ KIO::WorkerResult RemoteProtocol::listRoot()
 
 KIO::WorkerResult RemoteProtocol::stat(const QUrl &url)
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteProtocol::stat: " << url;
+    sonicDebug() << "RemoteProtocol::stat: " << url;
 
     QString path = url.path();
     if (path.isEmpty() || path == QLatin1String("/")) {
@@ -116,7 +118,7 @@ KIO::WorkerResult RemoteProtocol::stat(const QUrl &url)
         }
     } else {
         QUrl target = m_impl.findBaseURL(root_dirname);
-        qCDebug(KIOREMOTE_LOG) << "possible redirection target : " << target;
+        sonicDebug() << "possible redirection target : " << target;
         if (target.isValid()) {
             if (second_slash_idx < 0) {
                 second_slash_idx = url.path().size();
@@ -125,7 +127,7 @@ KIO::WorkerResult RemoteProtocol::stat(const QUrl &url)
             if (!urlPath.isEmpty()) {
                 target.setPath(QStringLiteral("%1/%2").arg(target.path(), urlPath));
             }
-            qCDebug(KIOREMOTE_LOG) << "complete redirection target : " << target;
+            sonicDebug() << "complete redirection target : " << target;
             redirection(target);
             return KIO::WorkerResult::pass();
         }
@@ -136,7 +138,7 @@ KIO::WorkerResult RemoteProtocol::stat(const QUrl &url)
 
 KIO::WorkerResult RemoteProtocol::del(const QUrl &url, bool /*isFile*/)
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteProtocol::del: " << url;
+    sonicDebug() << "RemoteProtocol::del: " << url;
 
     if (m_impl.deleteNetworkFolder(url.fileName())) {
         return KIO::WorkerResult::pass();
@@ -147,10 +149,10 @@ KIO::WorkerResult RemoteProtocol::del(const QUrl &url, bool /*isFile*/)
 
 KIO::WorkerResult RemoteProtocol::get(const QUrl &url)
 {
-    qCDebug(KIOREMOTE_LOG) << "RemoteProtocol::get: " << url;
+    sonicDebug() << "RemoteProtocol::get: " << url;
 
     const QString file = m_impl.findDesktopFile(url.fileName());
-    qCDebug(KIOREMOTE_LOG) << "desktop file : " << file;
+    sonicDebug() << "desktop file : " << file;
 
     if (!file.isEmpty()) {
         redirection(QUrl::fromLocalFile(file));

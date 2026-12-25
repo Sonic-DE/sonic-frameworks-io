@@ -18,6 +18,7 @@
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 class WebDAVTest : public QObject
 {
@@ -64,7 +65,7 @@ private:
             [&]() -> bool {
                 const QString out = proc.readAllStandardOutput();
                 if (!out.isEmpty()) {
-                    qDebug() << "STDERR:" << out;
+                    sonicDebug() << "STDERR:" << out;
                 }
                 if (!out.endsWith("Serving on http://0.0.0.0:30000 ...\n")) {
                     return false;
@@ -86,10 +87,10 @@ private Q_SLOTS:
         runDaemon(m_daemonProc, m_remoteDir);
         // Put a prefix on the stderr and stdout from the server.
         connect(&m_daemonProc, &QProcess::readyReadStandardError, this, [this] {
-            qDebug() << "wsgidav STDERR:" << m_daemonProc.readAllStandardError();
+            sonicDebug() << "wsgidav STDERR:" << m_daemonProc.readAllStandardError();
         });
         connect(&m_daemonProc, &QProcess::readyReadStandardOutput, this, [this] {
-            qDebug() << "wsgidav STDOUT:" << m_daemonProc.readAllStandardOutput();
+            sonicDebug() << "wsgidav STDOUT:" << m_daemonProc.readAllStandardOutput();
         });
 
         QStandardPaths::setTestModeEnabled(true);
@@ -269,7 +270,7 @@ private Q_SLOTS:
         const auto url = this->url(path);
         const QString remotePath = m_remoteDir.path() + path;
 
-        qDebug() << (m_remoteDir.path() + path);
+        sonicDebug() << (m_remoteDir.path() + path);
 
         // Create file
         const QString testCopy1 = QFINDTESTDATA("ftp/testCopy1");
@@ -297,7 +298,7 @@ private Q_SLOTS:
         const QString path("/testOverwriteCopyWithoutFlag");
         const auto url = this->url(path);
 
-        qDebug() << (m_remoteDir.path() + path);
+        sonicDebug() << (m_remoteDir.path() + path);
         const QString testOverwriteCopy1 = QFINDTESTDATA("ftp/testOverwriteCopy1");
         QVERIFY(!testOverwriteCopy1.isEmpty());
         QVERIFY(QFile::copy(testOverwriteCopy1, m_remoteDir.path() + path));
@@ -324,7 +325,7 @@ private Q_SLOTS:
         const auto url = this->url(path);
         const auto dir_url = this->url(dir_path);
 
-        qDebug() << (m_remoteDir.path() + path);
+        sonicDebug() << (m_remoteDir.path() + path);
         const auto testOverwriteCopy1 = QFINDTESTDATA("ftp/testOverwriteCopy1");
         QVERIFY(!testOverwriteCopy1.isEmpty());
         QVERIFY(QFile::copy(testOverwriteCopy1, m_remoteDir.path() + path));

@@ -13,7 +13,7 @@
 #endif
 
 #include "config-kiogui.h"
-#include "kiogui_debug.h"
+#include <Sonic/Logging/Log>
 
 #include "../core/krecentdocument_p.h"
 #include "desktopexecparser.h"
@@ -109,7 +109,7 @@ KProcessRunner *KProcessRunner::fromApplication(const KService::Ptr &service,
             return action.name() == actionName;
         });
         if (!actionName.isEmpty() && action == actions.cend()) {
-            qCWarning(KIO_GUI) << "Requested action" << actionName << "cannot be found for" << service->name();
+            sonicWarning() << "Requested action" << actionName << "cannot be found for" << service->name();
         }
         instance = new DBusActivationRunner(action != actions.cend() ? action->name() : QString());
     } else {
@@ -134,7 +134,7 @@ KProcessRunner *KProcessRunner::fromApplication(const KService::Ptr &service,
         return instance;
     }
 
-    qCDebug(KIO_GUI) << "Starting process:" << args;
+    sonicDebug() << "Starting process:" << args;
     *instance->m_process << args;
 
 #ifndef Q_OS_ANDROID
@@ -209,7 +209,7 @@ KProcessRunner *KProcessRunner::fromExecutable(const QString &executable,
 {
     const QString actualExec = QStandardPaths::findExecutable(executable);
     if (actualExec.isEmpty()) {
-        qCWarning(KIO_GUI) << "Could not find an executable named:" << executable;
+        sonicWarning() << "Could not find an executable named:" << executable;
         return {};
     }
 
@@ -248,7 +248,7 @@ void KProcessRunner::init(const KService::Ptr &service, const QString &serviceEn
 {
     m_serviceEntryPath = serviceEntryPath;
     if (service && !serviceEntryPath.isEmpty() && !KDesktopFile::isAuthorizedDesktopFile(serviceEntryPath)) {
-        qCWarning(KIO_GUI) << "No authorization to execute" << serviceEntryPath;
+        sonicWarning() << "No authorization to execute" << serviceEntryPath;
         emitDelayedError(i18n("You are not authorized to execute this file."));
         return;
     }
@@ -343,7 +343,7 @@ void ForkingProcessRunner::slotProcessError(QProcess::ProcessError errorCode)
     // E.g. the process crashed.
     // This is unlikely to happen while the ApplicationLauncherJob is still connected to the KProcessRunner.
     // So the emit does nothing, this is really just for debugging.
-    qCDebug(KIO_GUI) << name() << "error=" << errorCode << m_process->errorString();
+    sonicDebug() << name() << "error=" << errorCode << m_process->errorString();
     Q_EMIT error(m_process->errorString());
 }
 
@@ -355,7 +355,7 @@ void ForkingProcessRunner::slotProcessStarted()
 void KProcessRunner::setPid(qint64 pid)
 {
     if (!m_pid && pid) {
-        qCDebug(KIO_GUI) << "Setting PID" << pid << "for:" << name();
+        sonicDebug() << "Setting PID" << pid << "for:" << name();
         m_pid = pid;
 #if HAVE_X11
         if (!m_startupId.isNull()) {
@@ -437,7 +437,7 @@ QString KProcessRunner::resolveServiceAlias() const
 
 void KProcessRunner::emitDelayedError(const QString &errorMsg)
 {
-    qCWarning(KIO_GUI) << name() << errorMsg;
+    sonicWarning() << name() << errorMsg;
 
     terminateStartupNotification();
     // Use delayed invocation so the caller has time to connect to the signal
@@ -450,7 +450,7 @@ void KProcessRunner::emitDelayedError(const QString &errorMsg)
 
 void ForkingProcessRunner::slotProcessExited(int exitCode, QProcess::ExitStatus exitStatus)
 {
-    qCDebug(KIO_GUI) << name() << "exitCode=" << exitCode << "exitStatus=" << exitStatus;
+    sonicDebug() << name() << "exitCode=" << exitCode << "exitStatus=" << exitStatus;
 #ifdef Q_OS_UNIX
     if (exitCode == 127) {
 #else

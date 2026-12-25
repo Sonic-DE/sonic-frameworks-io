@@ -20,7 +20,7 @@
 #include <kfileitem.h>
 #include <kprotocolinfo.h>
 
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 
 KFormat::BinaryUnitDialect _k_loadBinaryDialect();
 Q_GLOBAL_STATIC_WITH_ARGS(KFormat::BinaryUnitDialect, _k_defaultBinaryDialect, (_k_loadBinaryDialect()))
@@ -144,7 +144,7 @@ KIO::CacheControl KIO::parseCacheControl(const QString &cacheControl)
         return KIO::CC_Reload;
     }
 
-    qCDebug(KIO_CORE) << "unrecognized Cache control option:" << cacheControl;
+    sonicDebug() << "unrecognized Cache control option:" << cacheControl;
     return KIO::CC_Verify;
 }
 #endif
@@ -167,7 +167,7 @@ QString KIO::getCacheControlString(KIO::CacheControl cacheControl)
     if (cacheControl == KIO::CC_Reload) {
         return QStringLiteral("Reload");
     }
-    qCDebug(KIO_CORE) << "unrecognized Cache control enum value:" << cacheControl;
+    sonicDebug() << "unrecognized Cache control enum value:" << cacheControl;
     return QString();
 }
 #endif

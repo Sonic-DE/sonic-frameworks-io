@@ -13,6 +13,7 @@
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 void KRecentDocumentTest::initTestCase()
 {
@@ -24,7 +25,7 @@ void KRecentDocumentTest::initTestCase()
     // must be outside of /tmp
     QFile tempFile(QDir::currentPath() + "/temp File");
     if (!tempFile.open(QIODevice::WriteOnly)) {
-        qFatal("Can't create %s", qPrintable(tempFile.fileName()));
+        sonicFatal().noquote() << QString::asprintf("Can't create %s", qPrintable(tempFile.fileName()));
     }
     m_testFile = tempFile.fileName();
 }
@@ -79,7 +80,7 @@ void KRecentDocumentTest::testXbelBookmark()
 
     auto urls = KRecentDocument::recentUrls();
     if (urls.length() != 1) {
-        qWarning() << urls;
+        sonicWarning() << urls;
     }
 
     QCOMPARE(urls.length(), 1);

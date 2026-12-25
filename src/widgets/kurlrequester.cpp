@@ -8,7 +8,7 @@
 
 #include "kurlrequester.h"
 #include "../utils_p.h"
-#include "kio_widgets_debug.h"
+#include <Sonic/Logging/Log>
 
 #include <KComboBox>
 #include <KDragWidgetDecorator>
@@ -717,7 +717,7 @@ const KEditListWidget::CustomEditor &KUrlRequester::customEditor()
 
 #ifndef NDEBUG
     if (!edit) {
-        qCWarning(KIO_WIDGETS) << "KUrlRequester's lineedit is not a KLineEdit!??\n";
+        sonicWarning() << "KUrlRequester's lineedit is not a KLineEdit!??\n";
     }
 #endif
 

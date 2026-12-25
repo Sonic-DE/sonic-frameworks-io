@@ -12,7 +12,7 @@
 #include "kprotocolinfo_p.h"
 #include "kprotocolinfofactory_p.h"
 
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 
 #include <KApplicationTrader>
 #include <KConfig>
@@ -120,8 +120,8 @@ KProtocolInfoPrivate::KProtocolInfoPrivate(const QString &name, const QString &e
 
         std::transform(extraNames.cbegin(), extraNames.cend(), extraTypes.cbegin(), std::back_inserter(m_extraFields), func);
     } else {
-        qCWarning(KIO_CORE) << "Malformed JSON protocol file for protocol:" << name
-                            << ", number of the ExtraNames fields should match the number of ExtraTypes fields";
+        sonicWarning() << "Malformed JSON protocol file for protocol:" << name
+                       << ", number of the ExtraNames fields should match the number of ExtraTypes fields";
     }
 
     // fallback based on class

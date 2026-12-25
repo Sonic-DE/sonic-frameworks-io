@@ -22,6 +22,7 @@
 #include <QSignalSpy>
 #include <QTest>
 #include <QToolTip>
+#include <Sonic/Logging/Log>
 
 static QString bookmarksFile()
 {
@@ -61,7 +62,7 @@ void KFilePlacesViewTest::initTestCase()
     KFilePlacesModel model;
     for (int row = 0; row < model.rowCount(); ++row) {
         const QModelIndex index = model.index(row, 0);
-        qDebug() << model.url(index);
+        sonicDebug() << model.url(index);
     }
 }
 

@@ -7,8 +7,8 @@
 
 #include "trashimpl.h"
 #include "discspaceutil.h"
-#include "kiotrashdebug.h"
 #include "trashsizecache.h"
+#include <Sonic/Logging/Log>
 
 #include "../utils_p.h"
 #include <kdirnotify.h>
@@ -25,7 +25,6 @@
 #include <KSharedConfig>
 
 #include <QCoreApplication>
-#include <QDebug>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
@@ -57,7 +56,7 @@ TrashImpl::TrashImpl()
     if (home_mp) {
         m_homeDevice = home_mp->deviceId();
     } else {
-        qCWarning(KIO_TRASH) << "Should never happen: couldn't get mountpoint for $HOME";
+        sonicWarning() << "Should never happen: couldn't get mountpoint for $HOME";
     }
 }
 
@@ -88,10 +87,10 @@ int TrashImpl::testDir(const QString &_name) const
         }
         if (!ok) {
             // KMessageBox::sorry( 0, i18n( "Could not create directory %1. Check for permissions." ).arg( name ) );
-            qCWarning(KIO_TRASH) << "could not create" << name;
+            sonicWarning() << "could not create" << name;
             return KIO::ERR_CANNOT_MKDIR;
         } else {
-            // qCDebug(KIO_TRASH) << name << "created.";
+            // sonicDebug() << name << "created.";
         }
     } else { // exists already
         closedir(dp);
@@ -111,7 +110,7 @@ void TrashImpl::deleteEmptyTrashInfrastructure()
         const QString trashPath = it.value();
         QString infoPath = trashPath + QLatin1String("/info");
 
-        // qCDebug(KIO_TRASH) << "empty Trash" << trashPath << "; removing infrastructure";
+        // sonicDebug() << "empty Trash" << trashPath << "; removing infrastructure";
         synchronousDel(infoPath, false, true);
         synchronousDel(trashPath + QLatin1String("/files"), false, true);
         if (trashPath.endsWith(QLatin1String("/KDE.trash"))) {
@@ -160,7 +159,7 @@ bool TrashImpl::init()
     // $XDG_DATA_HOME/Trash, i.e. ~/.local/share/Trash by default.
     const QString xdgDataDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QLatin1Char('/');
     if (!QDir().mkpath(xdgDataDir)) {
-        qCWarning(KIO_TRASH) << "failed to create" << xdgDataDir;
+        sonicWarning() << "failed to create" << xdgDataDir;
         return false;
     }
 
@@ -180,13 +179,13 @@ bool TrashImpl::init()
 #endif
     m_trashDirectories.insert(0, trashDir);
     m_initStatus = InitOK;
-    // qCDebug(KIO_TRASH) << "initialization OK, home trash dir:" << trashDir;
+    // sonicDebug() << "initialization OK, home trash dir:" << trashDir;
     return true;
 }
 
 void TrashImpl::migrateOldTrash()
 {
-    qCDebug(KIO_TRASH);
+    sonicDebug();
 
     KConfigGroup g(KSharedConfig::openConfig(), QStringLiteral("Paths"));
     const QString oldTrashDir = g.readPathEntry("Trash", QString());
@@ -205,22 +204,22 @@ void TrashImpl::migrateOldTrash()
         quint64 trashId;
         QString fileId;
         if (!createInfo(srcPath, trashId, fileId)) {
-            qCWarning(KIO_TRASH) << "Trash migration: failed to create info for" << srcPath;
+            sonicWarning() << "Trash migration: failed to create info for" << srcPath;
             allOK = false;
         } else {
             bool ok = moveToTrash(srcPath, trashId, fileId);
             if (!ok) {
                 (void)deleteInfo(trashId, fileId);
-                qCWarning(KIO_TRASH) << "Trash migration: failed to create info for" << srcPath;
+                sonicWarning() << "Trash migration: failed to create info for" << srcPath;
                 allOK = false;
             } else {
-                qCDebug(KIO_TRASH) << "Trash migration: moved" << srcPath;
+                sonicDebug() << "Trash migration: moved" << srcPath;
             }
         }
     }
     if (allOK) {
         // We need to remove the old one, otherwise the desktop will have two trashcans...
-        qCDebug(KIO_TRASH) << "Trash migration: all OK, removing old trash directory";
+        sonicDebug() << "Trash migration: all OK, removing old trash directory";
         synchronousDel(oldTrashDir, false, true);
     }
 }
@@ -234,7 +233,7 @@ bool TrashImpl::createInfo(const QString &origPath, quint64 &trashId, QString &f
     Q_STATIC_ASSERT(sizeof(off_t) >= 8);
 #endif
 
-    // qCDebug(KIO_TRASH) << origPath;
+    // sonicDebug() << origPath;
     // Check source
     const QByteArray origPath_c = QFile::encodeName(origPath);
     QT_STATBUF buff_src;
@@ -266,7 +265,7 @@ bool TrashImpl::createInfo(const QString &origPath, quint64 &trashId, QString &f
         return false;
     }
     trashId = *id;
-    // qCDebug(KIO_TRASH) << "trashing to" << trashId;
+    // sonicDebug() << "trashing to" << trashId;
 
     // Grab original filename
     auto url = QUrl::fromLocalFile(origPath);
@@ -283,7 +282,7 @@ bool TrashImpl::createInfo(const QString &origPath, quint64 &trashId, QString &f
     int fd = 0;
     QString fileName;
     do {
-        // qCDebug(KIO_TRASH) << "trying to create" << url.path();
+        // sonicDebug() << "trying to create" << url.path();
         fd = ::open(QFile::encodeName(url.path()).constData(), O_WRONLY | O_CREAT | O_EXCL, 0600);
         if (fd < 0) {
             if (errno == EEXIST) {
@@ -333,7 +332,7 @@ bool TrashImpl::createInfo(const QString &origPath, quint64 &trashId, QString &f
 
     ::fclose(file);
 
-    // qCDebug(KIO_TRASH) << "info file created in trashId=" << trashId << ":" << fileId;
+    // sonicDebug() << "info file created in trashId=" << trashId << ":" << fileId;
     return true;
 }
 
@@ -354,7 +353,7 @@ QString TrashImpl::makeRelativePath(const QString &topdir, const QString &path)
         Q_ASSERT(rel[0] != QLatin1Char('/'));
         return rel;
     } else { // shouldn't happen...
-        qCWarning(KIO_TRASH) << "Couldn't make relative path for" << realPath << "(" << path << "), with topdir=" << topdir;
+        sonicWarning() << "Couldn't make relative path for" << realPath << "(" << path << "), with topdir=" << topdir;
         return realPath;
     }
 }
@@ -394,7 +393,7 @@ bool TrashImpl::deleteInfo(quint64 trashId, const QString &fileId)
 
 bool TrashImpl::moveToTrash(const QString &origPath, quint64 trashId, const QString &fileId)
 {
-    // qCDebug(KIO_TRASH) << "Trashing" << origPath << trashId << fileId;
+    // sonicDebug() << "Trashing" << origPath << trashId << fileId;
     if (!adaptTrashSize(origPath, trashId)) {
         return false;
     }
@@ -457,7 +456,7 @@ bool TrashImpl::move(const QString &src, const QString &dest)
     const auto urlSrc = QUrl::fromLocalFile(src);
     const auto urlDest = QUrl::fromLocalFile(dest);
 
-    // qCDebug(KIO_TRASH) << urlSrc << "->" << urlDest;
+    // sonicDebug() << urlSrc << "->" << urlDest;
     KIO::CopyJob *job = KIO::moveAs(urlSrc, urlDest, KIO::HideProgressInfo);
     job->setUiDelegate(nullptr);
     connect(job, &KJob::result, this, &TrashImpl::jobFinished);
@@ -468,7 +467,7 @@ bool TrashImpl::move(const QString &src, const QString &dest)
 
 void TrashImpl::jobFinished(KJob *job)
 {
-    // qCDebug(KIO_TRASH) << "error=" << job->error() << job->errorText();
+    // sonicDebug() << "error=" << job->error() << job->errorText();
     error(job->error(), job->errorText());
 
     Q_EMIT leaveModality();
@@ -476,7 +475,7 @@ void TrashImpl::jobFinished(KJob *job)
 
 bool TrashImpl::copyToTrash(const QString &origPath, quint64 trashId, const QString &fileId)
 {
-    // qCDebug(KIO_TRASH);
+    // sonicDebug();
     if (!adaptTrashSize(origPath, trashId)) {
         return false;
     }
@@ -511,7 +510,7 @@ bool TrashImpl::copy(const QString &src, const QString &dest)
     m_lastErrorCode = 0;
     const auto urlSrc = QUrl::fromLocalFile(src);
     const auto urlDest = QUrl::fromLocalFile(dest);
-    // qCDebug(KIO_TRASH) << "copying" << src << "to" << dest;
+    // sonicDebug() << "copying" << src << "to" << dest;
     KIO::CopyJob *job = KIO::copyAs(urlSrc, urlDest, KIO::HideProgressInfo);
     job->setUiDelegate(nullptr);
     connect(job, &KJob::result, this, &TrashImpl::jobFinished);
@@ -522,7 +521,7 @@ bool TrashImpl::copy(const QString &src, const QString &dest)
 
 bool TrashImpl::directRename(const QString &src, const QString &dest)
 {
-    // qCDebug(KIO_TRASH) << src << "->" << dest;
+    // sonicDebug() << src << "->" << dest;
     // Do not use QFile::rename here, we need to be able to move broken symlinks too
     // (and we need to make sure errno is set)
     if (::rename(QFile::encodeName(src).constData(), QFile::encodeName(dest).constData()) != 0) {
@@ -615,7 +614,7 @@ bool TrashImpl::synchronousDel(const QString &path, bool setLastErrorCode, bool 
     // First ensure that all dirs have u+w permissions,
     // otherwise we won't be able to delete files in them (#130780).
     if (isDir) {
-        //         qCDebug(KIO_TRASH) << "chmod'ing" << url;
+        //         sonicDebug() << "chmod'ing" << url;
         KFileItem fileItem(url, QStringLiteral("inode/directory"), KFileItem::Unknown);
         KFileItemList fileItemList;
         fileItemList.append(fileItem);
@@ -637,7 +636,7 @@ bool TrashImpl::synchronousDel(const QString &path, bool setLastErrorCode, bool 
 
 bool TrashImpl::emptyTrash()
 {
-    // qCDebug(KIO_TRASH);
+    // sonicDebug();
     // The naive implementation "delete info and files in every trash directory"
     // breaks when deleted directories contain files owned by other users.
     // We need to ensure that the .trashinfo file is only removed when the
@@ -662,7 +661,7 @@ bool TrashImpl::emptyTrash()
             myErrorMsg = m_lastErrorMessage;
             // and remember not to remove this file
             unremovableFiles.insert(filesPath);
-            qCDebug(KIO_TRASH) << "Unremovable:" << filesPath;
+            sonicDebug() << "Unremovable:" << filesPath;
         }
 
         TrashSizeCache trashSize(trashDirectoryPath(info.trashId));
@@ -680,7 +679,7 @@ bool TrashImpl::emptyTrash()
             }
             const QString filePath = filesDir + QLatin1Char('/') + fileName;
             if (!unremovableFiles.contains(filePath)) {
-                qCWarning(KIO_TRASH) << "Removing orphaned file" << filePath;
+                sonicWarning() << "Removing orphaned file" << filePath;
                 QFile::remove(filePath);
             }
         }
@@ -720,7 +719,7 @@ TrashImpl::TrashedFileInfoList TrashImpl::list()
                 continue;
             }
             if (!fileName.endsWith(tail)) {
-                qCWarning(KIO_TRASH) << "Invalid info file found in" << infoPath << ":" << fileName;
+                sonicWarning() << "Invalid info file found in" << infoPath << ":" << fileName;
                 continue;
             }
 
@@ -741,7 +740,7 @@ QStringList TrashImpl::listDir(const QString &physicalPath)
 
 bool TrashImpl::infoForFile(quint64 trashId, const QString &fileId, TrashedFileInfo &info)
 {
-    // qCDebug(KIO_TRASH) << trashId << fileId;
+    // sonicDebug() << trashId << fileId;
     info.trashId = trashId; // easy :)
     info.fileId = fileId; // equally easy
     info.physicalPath = filesPath(trashId, fileId);
@@ -818,7 +817,7 @@ QString TrashImpl::physicalPath(quint64 trashId, const QString &fileId, const QS
 void TrashImpl::error(int e, const QString &s)
 {
     if (e) {
-        qCDebug(KIO_TRASH) << e << s;
+        sonicDebug() << e << s;
     }
     m_lastErrorCode = e;
     m_lastErrorMessage = s;
@@ -842,7 +841,7 @@ bool TrashImpl::isEmpty() const
             ep = readdir(dp); // look for third file
             closedir(dp);
             if (ep != nullptr) {
-                // qCDebug(KIO_TRASH) << ep->d_name << "in" << infoPath << "-> not empty";
+                // sonicDebug() << ep->d_name << "in" << infoPath << "-> not empty";
                 return false; // not empty
             }
         }
@@ -905,21 +904,21 @@ std::optional<quint64> TrashImpl::idForMountPoint(const QString &mountPoint) con
                 CFNumberRef cfMinor = (CFNumberRef)CFDictionaryGetValue(descDict, kDADiskDescriptionMediaBSDMinorKey);
                 int major, minor;
                 if (CFNumberGetValue(cfMajor, kCFNumberIntType, &major) && CFNumberGetValue(cfMinor, kCFNumberIntType, &minor)) {
-                    qCWarning(KIO_TRASH) << "major=" << major << " minor=" << minor;
+                    sonicWarning() << "major=" << major << " minor=" << minor;
                     devId = 1000 * major + minor;
                 }
                 CFRelease(cfMajor);
                 CFRelease(cfMinor);
             } else {
-                qCWarning(KIO_TRASH) << "couldn't get DADiskCopyDescription from" << disk;
+                sonicWarning() << "couldn't get DADiskCopyDescription from" << disk;
             }
             CFRelease(disk);
         } else {
-            qCWarning(KIO_TRASH) << "DADiskCreateFromBSDName failed on statfs from" << mp;
+            sonicWarning() << "DADiskCreateFromBSDName failed on statfs from" << mp;
         }
         CFRelease(session);
     } else {
-        qCWarning(KIO_TRASH) << "couldn't create DASession";
+        sonicWarning() << "couldn't create DASession";
     }
 
     if (devId > -1) {
@@ -932,7 +931,7 @@ std::optional<quint64> TrashImpl::idForMountPoint(const QString &mountPoint) con
 void TrashImpl::insertTrashDir(quint64 id, const QString &trashDir, const QString &topdir) const
 {
     m_trashDirectories.insert(id, trashDir);
-    qCDebug(KIO_TRASH) << "found" << trashDir << "gave it id" << id;
+    sonicDebug() << "found" << trashDir << "gave it id" << id;
     m_topDirectories.insert(id, Utils::slashAppended(topdir));
 }
 
@@ -940,7 +939,7 @@ std::optional<quint64> TrashImpl::findTrashDirectory(const QString &origPath)
 {
     const KMountPoint::Ptr mp = KMountPoint::currentMountPointForPath(origPath);
     if (!mp) {
-        qCWarning(KIO_TRASH) << "KMountPoint found no mountpoint for" << origPath;
+        sonicWarning() << "KMountPoint found no mountpoint for" << origPath;
         return {};
     }
 
@@ -950,24 +949,24 @@ std::optional<quint64> TrashImpl::findTrashDirectory(const QString &origPath)
     }
 
     if (mp->isPseudoFs() && !mp->isEncryptedFs()) {
-        qCDebug(KIO_TRASH) << origPath << "is on a pseudofs:" << mp->mountType();
+        sonicDebug() << origPath << "is on a pseudofs:" << mp->mountType();
         return {};
     }
 
     const QString mountPoint = mp->mountPoint();
     const QString trashDir = trashForMountPoint(mountPoint, true);
-    // qCDebug(KIO_TRASH) << "mountPoint=" << mountPoint << "trashDir=" << trashDir;
+    // sonicDebug() << "mountPoint=" << mountPoint << "trashDir=" << trashDir;
 
 #ifndef Q_OS_OSX
     if (trashDir.isEmpty()) {
-        qCWarning(KIO_TRASH) << "Creating trash for" << origPath << "failed - no permission?";
+        sonicWarning() << "Creating trash for" << origPath << "failed - no permission?";
         return {};
     }
 #endif
 
     auto id = idForTrashDirectory(trashDir);
     if (id) {
-        qCDebug(KIO_TRASH) << "Found Trash dir" << trashDir << "with id" << id.value();
+        sonicDebug() << "Found Trash dir" << trashDir << "with id" << id.value();
         return id;
     }
 
@@ -984,7 +983,7 @@ std::optional<quint64> TrashImpl::findTrashDirectory(const QString &origPath)
     }
 #endif
     if (trashId == 0) {
-        qCWarning(KIO_TRASH) << "No id found to create trash for" << origPath;
+        sonicWarning() << "No id found to create trash for" << origPath;
         return {};
     }
 
@@ -1131,12 +1130,12 @@ QString TrashImpl::trashForMountPoint(const QString &topdir, bool createIfNeeded
 #endif
                     return trashDir;
                 }
-                qCWarning(KIO_TRASH) << "Directory" << trashDir << "exists but didn't pass the security checks, can't use it";
+                sonicWarning() << "Directory" << trashDir << "exists but didn't pass the security checks, can't use it";
             } else if (createIfNeeded && initTrashDirectory(trashDir_c)) {
                 return trashDir;
             }
         } else {
-            qCWarning(KIO_TRASH) << "Root trash dir" << rootTrashDir << "exists but didn't pass the security checks, can't use it";
+            sonicWarning() << "Root trash dir" << rootTrashDir << "exists but didn't pass the security checks, can't use it";
         }
     }
 
@@ -1156,7 +1155,7 @@ QString TrashImpl::trashForMountPoint(const QString &topdir, bool createIfNeeded
                 return trashDir;
             }
         }
-        qCWarning(KIO_TRASH) << "Directory" << trashDir << "exists but didn't pass the security checks, can't use it";
+        sonicWarning() << "Directory" << trashDir << "exists but didn't pass the security checks, can't use it";
     } else if (createIfNeeded && initTrashDirectory(trashDir_c)) {
         return trashDir;
     }
@@ -1336,7 +1335,7 @@ bool TrashImpl::adaptTrashSize(const QString &origPath, quint64 trashId)
     } else if (actionType == 2) {
         sortFlags = QDir::Size; // Delete biggest files first
     } else {
-        qWarning() << "Called with actionType" << actionType << ", which theoretically should never happen!";
+        sonicWarning() << "Called with actionType" << actionType << ", which theoretically should never happen!";
         return false; // Bail out
     }
 

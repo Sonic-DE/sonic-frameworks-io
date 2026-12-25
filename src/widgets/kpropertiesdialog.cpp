@@ -32,8 +32,8 @@
 
 #include "kpropertiesdialog.h"
 #include "../utils_p.h"
-#include "kio_widgets_debug.h"
 #include "kpropertiesdialogbuiltin_p.h"
+#include <Sonic/Logging/Log>
 
 #include <config-kiowidgets.h>
 
@@ -49,7 +49,6 @@
 
 #include <qplatformdefs.h>
 
-#include <QDebug>
 #include <QDir>
 #include <QLayout>
 #include <QList>
@@ -448,11 +447,11 @@ void KPropertiesDialog::accept()
             }
 
             if (page->isDirty()) {
-                // qDebug() << "applying changes for " << page->metaObject()->className();
+                // sonicDebug() << "applying changes for " << page->metaObject()->className();
                 page->applyChanges();
             }
             /* else {
-                qDebug() << "skipping page " << page->metaObject()->className();
+                sonicDebug() << "skipping page " << page->metaObject()->className();
             } */
         }
 
@@ -563,10 +562,10 @@ void KPropertiesDialogPrivate::insertPages()
 void KPropertiesDialog::updateUrl(const QUrl &_newUrl)
 {
     Q_ASSERT(d->m_items.count() == 1);
-    // qDebug() << "KPropertiesDialog::updateUrl (pre)" << _newUrl;
+    // sonicDebug() << "KPropertiesDialog::updateUrl (pre)" << _newUrl;
     QUrl newUrl = _newUrl;
     Q_EMIT saveAs(d->m_singleUrl, newUrl);
-    // qDebug() << "KPropertiesDialog::updateUrl (post)" << newUrl;
+    // sonicDebug() << "KPropertiesDialog::updateUrl (post)" << newUrl;
 
     d->m_singleUrl = newUrl;
     d->m_items.first().setUrl(newUrl);
@@ -583,7 +582,7 @@ void KPropertiesDialog::updateUrl(const QUrl &_newUrl)
 void KPropertiesDialog::rename(const QString &_name)
 {
     Q_ASSERT(d->m_items.count() == 1);
-    // qDebug() << "KPropertiesDialog::rename " << _name;
+    // sonicDebug() << "KPropertiesDialog::rename " << _name;
     QUrl newUrl;
     // if we're creating from a template : use currentdir
     if (!d->m_currentDir.isEmpty()) {

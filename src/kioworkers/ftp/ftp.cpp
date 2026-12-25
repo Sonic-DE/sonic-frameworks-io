@@ -44,16 +44,15 @@
 
 #include <KConfigGroup>
 #include <KLocalizedString>
-#include <QDebug>
 #include <authinfo.h>
 #include <ioworker_defaults.h>
 #include <kremoteencoding.h>
 
 #include "kioglobal_p.h"
 
-#include <QLoggingCategory>
-Q_DECLARE_LOGGING_CATEGORY(KIO_FTP)
-Q_LOGGING_CATEGORY(KIO_FTP, "kf.kio.workers.ftp", QtWarningMsg)
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.workers.ftp")
 
 #if HAVE_STRTOLL
 #define charToLongLong(a) strtoll(a, nullptr, 10)
@@ -172,7 +171,7 @@ extern "C" Q_DECL_EXPORT int kdemain(int argc, char **argv)
     QCoreApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("kio_ftp"));
 
-    qCDebug(KIO_FTP) << "Starting";
+    sonicDebug() << "Starting";
 
     if (argc != 4) {
         fprintf(stderr, "Usage: kio_ftp protocol domain-socket1 domain-socket2\n");
@@ -182,7 +181,7 @@ extern "C" Q_DECL_EXPORT int kdemain(int argc, char **argv)
     Ftp worker(argv[2], argv[3]);
     worker.dispatchLoop();
 
-    qCDebug(KIO_FTP) << "Done";
+    sonicDebug() << "Done";
     return 0;
 }
 
@@ -258,7 +257,7 @@ const char *FtpInternal::ftpResponse(int iOffset)
             int iCode = atoi(pTxt);
             if (iMore == 0) {
                 // first line
-                qCDebug(KIO_FTP) << "    > " << pTxt;
+                sonicDebug() << "    > " << pTxt;
                 if (iCode >= 100) {
                     m_iRespCode = iCode;
                     if (pTxt[3] == '-') {
@@ -266,17 +265,17 @@ const char *FtpInternal::ftpResponse(int iOffset)
                         iMore = iCode;
                     }
                 } else {
-                    qCWarning(KIO_FTP) << "Cannot parse valid code from line" << pTxt;
+                    sonicWarning() << "Cannot parse valid code from line" << pTxt;
                 }
             } else {
                 // multi-line
-                qCDebug(KIO_FTP) << "    > " << pTxt;
+                sonicDebug() << "    > " << pTxt;
                 if (iCode >= 100 && iCode == iMore && pTxt[3] == ' ') {
                     iMore = 0;
                 }
             }
         } while (iMore != 0);
-        qCDebug(KIO_FTP) << "resp> " << pTxt;
+        sonicDebug() << "resp> " << pTxt;
 
         m_iRespType = (m_iRespCode > 0) ? m_iRespCode / 100 : 0;
     }
@@ -291,17 +290,17 @@ const char *FtpInternal::ftpResponse(int iOffset)
 void FtpInternal::closeConnection()
 {
     if (m_control || m_data) {
-        qCDebug(KIO_FTP) << "m_bLoggedOn=" << m_bLoggedOn << " m_bBusy=" << m_bBusy;
+        sonicDebug() << "m_bLoggedOn=" << m_bLoggedOn << " m_bBusy=" << m_bBusy;
     }
 
     if (m_bBusy) { // ftpCloseCommand not called
-        qCWarning(KIO_FTP) << "Abandoned data stream";
+        sonicWarning() << "Abandoned data stream";
         ftpCloseDataConnection();
     }
 
     if (m_bLoggedOn) { // send quit
         if (!ftpSendCmd(QByteArrayLiteral("QUIT"), 0) || (m_iRespType != 2)) {
-            qCWarning(KIO_FTP) << "QUIT returned error: " << m_iRespCode;
+            sonicWarning() << "QUIT returned error: " << m_iRespCode;
         }
     }
 
@@ -319,13 +318,13 @@ FtpInternal::FtpInternal(Ftp *qptr)
 
 FtpInternal::~FtpInternal()
 {
-    qCDebug(KIO_FTP);
+    sonicDebug();
     closeConnection();
 }
 
 void FtpInternal::setHost(const QString &_host, quint16 _port, const QString &_user, const QString &_pass)
 {
-    qCDebug(KIO_FTP) << _host << "port=" << _port << "user=" << _user;
+    sonicDebug() << _host << "port=" << _port << "user=" << _user;
 
     m_proxyURL.clear();
     m_proxyUrls.clear();
@@ -344,7 +343,7 @@ void FtpInternal::setHost(const QString &_host, quint16 _port, const QString &_u
         }
     }
 
-    qCDebug(KIO_FTP) << "proxy urls:" << m_proxyUrls;
+    sonicDebug() << "proxy urls:" << m_proxyUrls;
 
     if (m_host != _host || m_port != _port || m_user != _user || m_pass != _pass) {
         closeConnection();
@@ -369,7 +368,7 @@ Result FtpInternal::ftpOpenConnection(LoginMode loginMode)
         return Result::pass();
     }
 
-    qCDebug(KIO_FTP) << "host=" << m_host << ", port=" << m_port << ", user=" << m_user << "password= [password hidden]";
+    sonicDebug() << "host=" << m_host << ", port=" << m_port << ", user=" << m_user << "password= [password hidden]";
 
     q->infoMessage(i18n("Opening connection to host %1", m_host));
 
@@ -417,7 +416,7 @@ Result FtpInternal::ftpOpenConnection(LoginMode loginMode)
             m_initialPath = QStringLiteral("/");
         }
         realURL.setPath(m_initialPath);
-        qCDebug(KIO_FTP) << "User name changed! Redirecting to" << realURL;
+        sonicDebug() << "User name changed! Redirecting to" << realURL;
         q->redirection(realURL);
         return Result::fail();
     }
@@ -456,7 +455,7 @@ Result FtpInternal::ftpOpenControlConnection()
             continue;
         }
 
-        qCDebug(KIO_FTP) << "Connecting to SOCKS proxy @" << url;
+        sonicDebug() << "Connecting to SOCKS proxy @" << url;
         m_proxyURL = url;
         result = ftpOpenControlConnection(m_host, m_port);
         if (result.success()) {
@@ -483,7 +482,7 @@ Result FtpInternal::ftpOpenControlConnection(const QString &host, int port)
 
     int iErrorCode = m_control->state() == QAbstractSocket::ConnectedState ? 0 : ERR_CANNOT_CONNECT;
     if (!connectionResult.result.success()) {
-        qDebug() << "overriding error code!!1" << connectionResult.result.error();
+        sonicDebug() << "overriding error code!!1" << connectionResult.result.error();
         iErrorCode = connectionResult.result.error();
         sErrorMsg = connectionResult.result.errorString();
     }
@@ -569,7 +568,7 @@ Result FtpInternal::ftpLogin(bool *userChanged)
         // but no password.
         if (failedAuth > 0 || (!user.isEmpty() && pass.isEmpty())) {
             QString errorMsg;
-            qCDebug(KIO_FTP) << "Prompting user for login info...";
+            sonicDebug() << "Prompting user for login info...";
 
             // Ask user if we should retry after when login fails!
             if (failedAuth > 0 && promptForRetry) {
@@ -620,7 +619,7 @@ Result FtpInternal::ftpLogin(bool *userChanged)
             }
         }
 
-        qCDebug(KIO_FTP) << "Sending Login name: " << tempbuf;
+        sonicDebug() << "Sending Login name: " << tempbuf;
 
         bool loggedIn = (ftpSendCmd(tempbuf) && (m_iRespCode == 230));
         bool needPass = (m_iRespCode == 331);
@@ -628,15 +627,15 @@ Result FtpInternal::ftpLogin(bool *userChanged)
         // get back a "230" or "331".
         if (!loggedIn && !needPass) {
             lastServerResponse = QString::fromUtf8(ftpResponse(0));
-            qCDebug(KIO_FTP) << "Login failed: " << lastServerResponse;
+            sonicDebug() << "Login failed: " << lastServerResponse;
             ++failedAuth;
             continue; // Well we failed, prompt the user please!!
         }
 
         if (needPass) {
             tempbuf = "PASS " + pass.toLatin1();
-            qCDebug(KIO_FTP) << "Sending Login password: "
-                             << "[protected]";
+            sonicDebug() << "Sending Login password: "
+                         << "[protected]";
             loggedIn = (ftpSendCmd(tempbuf) && (m_iRespCode == 230));
         }
 
@@ -660,13 +659,13 @@ Result FtpInternal::ftpLogin(bool *userChanged)
                 }
             }
             if (!ftpSendCmd(QByteArrayLiteral("CLNT kio_ftp")) || m_iRespType != 2) {
-                qCDebug(KIO_FTP) << "CLNT command failed or is not supported (code:" << m_iRespCode << ")";
+                sonicDebug() << "CLNT command failed or is not supported (code:" << m_iRespCode << ")";
             }
             if (ftpSendCmd(QByteArrayLiteral("OPTS UTF8 ON")) && m_iRespCode == 200) {
-                qCDebug(KIO_FTP) << "UTF-8 enabled successfully (code 200)";
+                sonicDebug() << "UTF-8 enabled successfully (code 200)";
                 q->remoteEncoding()->setEncoding("UTF-8");
             } else {
-                qCDebug(KIO_FTP) << "OPTS UTF8 ON failed or not supported (code: " << m_iRespCode << "), falling back to default encoding";
+                sonicDebug() << "OPTS UTF8 ON failed or not supported (code: " << m_iRespCode << "), falling back to default encoding";
             }
             failedAuth = -1;
         } else {
@@ -680,7 +679,7 @@ Result FtpInternal::ftpLogin(bool *userChanged)
         }
     } while (++failedAuth);
 
-    qCDebug(KIO_FTP) << "Login OK";
+    sonicDebug() << "Login OK";
     q->infoMessage(i18n("Login OK"));
 
     // Okay, we're logged in. If this is IIS 4, switch dir listing style to Unix:
@@ -699,16 +698,16 @@ Result FtpInternal::ftpLogin(bool *userChanged)
             m_extControl |= chmodUnknown;
         }
     } else {
-        qCWarning(KIO_FTP) << "SYST failed";
+        sonicWarning() << "SYST failed";
     }
 
     // Query server features after successful login
     ftpQueryFeatures();
 
     // Get the current working directory
-    qCDebug(KIO_FTP) << "Searching for pwd";
+    sonicDebug() << "Searching for pwd";
     if (!ftpSendCmd(QByteArrayLiteral("PWD")) || (m_iRespType != 2)) {
-        qCDebug(KIO_FTP) << "Couldn't issue pwd command";
+        sonicDebug() << "Couldn't issue pwd command";
         return Result::fail(ERR_CANNOT_LOGIN, i18n("Could not login to %1.", m_host)); // or anything better ?
     }
 
@@ -720,7 +719,7 @@ Result FtpInternal::ftpLogin(bool *userChanged)
         if (!m_initialPath.startsWith(QLatin1Char('/'))) {
             m_initialPath.prepend(QLatin1Char('/'));
         }
-        qCDebug(KIO_FTP) << "Initial path set to: " << m_initialPath;
+        sonicDebug() << "Initial path set to: " << m_initialPath;
         m_currentPath = m_initialPath;
     }
 
@@ -736,22 +735,22 @@ void FtpInternal::ftpQueryFeatures()
     m_mlsdSupported = false;
 
     if (!ftpSendCmd(QByteArrayLiteral("FEAT"))) {
-        qCDebug(KIO_FTP) << "FEAT command failed, assuming no extended features.";
+        sonicDebug() << "FEAT command failed, assuming no extended features.";
         return;
     }
 
     if (m_iRespType != 2) {
-        qCDebug(KIO_FTP) << "FEAT command not supported or failed with response type" << m_iRespType;
+        sonicDebug() << "FEAT command not supported or failed with response type" << m_iRespType;
         return;
     }
 
     for (const QString &line : std::as_const(m_lastMultilineResponse)) {
         if (line.trimmed().startsWith(QLatin1String("MDTM"), Qt::CaseInsensitive)) {
             m_mdtmSupported = true;
-            qCDebug(KIO_FTP) << "Server supports MDTM.";
+            sonicDebug() << "Server supports MDTM.";
         } else if (line.trimmed().startsWith(QLatin1String("MLST"), Qt::CaseInsensitive)) {
             m_mlsdSupported = true;
-            qCDebug(KIO_FTP) << "Server supports MLSD/MLST.";
+            sonicDebug() << "Server supports MLSD/MLST.";
         }
     }
 }
@@ -770,7 +769,7 @@ bool FtpInternal::ftpSendCmd(const QByteArray &cmd, int maxretries)
     Q_ASSERT(m_control); // must have control connection socket
 
     if (cmd.indexOf('\r') != -1 || cmd.indexOf('\n') != -1) {
-        qCWarning(KIO_FTP) << "Invalid command received (contains CR or LF):" << cmd.data();
+        sonicWarning() << "Invalid command received (contains CR or LF):" << cmd.data();
         return false;
     }
 
@@ -813,20 +812,20 @@ bool FtpInternal::ftpSendCmd(const QByteArray &cmd, int maxretries)
             if (maxretries < 1) {
                 return false;
             } else {
-                qCDebug(KIO_FTP) << "Was not able to communicate with " << m_host << "Attempting to re-establish connection.";
+                sonicDebug() << "Was not able to communicate with " << m_host << "Attempting to re-establish connection.";
 
                 closeConnection(); // Close the old connection...
                 const Result openResult = openConnection(); // Attempt to re-establish a new connection...
 
                 if (!openResult.success()) {
                     if (m_control) { // if openConnection succeeded ...
-                        qCDebug(KIO_FTP) << "Login failure, aborting";
+                        sonicDebug() << "Login failure, aborting";
                         closeConnection();
                     }
                     return false;
                 }
 
-                qCDebug(KIO_FTP) << "Logged back in, re-issuing command";
+                sonicDebug() << "Logged back in, re-issuing command";
 
                 // If we were able to login, resend the command...
                 if (maxretries) {
@@ -867,10 +866,10 @@ int FtpInternal::ftpOpenPASVDataConnection()
 
     /* Let's PASsiVe*/
     if (!ftpSendCmd(QByteArrayLiteral("PASV")) || (m_iRespType != 2)) {
-        qCDebug(KIO_FTP) << "PASV attempt failed";
+        sonicDebug() << "PASV attempt failed";
         // unknown command?
         if (m_iRespType == 5) {
-            qCDebug(KIO_FTP) << "disabling use of PASV";
+            sonicDebug() << "disabling use of PASV";
             m_extControl |= pasvUnknown;
         }
         return ERR_INTERNAL;
@@ -886,7 +885,7 @@ int FtpInternal::ftpOpenPASVDataConnection()
     if (!start
         || (sscanf(start, "(%d,%d,%d,%d,%d,%d)", &i[0], &i[1], &i[2], &i[3], &i[4], &i[5]) != 6
             && sscanf(start, "=%d,%d,%d,%d,%d,%d", &i[0], &i[1], &i[2], &i[3], &i[4], &i[5]) != 6)) {
-        qCritical() << "parsing IP and port numbers failed. String parsed: " << start;
+        sonicCritical() << "parsing IP and port numbers failed. String parsed: " << start;
         return ERR_INTERNAL;
     }
 
@@ -925,7 +924,7 @@ int FtpInternal::ftpOpenEPSVDataConnection()
     if (!ftpSendCmd(QByteArrayLiteral("EPSV")) || (m_iRespType != 2)) {
         // unknown command?
         if (m_iRespType == 5) {
-            qCDebug(KIO_FTP) << "disabling use of EPSV";
+            sonicDebug() << "disabling use of EPSV";
             m_extControl |= epsvUnknown;
         }
         return ERR_INTERNAL;
@@ -1105,18 +1104,18 @@ Result FtpInternal::ftpOpenCommand(const char *_command, const QString &_path, c
         }
 
         if (m_server && !m_data) {
-            qCDebug(KIO_FTP) << "waiting for connection from remote.";
+            sonicDebug() << "waiting for connection from remote.";
             m_server->waitForNewConnection(DEFAULT_CONNECT_TIMEOUT * 1000);
             m_data = m_server->nextPendingConnection();
         }
 
         if (m_data) {
-            qCDebug(KIO_FTP) << "connected with remote.";
+            sonicDebug() << "connected with remote.";
             m_bBusy = true; // cleared in ftpCloseCommand
             return Result::pass();
         }
 
-        qCDebug(KIO_FTP) << "no connection received from remote.";
+        sonicDebug() << "no connection received from remote.";
         errorcode = ERR_CANNOT_ACCEPT;
         errormessage = m_host;
     }
@@ -1137,11 +1136,11 @@ bool FtpInternal::ftpCloseCommand()
         return true;
     }
 
-    qCDebug(KIO_FTP) << "ftpCloseCommand: reading command result";
+    sonicDebug() << "ftpCloseCommand: reading command result";
     m_bBusy = false;
 
     if (!ftpResponse(-1) || (m_iRespType != 2)) {
-        qCDebug(KIO_FTP) << "ftpCloseCommand: no transfer complete message";
+        sonicDebug() << "ftpCloseCommand: no transfer complete message";
         return false;
     }
     return true;
@@ -1262,7 +1261,7 @@ bool FtpInternal::ftpChmod(const QString &path, int permissions)
     const QByteArray cmd = "SITE CHMOD " + QByteArray::number(permissions & 0777 /*octal*/, 8 /*octal*/) + ' ' + q->remoteEncoding()->encode(path);
 
     if (ftpSendCmd(cmd)) {
-        qCDebug(KIO_FTP) << "ftpChmod: Failed to issue chmod";
+        sonicDebug() << "ftpChmod: Failed to issue chmod";
         return false;
     }
 
@@ -1272,7 +1271,7 @@ bool FtpInternal::ftpChmod(const QString &path, int permissions)
 
     if (m_iRespCode == 500) {
         m_extControl |= chmodUnknown;
-        qCDebug(KIO_FTP) << "ftpChmod: CHMOD not supported - disabling";
+        sonicDebug() << "ftpChmod: CHMOD not supported - disabling";
     }
     return false;
 }
@@ -1319,7 +1318,7 @@ void FtpInternal::ftpCreateUDSEntry(const QString &filename, const FtpEntry &ftp
         // But we do this only when the MIME type can't be known from the filename.
         // --> we do better than Netscape :-)
         if (mime.isDefault()) {
-            qCDebug(KIO_FTP) << "Setting guessed MIME type to inode/directory for " << filename;
+            sonicDebug() << "Setting guessed MIME type to inode/directory for " << filename;
             entry.fastInsert(KIO::UDSEntry::UDS_GUESSED_MIME_TYPE, QStringLiteral("inode/directory"));
             isDir = true;
         }
@@ -1353,9 +1352,9 @@ Result FtpInternal::ftpStatAnswerNotFound(const QString &path, const QString &fi
     // When e.g. uploading a file, we still need stat() to return "not found"
     // when the file doesn't exist.
     QString statSide = q->metaData(QStringLiteral("statSide"));
-    qCDebug(KIO_FTP) << "statSide=" << statSide;
+    sonicDebug() << "statSide=" << statSide;
     if (statSide == QLatin1String("source")) {
-        qCDebug(KIO_FTP) << "Not found, but assuming found, because some servers don't allow listing";
+        sonicDebug() << "Not found, but assuming found, because some servers don't allow listing";
         // MS Server is incapable of handling "list <blah>" in a case insensitive way
         // But "retr <blah>" works. So lie in stat(), to get going...
         //
@@ -1371,14 +1370,14 @@ Result FtpInternal::ftpStatAnswerNotFound(const QString &path, const QString &fi
 
 Result FtpInternal::stat(const QUrl &url)
 {
-    qCDebug(KIO_FTP) << "path=" << url.path();
+    sonicDebug() << "path=" << url.path();
     auto result = ftpOpenConnection(LoginMode::Implicit);
     if (!result.success()) {
         return result;
     }
 
     const QString path = ftpCleanPath(QDir::cleanPath(url.path()));
-    qCDebug(KIO_FTP) << "cleaned path=" << path;
+    sonicDebug() << "cleaned path=" << path;
 
     // We can't stat root, but we know it's a dir.
     if (path.isEmpty() || path == QLatin1String("/")) {
@@ -1413,7 +1412,7 @@ Result FtpInternal::stat(const QUrl &url)
     // if we're only interested in "file or directory", we should stop here
     QString sDetails = q->metaData(QStringLiteral("details"));
     int details = sDetails.isEmpty() ? 2 : sDetails.toInt();
-    qCDebug(KIO_FTP) << "details=" << details;
+    sonicDebug() << "details=" << details;
     if (details == 0) {
         if (!isDir && !ftpFileExists(path)) { // ok, not a dir -> is it a file ?
             // no -> it doesn't exist at all
@@ -1450,10 +1449,10 @@ Result FtpInternal::stat(const QUrl &url)
     m_listingIsMlsd = false;
     result = ftpOpenCommand("LIST", listarg, 'I', ERR_DOES_NOT_EXIST);
     if (!result.success()) {
-        qCritical() << "COULD NOT LIST";
+        sonicCritical() << "COULD NOT LIST";
         return result;
     }
-    qCDebug(KIO_FTP) << "Starting of list was ok";
+    sonicDebug() << "Starting of list was ok";
 
     Q_ASSERT(!filename.isEmpty() && filename != QLatin1String("/"));
 
@@ -1473,7 +1472,7 @@ Result FtpInternal::stat(const QUrl &url)
         if (!bFound) {
             bFound = maybeEmitStatEntry(ftpEnt, filename, isDir);
         }
-        qCDebug(KIO_FTP) << ftpEnt.name;
+        sonicDebug() << ftpEnt.name;
     }
     if (readResult == ReadDirResult::TimedOut) {
         // The server stopped answering, so both connections are dropped without QUIT and the next
@@ -1504,7 +1503,7 @@ Result FtpInternal::stat(const QUrl &url)
         return FtpInternal::stat(linkURL);
     }
 
-    qCDebug(KIO_FTP) << "stat : finished successfully";
+    sonicDebug() << "stat : finished successfully";
     ;
     return Result::pass();
 }
@@ -1529,7 +1528,7 @@ bool FtpInternal::maybeEmitStatEntry(FtpEntry &ftpEnt, const QString &filename, 
 
 Result FtpInternal::listDir(const QUrl &url)
 {
-    qCDebug(KIO_FTP) << url;
+    sonicDebug() << url;
     auto result = ftpOpenConnection(LoginMode::Implicit);
     if (!result.success()) {
         return result;
@@ -1550,12 +1549,12 @@ Result FtpInternal::listDir(const QUrl &url)
             m_initialPath = QStringLiteral("/");
         }
         realURL.setPath(m_initialPath);
-        qCDebug(KIO_FTP) << "REDIRECTION to " << realURL;
+        sonicDebug() << "REDIRECTION to " << realURL;
         q->redirection(realURL);
         return Result::pass();
     }
 
-    qCDebug(KIO_FTP) << "hunting for path" << path;
+    sonicDebug() << "hunting for path" << path;
 
     result = ftpOpenDir(path);
     if (!result.success()) {
@@ -1575,7 +1574,7 @@ Result FtpInternal::listDir(const QUrl &url)
 
     ReadDirResult readResult;
     while ((readResult = ftpReadDir(ftpEnt)) == ReadDirResult::Entry) {
-        qCDebug(KIO_FTP) << ftpEnt.name;
+        sonicDebug() << ftpEnt.name;
         // Q_ASSERT( !ftpEnt.name.isEmpty() );
         if (!ftpEnt.name.isEmpty()) {
             if (ftpEnt.name.at(0).isSpace()) {
@@ -1589,9 +1588,9 @@ Result FtpInternal::listDir(const QUrl &url)
             }
 
             // if ( S_ISDIR( (mode_t)ftpEnt.type ) )
-            //   qDebug() << "is a dir";
+            //   sonicDebug() << "is a dir";
             // if ( !ftpEnt.link.isEmpty() )
-            //   qDebug() << "is a link to " << ftpEnt.link;
+            //   sonicDebug() << "is a link to " << ftpEnt.link;
             ftpCreateUDSEntry(ftpEnt.name, ftpEnt, entry, false);
             q->listEntry(entry);
             entry.clear();
@@ -1664,11 +1663,11 @@ Result FtpInternal::ftpOpenDir(const QString &path)
     }
 
     if (!result.success()) {
-        qCWarning(KIO_FTP) << "Can't open for listing";
+        sonicWarning() << "Can't open for listing";
         return result;
     }
 
-    qCDebug(KIO_FTP) << "Starting of list was ok";
+    sonicDebug() << "Starting of list was ok";
     return Result::pass();
 }
 
@@ -1794,7 +1793,7 @@ FtpInternal::ReadDirResult FtpInternal::ftpReadDir(FtpEntry &de)
     // get a line from the data connection ...
     while (true) {
         if (!waitForLine(m_data)) {
-            qCWarning(KIO_FTP) << "No listing data for" << DEFAULT_READ_TIMEOUT << "seconds";
+            sonicWarning() << "No listing data for" << DEFAULT_READ_TIMEOUT << "seconds";
             return ReadDirResult::TimedOut;
         }
         QByteArray data = m_data->readLine();
@@ -1803,7 +1802,7 @@ FtpInternal::ReadDirResult FtpInternal::ftpReadDir(FtpEntry &de)
         }
 
         const char *buffer = data.data();
-        qCDebug(KIO_FTP) << "dir > " << buffer;
+        sonicDebug() << "dir > " << buffer;
 
         if (m_listingIsMlsd) {
             if (std::optional<FtpEntry> entry = parseMlsdLine(QString::fromUtf8(data))) {
@@ -1840,7 +1839,7 @@ FtpInternal::ReadDirResult FtpInternal::ftpReadDir(FtpEntry &de)
             continue;
         }
 
-        qCDebug(KIO_FTP) << "p_access=" << p_access << " p_junk=" << p_junk << " p_owner=" << p_owner << " p_group=" << p_group << " p_size=" << p_size;
+        sonicDebug() << "p_access=" << p_access << " p_junk=" << p_junk << " p_owner=" << p_owner << " p_group=" << p_group << " p_size=" << p_size;
 
         de.access = 0;
         if (qstrlen(p_access) == 1 && p_junk[0] == '[') { // Netware
@@ -1856,7 +1855,7 @@ FtpInternal::ReadDirResult FtpInternal::ftpReadDir(FtpEntry &de)
         // crw-rw-rw-   1 root     root       1,   5 Jun 29  1997 zero
         // So we just ignore the number in front of the ",". Ok, it is a hack :-)
         if (strchr(p_size, ',') != nullptr) {
-            qCDebug(KIO_FTP) << "Size contains a ',' -> reading size again (/dev hack)";
+            sonicDebug() << "Size contains a ',' -> reading size again (/dev hack)";
             if ((p_size = strtok(nullptr, " ")) == nullptr) {
                 continue;
             }
@@ -1880,11 +1879,11 @@ FtpInternal::ReadDirResult FtpInternal::ftpReadDir(FtpEntry &de)
             p_date_2 = strtok(nullptr, " ");
             p_size = p_group;
             p_group = nullptr;
-            qCDebug(KIO_FTP) << "Size didn't have a digit -> size=" << p_size << " date_1=" << p_date_1;
+            sonicDebug() << "Size didn't have a digit -> size=" << p_size << " date_1=" << p_date_1;
         } else {
             p_date_1 = strtok(nullptr, " ");
             p_date_2 = strtok(nullptr, " ");
-            qCDebug(KIO_FTP) << "Size has a digit -> ok. p_date_1=" << p_date_1;
+            sonicDebug() << "Size has a digit -> ok. p_date_1=" << p_date_1;
         }
 
         if (p_date_1 != nullptr && p_date_2 != nullptr && (p_date_3 = strtok(nullptr, " ")) != nullptr && (p_name = strtok(nullptr, "\r\n")) != nullptr) {
@@ -1994,11 +1993,11 @@ FtpInternal::ReadDirResult FtpInternal::ftpReadDir(FtpEntry &de)
             // Get month from first field
             // NOTE : no, we don't want to use KLocale here
             // It seems all FTP servers use the English way
-            qCDebug(KIO_FTP) << "Looking for month " << p_date_1;
+            sonicDebug() << "Looking for month " << p_date_1;
             static const char s_months[][4] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
             for (int c = 0; c < 12; c++) {
                 if (!qstrcmp(p_date_1, s_months[c])) {
-                    qCDebug(KIO_FTP) << "Found month " << c << " for " << p_date_1;
+                    sonicDebug() << "Found month " << c << " for " << p_date_1;
                     month = c + 1;
                     break;
                 }
@@ -2025,12 +2024,12 @@ FtpInternal::ReadDirResult FtpInternal::ftpReadDir(FtpEntry &de)
                     minute = atoi(semicolon + 1);
                     hour = atoi(p_date_3);
                 } else {
-                    qCWarning(KIO_FTP) << "Can't parse third field " << p_date_3;
+                    sonicWarning() << "Can't parse third field " << p_date_3;
                 }
             }
 
             de.date = QDateTime(QDate(year, month, day), QTime(hour, minute));
-            qCDebug(KIO_FTP) << de.date;
+            sonicDebug() << de.date;
             return ReadDirResult::Entry;
         }
     } // line invalid, loop to get another line
@@ -2043,7 +2042,7 @@ FtpInternal::ReadDirResult FtpInternal::ftpReadDir(FtpEntry &de)
 //===============================================================================
 Result FtpInternal::get(const QUrl &url)
 {
-    qCDebug(KIO_FTP) << url;
+    sonicDebug() << url;
     const Result result = ftpGet(-1, QString(), url, 0);
     ftpCloseCommand(); // must close command!
     return result;
@@ -2063,7 +2062,7 @@ Result FtpInternal::ftpGet(int iCopyFile, const QString &sCopyFile, const QUrl &
     // the request...
     if (!ftpSize(url.path(), '?') && (m_iRespCode == 550) && ftpFolder(url.path())) {
         // Ok it's a dir in fact
-        qCDebug(KIO_FTP) << "it is a directory in fact";
+        sonicDebug() << "it is a directory in fact";
         return Result::fail(ERR_IS_DIRECTORY);
     }
 
@@ -2073,12 +2072,12 @@ Result FtpInternal::ftpGet(int iCopyFile, const QString &sCopyFile, const QUrl &
     }
     if (!resumeOffset.isEmpty()) {
         llOffset = resumeOffset.toLongLong();
-        qCDebug(KIO_FTP) << "got offset from metadata : " << llOffset;
+        sonicDebug() << "got offset from metadata : " << llOffset;
     }
 
     result = ftpOpenCommand("RETR", url.path(), '?', ERR_CANNOT_OPEN_FOR_READING, llOffset);
     if (!result.success()) {
-        qCWarning(KIO_FTP) << "Can't open for reading";
+        sonicWarning() << "Can't open for reading";
         return result;
     }
 
@@ -2107,7 +2106,7 @@ Result FtpInternal::ftpGet(int iCopyFile, const QString &sCopyFile, const QUrl &
         q->totalSize(m_size); // emit the total size...
     }
 
-    qCDebug(KIO_FTP) << "starting with offset=" << llOffset;
+    sonicDebug() << "starting with offset=" << llOffset;
     KIO::fileoffset_t processed_size = llOffset;
 
     QByteArray array;
@@ -2168,7 +2167,7 @@ Result FtpInternal::ftpGet(int iCopyFile, const QString &sCopyFile, const QUrl &
         q->processedSize(static_cast<KIO::filesize_t>(processed_size));
     }
 
-    qCDebug(KIO_FTP) << "done";
+    sonicDebug() << "done";
     if (iCopyFile == -1) { // must signal EOF to data pump ...
         q->data(array); // array is empty and must be empty!
     }
@@ -2183,7 +2182,7 @@ Result FtpInternal::ftpGet(int iCopyFile, const QString &sCopyFile, const QUrl &
 //===============================================================================
 Result FtpInternal::put(const QUrl &url, int permissions, KIO::JobFlags flags)
 {
-    qCDebug(KIO_FTP) << url;
+    sonicDebug() << url;
     const auto result = ftpPut(-1, url, permissions, flags);
     ftpCloseCommand(); // must close command!
     return result;
@@ -2248,7 +2247,7 @@ Result FtpInternal::ftpPut(int iCopyFile, const QUrl &dest_url, int permissions,
 
     // if we are using marking of partial downloads -> add .part extension
     if (bMarkPartial) {
-        qCDebug(KIO_FTP) << "Adding .part extension to " << dest_orig;
+        sonicDebug() << "Adding .part extension to " << dest_orig;
         dest = dest_part;
     } else {
         dest = dest_orig;
@@ -2271,7 +2270,7 @@ Result FtpInternal::ftpPut(int iCopyFile, const QUrl &dest_url, int permissions,
         return storResult;
     }
 
-    qCDebug(KIO_FTP) << "ftpPut: starting with offset=" << offset;
+    sonicDebug() << "ftpPut: starting with offset=" << offset;
     KIO::fileoffset_t processed_size = offset;
 
     QByteArray buffer;
@@ -2307,7 +2306,7 @@ Result FtpInternal::ftpPut(int iCopyFile, const QUrl &dest_url, int permissions,
 
     if (result != 0) { // error
         ftpCloseCommand(); // don't care about errors
-        qCDebug(KIO_FTP) << "Error during 'put'. Aborting.";
+        sonicDebug() << "Error during 'put'. Aborting.";
         if (bMarkPartial) {
             // Remove if smaller than minimum size
             if (ftpSize(dest, 'I') && (processed_size < DEFAULT_MINIMUM_KEEP_SIZE)) {
@@ -2324,7 +2323,7 @@ Result FtpInternal::ftpPut(int iCopyFile, const QUrl &dest_url, int permissions,
 
     // after full download rename the file back to original name
     if (bMarkPartial) {
-        qCDebug(KIO_FTP) << "renaming dest (" << dest << ") back to dest_orig (" << dest_orig << ")";
+        sonicDebug() << "renaming dest (" << dest << ") back to dest_orig (" << dest_orig << ")";
         const auto result = ftpRename(dest, dest_orig, KIO::Overwrite);
         if (!result.success()) {
             return Result::fail(ERR_CANNOT_RENAME_PARTIAL);
@@ -2334,7 +2333,7 @@ Result FtpInternal::ftpPut(int iCopyFile, const QUrl &dest_url, int permissions,
     // set final permissions
     if (permissions != -1) {
         if (m_user == QLatin1String(s_ftpLogin)) {
-            qCDebug(KIO_FTP) << "Trying to chmod over anonymous FTP ???";
+            sonicDebug() << "Trying to chmod over anonymous FTP ???";
         }
         // chmod the file we just put
         if (!ftpChmod(dest_orig, permissions)) {
@@ -2422,7 +2421,7 @@ bool FtpInternal::ftpDataMode(char cMode)
         cMode = 'I';
     }
 
-    qCDebug(KIO_FTP) << "want" << cMode << "has" << m_cDataMode;
+    sonicDebug() << "want" << cMode << "has" << m_cDataMode;
     if (m_cDataMode == cMode) {
         return true;
     }
@@ -2443,7 +2442,7 @@ bool FtpInternal::ftpFolder(const QString &path)
         newPath.chop(1);
     }
 
-    qCDebug(KIO_FTP) << "want" << newPath << "has" << m_currentPath;
+    sonicDebug() << "want" << newPath << "has" << m_currentPath;
     if (m_currentPath == newPath) {
         return true;
     }
@@ -2474,11 +2473,11 @@ Result FtpInternal::copy(const QUrl &src, const QUrl &dest, int permissions, KIO
     Result result = Result::pass();
     if (bSrcLocal && !bDestLocal) { // File -> Ftp
         sCopyFile = src.toLocalFile();
-        qCDebug(KIO_FTP) << "local file" << sCopyFile << "-> ftp" << dest.path();
+        sonicDebug() << "local file" << sCopyFile << "-> ftp" << dest.path();
         result = ftpCopyPut(iCopyFile, sCopyFile, dest, permissions, flags);
     } else if (!bSrcLocal && bDestLocal) { // Ftp -> File
         sCopyFile = dest.toLocalFile();
-        qCDebug(KIO_FTP) << "ftp" << src.path() << "-> local file" << sCopyFile;
+        sonicDebug() << "ftp" << src.path() << "-> local file" << sCopyFile;
         result = ftpCopyGet(iCopyFile, sCopyFile, src, permissions, flags);
     } else {
         return Result::fail(ERR_UNSUPPORTED_ACTION, QString());
@@ -2581,13 +2580,13 @@ Result FtpInternal::ftpCopyGet(int &iCopyFile, const QString &sCopyFile, const Q
         if (hCopyOffset < 0) {
             return Result::fail(ERR_CANNOT_RESUME);
         }
-        qCDebug(KIO_FTP) << "resuming at " << hCopyOffset;
+        sonicDebug() << "resuming at " << hCopyOffset;
     } else {
         iCopyFile = QT_OPEN(QFile::encodeName(dest).constData(), O_CREAT | O_TRUNC | O_WRONLY, initialMode);
     }
 
     if (iCopyFile == -1) {
-        qCDebug(KIO_FTP) << "### COULD NOT WRITE " << sCopyFile;
+        sonicDebug() << "### COULD NOT WRITE " << sCopyFile;
         const int error = (errno == EACCES) ? ERR_WRITE_ACCESS_DENIED : ERR_CANNOT_OPEN_FOR_WRITING;
         return Result::fail(error);
     }
@@ -2609,7 +2608,7 @@ Result FtpInternal::ftpCopyGet(int &iCopyFile, const QString &sCopyFile, const Q
             if (!QFile::rename(sPart, sCopyFile)) {
                 // If rename fails, try removing the destination first if it exists.
                 if (!bDestExists || !(QFile::remove(sCopyFile) && QFile::rename(sPart, sCopyFile))) {
-                    qCDebug(KIO_FTP) << "cannot rename " << sPart << " to " << sCopyFile;
+                    sonicDebug() << "cannot rename " << sPart << " to " << sCopyFile;
                     result = Result::fail(ERR_CANNOT_RENAME_PARTIAL);
                 }
             }
@@ -2628,7 +2627,7 @@ Result FtpInternal::ftpCopyGet(int &iCopyFile, const QString &sCopyFile, const Q
         if (!mtimeStr.isEmpty()) {
             QDateTime dt = QDateTime::fromString(mtimeStr, Qt::ISODate);
             if (dt.isValid()) {
-                qCDebug(KIO_FTP) << "Updating modified timestamp to" << mtimeStr;
+                sonicDebug() << "Updating modified timestamp to" << mtimeStr;
                 struct utimbuf utbuf;
                 info.refresh();
                 utbuf.actime = info.lastRead().toSecsSinceEpoch(); // access time, unchanged
@@ -2669,7 +2668,7 @@ Result FtpInternal::ftpSendMimeType(const QUrl &url)
     if (!buffer.isEmpty()) {
         QMimeDatabase db;
         QMimeType mime = db.mimeTypeForFileNameAndData(url.path(), buffer);
-        qCDebug(KIO_FTP) << "Emitting MIME type" << mime.name();
+        sonicDebug() << "Emitting MIME type" << mime.name();
         q->mimeType(mime.name()); // emit the MIME type...
     }
 
@@ -2684,14 +2683,14 @@ void FtpInternal::fixupEntryName(FtpEntry *e)
             QString name(e->name.trimmed());
             if (ftpFolder(name)) {
                 e->name = name;
-                qCDebug(KIO_FTP) << "fixing up directory name from" << e->name << "to" << name;
+                sonicDebug() << "fixing up directory name from" << e->name << "to" << name;
             } else {
                 int index = 0;
                 while (e->name.at(index).isSpace()) {
                     index++;
                     name = e->name.mid(index);
                     if (ftpFolder(name)) {
-                        qCDebug(KIO_FTP) << "fixing up directory name from" << e->name << "to" << name;
+                        sonicDebug() << "fixing up directory name from" << e->name << "to" << name;
                         e->name = name;
                         break;
                     }
@@ -2703,14 +2702,14 @@ void FtpInternal::fixupEntryName(FtpEntry *e)
             QString name(e->name.trimmed());
             if (ftpFileExists(name)) {
                 e->name = name;
-                qCDebug(KIO_FTP) << "fixing up filename from" << e->name << "to" << name;
+                sonicDebug() << "fixing up filename from" << e->name << "to" << name;
             } else {
                 int index = 0;
                 while (e->name.at(index).isSpace()) {
                     index++;
                     name = e->name.mid(index);
                     if (ftpFileExists(name)) {
-                        qCDebug(KIO_FTP) << "fixing up filename from" << e->name << "to" << name;
+                        sonicDebug() << "fixing up filename from" << e->name << "to" << name;
                         e->name = name;
                         break;
                     }
@@ -2749,7 +2748,7 @@ ConnectionResult FtpInternal::synchronousConnectToHost(const QString &host, quin
 
             const int errorCode = q->openPasswordDialog(info, i18n("Proxy Authentication Failed."));
             if (errorCode != KJob::NoError) {
-                qCDebug(KIO_FTP) << "user canceled proxy authentication, or communication error." << errorCode;
+                sonicDebug() << "user canceled proxy authentication, or communication error." << errorCode;
                 return ConnectionResult{socket, Result::fail(errorCode, proxyUrl.toString())};
             }
         }

@@ -16,7 +16,6 @@
 #include <stdlib.h>
 
 #include <QCollator>
-#include <QDebug>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -33,8 +32,8 @@
 #include <KSharedConfig>
 #include <KUser>
 
+#include <Sonic/Logging/Log>
 #include <kio/listjob.h>
-#include <kio_widgets_debug.h>
 #include <kioglobal_p.h>
 #include <kprotocolmanager.h>
 #include <kurlauthorized.h>
@@ -210,7 +209,7 @@ public:
     void requestTermination()
     {
         if (!isFinished()) {
-            qCDebug(KIO_WIDGETS) << "stopping thread" << this;
+            sonicDebug() << "stopping thread" << this;
         }
         m_terminationRequested.storeRelaxed(true);
         wait();
@@ -238,7 +237,7 @@ protected:
     void done()
     {
         if (!terminationRequested()) {
-            qCDebug(KIO_WIDGETS) << "done, emitting signal with" << m_matches.count() << "matches";
+            sonicDebug() << "done, emitting signal with" << m_matches.count() << "matches";
             Q_EMIT completionThreadDone(this, m_matches);
         }
     }
@@ -331,7 +330,7 @@ private:
 
 void DirectoryListThread::run()
 {
-    // qDebug() << "Entered DirectoryListThread::run(), m_filter=" << m_filter << ", m_onlyExe=" << m_onlyExe << ", m_onlyDir=" << m_onlyDir << ",
+    // sonicDebug() << "Entered DirectoryListThread::run(), m_filter=" << m_filter << ", m_onlyExe=" << m_onlyExe << ", m_onlyDir=" << m_onlyDir << ",
     // m_appendSlashToDir=" << m_appendSlashToDir << ", m_dirList.size()=" << m_dirList.size();
 
     QDir::Filters iterator_filter = (m_noHidden ? QDir::Filter(0) : QDir::Hidden) | QDir::Readable | QDir::NoDotAndDotDot;
@@ -350,7 +349,7 @@ void DirectoryListThread::run()
             break;
         }
 
-        // qDebug() << "Scanning directory" << dir;
+        // sonicDebug() << "Scanning directory" << dir;
 
         QDirIterator current_dir_iterator(dir, iterator_filter);
 
@@ -360,7 +359,7 @@ void DirectoryListThread::run()
             QFileInfo item_info = current_dir_iterator.fileInfo();
             QString item_name = item_info.fileName();
 
-            // qDebug() << "Found" << file_name;
+            // sonicDebug() << "Found" << file_name;
 
             if (!m_filter.isEmpty() && !item_name.startsWith(m_filter)) {
                 continue;
@@ -601,7 +600,7 @@ void KUrlCompletion::setReplaceHome(bool replace)
  */
 QString KUrlCompletion::makeCompletion(const QString &text)
 {
-    qCDebug(KIO_WIDGETS) << text << "d->cwd=" << d->cwd;
+    sonicDebug() << text << "d->cwd=" << d->cwd;
 
     KUrlCompletionPrivate::MyURL url(text, d->cwd);
 
@@ -645,7 +644,7 @@ QString KUrlCompletion::makeCompletion(const QString &text)
     // Replace user directories and variables
     url.filter(d->replace_home, d->replace_env);
 
-    // qDebug() << "Filtered: proto=" << url.scheme()
+    // sonicDebug() << "Filtered: proto=" << url.scheme()
     //          << ", dir=" << url.dir()
     //          << ", file=" << url.file()
     //          << ", kurl url=" << *url.kurl();
@@ -913,7 +912,7 @@ bool KUrlCompletionPrivate::fileCompletion(const KUrlCompletionPrivate::MyURL &u
         return true;
     }
 
-    // qDebug() << "fileCompletion" << url << "dir=" << dir;
+    // sonicDebug() << "fileCompletion" << url << "dir=" << dir;
 
     // Find directories to search for completions, either
     //
@@ -973,7 +972,7 @@ static bool isLocalProtocol(const QString &protocol)
 
 bool KUrlCompletionPrivate::urlCompletion(const KUrlCompletionPrivate::MyURL &url, QString *pMatch)
 {
-    // qDebug() << *url.kurl();
+    // sonicDebug() << *url.kurl();
     if (onlyLocalProto && isLocalProtocol(url.scheme())) {
         return false;
     }
@@ -1077,7 +1076,7 @@ QString KUrlCompletionPrivate::listDirectories(const QStringList &dirList,
     assert(!q->isRunning());
 
     if (qEnvironmentVariableIsEmpty("KURLCOMPLETION_LOCAL_KIO")) {
-        qCDebug(KIO_WIDGETS) << "Listing directories:" << dirList << "with filter=" << filter << "using thread";
+        sonicDebug() << "Listing directories:" << dirList << "with filter=" << filter << "using thread";
 
         // Don't use KIO
 
@@ -1098,14 +1097,14 @@ QString KUrlCompletionPrivate::listDirectories(const QStringList &dirList,
         });
         dirListThread->start();
         dirListThread->wait(initialWaitDuration());
-        qCDebug(KIO_WIDGETS) << "Adding initial matches:" << dirListThread->matches();
+        sonicDebug() << "Adding initial matches:" << dirListThread->matches();
         addMatches(dirListThread->matches());
 
         return finished();
     }
 
     // Use KIO
-    // qDebug() << "Listing (listDirectories):" << dirList << "with KIO";
+    // sonicDebug() << "Listing (listDirectories):" << dirList << "with KIO";
 
     QList<QUrl> url_list;
 
@@ -1141,7 +1140,7 @@ void KUrlCompletionPrivate::listUrls(const QList<QUrl> &urls, const QString &fil
     list_urls_only_exe = only_exe;
     list_urls_no_hidden = no_hidden;
 
-    // qDebug() << "Listing URLs:" << *urls[0] << ",...";
+    // sonicDebug() << "Listing URLs:" << *urls[0] << ",...";
 
     // Start it off by calling slotIOFinished
     //
@@ -1169,7 +1168,7 @@ void KUrlCompletionPrivate::slotEntries(KIO::Job *, const KIO::UDSEntryList &ent
 
         QString entry_name;
         if (!udsUrl.isEmpty()) {
-            // qDebug() << "url:" << url;
+            // sonicDebug() << "url:" << url;
             entry_name = QUrl(udsUrl).fileName();
         } else {
             entry_name = entry.stringValue(KIO::UDSEntry::UDS_NAME);
@@ -1245,7 +1244,7 @@ void KUrlCompletionPrivate::slotIOFinished(KJob *job)
 
         //      list_urls.removeAll( kurl );
 
-        // qDebug() << "Start KIO::listDir" << kurl;
+        // sonicDebug() << "Start KIO::listDir" << kurl;
 
         list_job = KIO::listDir(kurl, KIO::HideProgressInfo);
         list_job->addMetaData(QStringLiteral("no-auth-prompt"), QStringLiteral("true"));
@@ -1275,7 +1274,7 @@ void KUrlCompletionPrivate::slotIOFinished(KJob *job)
  */
 void KUrlCompletion::postProcessMatch(QString *pMatch) const
 {
-    // qDebug() << *pMatch;
+    // sonicDebug() << *pMatch;
 
     if (!pMatch->isEmpty() && pMatch->startsWith(QLatin1String("file:"))) {
         // Add '/' to directories in file completion mode
@@ -1288,7 +1287,7 @@ void KUrlCompletion::postProcessMatch(QString *pMatch) const
                 copy.prepend(d->cwd.toLocalFile() + QLatin1Char('/'));
             }
 
-            // qDebug() << "stat'ing" << copy;
+            // sonicDebug() << "stat'ing" << copy;
 
             QByteArray file = QFile::encodeName(copy);
 
@@ -1298,7 +1297,7 @@ void KUrlCompletion::postProcessMatch(QString *pMatch) const
                     pMatch->append(QLatin1Char('/'));
                 }
             } else {
-                // qDebug() << "Could not stat file" << copy;
+                // sonicDebug() << "Could not stat file" << copy;
             }
         }
     }
@@ -1321,11 +1320,11 @@ void KUrlCompletion::postProcessMatches(KCompletionMatches * /*matches*/) const
 void KUrlCompletionPrivate::slotCompletionThreadDone(QThread *thread, const QStringList &matches)
 {
     if (thread != userListThread && thread != dirListThread) {
-        qCDebug(KIO_WIDGETS) << "got" << matches.count() << "outdated matches";
+        sonicDebug() << "got" << matches.count() << "outdated matches";
         return;
     }
 
-    qCDebug(KIO_WIDGETS) << "got" << matches.count() << "matches at end of thread";
+    sonicDebug() << "got" << matches.count() << "matches at end of thread";
     q->setItems(matches);
 
     if (userListThread == thread) {

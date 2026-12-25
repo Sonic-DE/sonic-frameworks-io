@@ -22,7 +22,7 @@ void KUriFilterPlugin::setFilteredUri(KUriFilterData &data, const QUrl &uri) con
 {
     data.d->url = uri.adjusted(QUrl::NormalizePathSegments);
     data.d->wasModified = true;
-    // qDebug() << "Got filtered to:" << uri;
+    // sonicDebug() << "Got filtered to:" << uri;
 }
 
 void KUriFilterPlugin::setErrorMsg(KUriFilterData &data, const QString &errmsg) const

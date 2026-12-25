@@ -35,6 +35,7 @@
 #include <QTemporaryFile>
 #include <QTest>
 #include <QThread>
+#include <Sonic/Logging/Log>
 
 #include <QTimer>
 #include <atomic>
@@ -602,7 +603,7 @@ void FilePreviewJobTest::testAMissedCacheLookupKeepsItsPlaceInTheQueue()
         const QString path = dir.filePath(name);
         QFile file(path);
         if (!file.open(QIODevice::WriteOnly)) {
-            qFatal("Couldn't create %s", qPrintable(path));
+            sonicFatal().noquote() << QString::asprintf("Couldn't create %s", qPrintable(path));
         }
         file.close();
         KIO::UDSEntry entry;

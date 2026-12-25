@@ -6,7 +6,7 @@
 */
 
 #include "paste.h"
-#include "kio_widgets_debug.h"
+#include <Sonic/Logging/Log>
 
 #include "../utils_p.h"
 #include "kio/copyjob.h"
@@ -28,7 +28,6 @@
 
 #include <QApplication>
 #include <QClipboard>
-#include <QDebug>
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QMimeData>
@@ -139,7 +138,7 @@ static QByteArray chooseFormatAndUrl(const QUrl &u,
 
     const QString result = dlg.lineEditText();
 
-    // qDebug() << " result=" << result << " chosenFormat=" << chosenFormat;
+    // sonicDebug() << " result=" << result << " chosenFormat=" << chosenFormat;
     *newUrl = u;
     newUrl->setPath(Utils::concatPaths(newUrl->path(), result));
 
@@ -236,7 +235,7 @@ KIOWIDGETS_EXPORT QString KIO::pasteActionText(const QMimeData *mimeData, bool *
         canPasteData = KIO::canPasteMimeData(mimeData);
         urls = KUrlMimeData::urlsFromMimeData(mimeData);
     } else {
-        qCWarning(KIO_WIDGETS) << "QApplication::clipboard()->mimeData() is 0!";
+        sonicWarning() << "QApplication::clipboard()->mimeData() is 0!";
     }
 
     QString text;

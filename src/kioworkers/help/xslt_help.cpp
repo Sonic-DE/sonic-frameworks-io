@@ -15,11 +15,10 @@
 #include <QStandardPaths>
 
 #include <KCompressionDevice>
-#include <QDebug>
 
 static bool readCache(const QString &filename, const QString &cache, QString &output)
 {
-    // qDebug() << filename << cache;
+    // sonicDebug() << filename << cache;
     if (!compareTimeStamps(filename, cache)) {
         return false;
     }
@@ -27,7 +26,7 @@ static bool readCache(const QString &filename, const QString &cache, QString &ou
         return false;
     }
 
-    // qDebug() << "create filter";
+    // sonicDebug() << "create filter";
     KCompressionDevice fd(cache);
 
     if (!fd.open(QIODevice::ReadOnly)) {
@@ -35,7 +34,7 @@ static bool readCache(const QString &filename, const QString &cache, QString &ou
         return false;
     }
 
-    // qDebug() << "reading";
+    // sonicDebug() << "reading";
 
     char buffer[32000];
     int n;
@@ -45,7 +44,7 @@ static bool readCache(const QString &filename, const QString &cache, QString &ou
         buffer[n] = 0;
         text += buffer;
     }
-    // qDebug() << "read " << text.length();
+    // sonicDebug() << "read " << text.length();
     fd.close();
 
     output = QString::fromUtf8(text);
@@ -54,14 +53,14 @@ static bool readCache(const QString &filename, const QString &cache, QString &ou
         return false;
     }
 
-    // qDebug() << "finished ";
+    // sonicDebug() << "finished ";
 
     return true;
 }
 
 QString lookForCache(const QString &filename)
 {
-    // qDebug() << "lookForCache" << filename;
+    // sonicDebug() << "lookForCache" << filename;
     Q_ASSERT(filename.endsWith(QLatin1String(".docbook")));
     Q_ASSERT(QDir::isAbsolutePath(filename));
     QString cache = filename.left(filename.length() - 7);

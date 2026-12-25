@@ -86,7 +86,7 @@ void KRemoteEncoding::setEncoding(const char *name)
     Q_ASSERT(d->m_decoder.isValid());
     Q_ASSERT(d->m_encoder.isValid());
 
-    /*qDebug() << "setting encoding" << d->m_decoder.name()
+    /*sonicDebug() << "setting encoding" << d->m_decoder.name()
         << "for name=" << name;*/
 }
 

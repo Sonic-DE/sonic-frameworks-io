@@ -4,8 +4,8 @@
 */
 #include "kpropertiesdialogplugin.h"
 
-#include "kio_widgets_debug.h"
 #include "kpropertiesdialog.h"
+#include <Sonic/Logging/Log>
 
 class KPropertiesDialogPluginPrivate
 {
@@ -45,7 +45,7 @@ bool KPropertiesDialogPlugin::isDirty() const
 
 void KPropertiesDialogPlugin::applyChanges()
 {
-    qCWarning(KIO_WIDGETS) << "applyChanges() not implemented in page !";
+    sonicWarning() << "applyChanges() not implemented in page !";
 }
 
 int KPropertiesDialogPlugin::fontHeight() const

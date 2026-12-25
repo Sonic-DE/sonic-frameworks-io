@@ -35,9 +35,3 @@ if (NOT KIOCORE_ONLY)
         endif()
     endif()
 endif()
-
-ecm_qt_install_logging_categories(
-    EXPORT KIO
-    FILE kio.categories
-    DESTINATION ${KDE_INSTALL_LOGGINGCATEGORIESDIR}
-)

@@ -55,7 +55,6 @@
 
 #include <QApplication>
 #include <QCheckBox>
-#include <QDebug>
 #include <QDockWidget>
 #include <QFormLayout>
 #include <QHelpEvent>
@@ -63,7 +62,6 @@
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
-#include <QLoggingCategory>
 #include <QMenu>
 #include <QMimeDatabase>
 #include <QPushButton>
@@ -77,8 +75,7 @@
 #include <array>
 #include <qnamespace.h>
 
-Q_DECLARE_LOGGING_CATEGORY(KIO_KFILEWIDGETS_FW)
-Q_LOGGING_CATEGORY(KIO_KFILEWIDGETS_FW, "kf.kio.kfilewidgets.kfilewidget", QtInfoMsg)
+#include <Sonic/Logging/Log>
 
 class KFileWidgetPrivate
 {
@@ -359,7 +356,7 @@ KFileWidget::KFileWidget(const QUrl &_startDir, QWidget *parent)
     , d(new KFileWidgetPrivate(this))
 {
     QUrl startDir(_startDir);
-    // qDebug() << "startDir" << startDir;
+    // sonicDebug() << "startDir" << startDir;
     QString filename;
 
     d->m_okButton = new QPushButton(this);
@@ -458,11 +455,11 @@ KFileWidget::KFileWidget(const QUrl &_startDir, QWidget *parent)
         KIO::StatJob *statJob = KIO::stat(startDir, KIO::HideProgressInfo);
         KJobWidgets::setWindow(statJob, this);
         statRes = statJob->exec();
-        // qDebug() << "stat of" << startDir << "-> statRes" << statRes << "isDir" << statJob->statResult().isDir();
+        // sonicDebug() << "stat of" << startDir << "-> statRes" << statRes << "isDir" << statJob->statResult().isDir();
         if (!statRes || !statJob->statResult().isDir()) {
             filename = startDir.fileName();
             startDir = startDir.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
-            // qDebug() << "statJob -> startDir" << startDir << "filename" << filename;
+            // sonicDebug() << "statJob -> startDir" << startDir << "filename" << filename;
         }
     }
 
@@ -476,7 +473,7 @@ KFileWidget::KFileWidget(const QUrl &_startDir, QWidget *parent)
     // we could stat it and it is not a directory.  Set it.
     if (!filename.isEmpty()) {
         QLineEdit *lineEdit = d->m_locationEdit->lineEdit();
-        // qDebug() << "selecting filename" << filename;
+        // sonicDebug() << "selecting filename" << filename;
         if (statRes) {
             d->setLocationText(QUrl(filename));
         } else {
@@ -555,7 +552,7 @@ void KFileWidget::setPreviewWidget(KPreviewWidgetBase *w)
 
 QUrl KFileWidgetPrivate::getCompleteUrl(const QString &_url) const
 {
-    //     qDebug() << "got url " << _url;
+    //     sonicDebug() << "got url " << _url;
 
     const QString url = KShell::tildeExpand(_url);
     QUrl u;
@@ -605,7 +602,7 @@ static QString escapeDoubleQuotes(QString &&path);
 // Called by KFileDialog
 void KFileWidget::slotOk()
 {
-    //     qDebug() << "slotOk\n";
+    //     sonicDebug() << "slotOk\n";
 
     const QString locationEditCurrentText(KShell::tildeExpand(d->locationEditCurrentText()));
 
@@ -615,7 +612,7 @@ void KFileWidget::slotOk()
     // Make sure that one of the modes was provided
     if (!((mode & KFile::File) || (mode & KFile::Directory) || (mode & KFile::Files))) {
         mode |= KFile::File;
-        // qDebug() << "No mode() provided";
+        // sonicDebug() << "No mode() provided";
     }
 
     const bool directoryMode = (mode & KFile::Directory);
@@ -1675,7 +1672,7 @@ void KFileWidget::setUrl(const QUrl &url, bool clearforward)
 // Protected
 void KFileWidgetPrivate::urlEntered(const QUrl &url)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     KUrlComboBox *pathCombo = m_urlNavigator->editor();
     if (pathCombo->count() != 0) { // little hack
@@ -1711,13 +1708,13 @@ void KFileWidgetPrivate::urlEntered(const QUrl &url)
 void KFileWidgetPrivate::locationAccepted(const QString &url)
 {
     Q_UNUSED(url);
-    //     qDebug();
+    //     sonicDebug();
     q->slotOk();
 }
 
 void KFileWidgetPrivate::enterUrl(const QUrl &url)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     // append '/' if needed: url combo does not add it
     // tokenize() expects it because it uses QUrl::adjusted(QUrl::RemoveFilename)
@@ -1741,14 +1738,14 @@ void KFileWidgetPrivate::enterUrl(const QUrl &url)
 
 void KFileWidgetPrivate::enterUrl(const QString &url)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     enterUrl(urlFromString(KUrlCompletion::replacedPath(url, true, true)));
 }
 
 bool KFileWidgetPrivate::toOverwrite(const QUrl &url)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     KIO::StatJob *statJob = KIO::stat(url, KIO::HideProgressInfo);
     KJobWidgets::setWindow(statJob, q);
@@ -1817,7 +1814,7 @@ void KFileWidgetPrivate::slotLoadingFinished()
 
 void KFileWidgetPrivate::slotLocationChanged(const QString &text)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     m_locationEdit->lineEdit()->setModified(true);
 
@@ -1835,7 +1832,7 @@ void KFileWidgetPrivate::slotLocationChanged(const QString &text)
 
 QUrl KFileWidget::selectedUrl() const
 {
-    //     qDebug();
+    //     sonicDebug();
 
     if (d->m_inAccept) {
         return d->m_url;
@@ -1846,7 +1843,7 @@ QUrl KFileWidget::selectedUrl() const
 
 QList<QUrl> KFileWidget::selectedUrls() const
 {
-    //     qDebug();
+    //     sonicDebug();
 
     QList<QUrl> list;
     if (d->m_inAccept) {
@@ -1861,7 +1858,7 @@ QList<QUrl> KFileWidget::selectedUrls() const
 
 QList<QUrl> KFileWidgetPrivate::tokenize(const QString &line) const
 {
-    qCDebug(KIO_KFILEWIDGETS_FW) << "Tokenizing:" << line;
+    sonicDebug() << "Tokenizing:" << line;
 
     QList<QUrl> urls;
     QUrl baseUrl(m_ops->url().adjusted(QUrl::RemoveFilename));
@@ -1896,7 +1893,7 @@ QList<QUrl> KFileWidgetPrivate::tokenize(const QString &line) const
             urls.append(partial_url);
         } else {
             // This can happen in the first quote! (ex: ' "something here"')
-            qCDebug(KIO_KFILEWIDGETS_FW) << "Discarding Invalid" << partial_url;
+            sonicDebug() << "Discarding Invalid" << partial_url;
         }
     };
 
@@ -1947,7 +1944,7 @@ QList<QUrl> KFileWidgetPrivate::tokenize(const QString &line) const
 
 QString KFileWidget::selectedFile() const
 {
-    //     qDebug();
+    //     sonicDebug();
 
     if (d->m_inAccept) {
         const QUrl url = d->mostLocalUrl(d->m_url);
@@ -1962,7 +1959,7 @@ QString KFileWidget::selectedFile() const
 
 QStringList KFileWidget::selectedFiles() const
 {
-    //     qDebug();
+    //     sonicDebug();
 
     QStringList list;
 
@@ -2044,7 +2041,7 @@ bool KFileWidget::eventFilter(QObject *watched, QEvent *event)
 
 void KFileWidget::setMode(KFile::Modes m)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     d->m_ops->setMode(m);
     if (d->m_ops->dirOnlyMode()) {
@@ -2136,7 +2133,7 @@ void KFileWidgetPrivate::writeViewConfig()
 
 void KFileWidgetPrivate::readRecentFiles()
 {
-    //     qDebug();
+    //     sonicDebug();
 
     const bool oldState = m_locationEdit->blockSignals(true);
     m_locationEdit->setMaxItems(m_configGroup.readEntry(RecentFilesNumber, DefaultRecentURLsNumber));
@@ -2158,7 +2155,7 @@ void KFileWidgetPrivate::readRecentFiles()
 
 void KFileWidgetPrivate::saveRecentFiles()
 {
-    //     qDebug();
+    //     sonicDebug();
     m_stateConfigGroup.writePathEntry(RecentFiles, m_locationEdit->urls());
 
     KUrlComboBox *pathCombo = m_urlNavigator->editor();
@@ -2194,7 +2191,7 @@ bool KFileWidget::keepsLocation() const
 
 void KFileWidget::setOperationMode(OperationMode mode)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     d->m_operationMode = mode;
     d->m_keepLocation = (mode == Saving);
@@ -2229,7 +2226,7 @@ KFileWidget::OperationMode KFileWidget::operationMode() const
 
 void KFileWidgetPrivate::slotAutoSelectExtClicked()
 {
-    //     qDebug() << "slotAutoSelectExtClicked(): "
+    //     sonicDebug() << "slotAutoSelectExtClicked(): "
     //                          << m_autoSelectExtCheckBox->isChecked() << endl;
 
     // whether the _user_ wants it on/off
@@ -2241,19 +2238,19 @@ void KFileWidgetPrivate::slotAutoSelectExtClicked()
 
 void KFileWidgetPrivate::placesViewSplitterMoved(int pos, int index)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     // we need to record the size of the splitter when the splitter changes size
     // so we can keep the places box the right size!
     if (m_placesDock && index == 1) {
         m_placesViewWidth = pos;
-        //         qDebug() << "setting m_lafBox minwidth to" << m_placesViewWidth;
+        //         sonicDebug() << "setting m_lafBox minwidth to" << m_placesViewWidth;
     }
 }
 
 void KFileWidgetPrivate::activateUrlNavigator()
 {
-    //     qDebug();
+    //     sonicDebug();
 
     QLineEdit *lineEdit = m_urlNavigator->editor()->lineEdit();
 
@@ -2362,14 +2359,14 @@ void KFileWidgetPrivate::slotViewKeyEnterReturnPressed()
 
 static QString getExtensionFromPatternList(const QStringList &patternList)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     QString ret;
-    //     qDebug() << "\tgetExtension " << patternList;
+    //     sonicDebug() << "\tgetExtension " << patternList;
 
     QStringList::ConstIterator patternListEnd = patternList.end();
     for (QStringList::ConstIterator it = patternList.begin(); it != patternListEnd; ++it) {
-        //         qDebug() << "\t\ttry: \'" << (*it) << "\'";
+        //         sonicDebug() << "\t\ttry: \'" << (*it) << "\'";
 
         // is this pattern like "*.BMP" rather than useless things like:
         //
@@ -2418,7 +2415,7 @@ void KFileWidgetPrivate::updateAutoSelectExtension()
     // COPYING.txt ...)
     //
 
-    //     qDebug() << "Figure out an extension: ";
+    //     sonicDebug() << "Figure out an extension: ";
     QString lastExtension = m_extension;
     m_extension.clear();
 
@@ -2437,7 +2434,7 @@ void KFileWidgetPrivate::updateAutoSelectExtension()
             if (currentExtension.isEmpty()) {
                 currentExtension = locationEditCurrentText().section(QLatin1Char('.'), -1, -1);
             }
-            // qDebug() << "filter:" << filter << "locationEdit:" << locationEditCurrentText() << "currentExtension:" << currentExtension;
+            // sonicDebug() << "filter:" << filter << "locationEdit:" << locationEditCurrentText() << "currentExtension:" << currentExtension;
 
             QString defaultExtension;
             QStringList extensionList;
@@ -2465,7 +2462,7 @@ void KFileWidgetPrivate::updateAutoSelectExtension()
                 m_extension = defaultExtension;
             }
 
-            // qDebug() << "List:" << extensionList << "auto-selected extension:" << m_extension;
+            // sonicDebug() << "List:" << extensionList << "auto-selected extension:" << m_extension;
         }
 
         //
@@ -2555,16 +2552,16 @@ void KFileWidgetPrivate::updateLocationEditExtension(const QString &lastExtensio
         dot != len - 1 // and not deliberately suppressing extension
     ) {
         const QUrl url = getCompleteUrl(urlStr);
-        //     qDebug() << "updateLocationEditExtension (" << url << ")";
+        //     sonicDebug() << "updateLocationEditExtension (" << url << ")";
         // exists?
         KIO::StatJob *statJob = KIO::stat(url, KIO::HideProgressInfo);
         KJobWidgets::setWindow(statJob, q);
         bool result = statJob->exec();
         if (result) {
-            //             qDebug() << "\tfile exists";
+            //             sonicDebug() << "\tfile exists";
 
             if (statJob->statResult().isDir()) {
-                //                 qDebug() << "\tisDir - won't alter extension";
+                //                 sonicDebug() << "\tisDir - won't alter extension";
                 return;
             }
 
@@ -2682,7 +2679,7 @@ void KFileWidgetPrivate::updateFilter()
 // applies only to a file that doesn't already exist
 void KFileWidgetPrivate::appendExtension(QUrl &url)
 {
-    //     qDebug();
+    //     sonicDebug();
 
     if (!m_autoSelectExtCheckBox->isChecked() || m_extension.isEmpty()) {
         return;
@@ -2693,7 +2690,7 @@ void KFileWidgetPrivate::appendExtension(QUrl &url)
         return;
     }
 
-    //     qDebug() << "appendExtension(" << url << ")";
+    //     sonicDebug() << "appendExtension(" << url << ")";
 
     const int len = fileName.length();
     const int dot = fileName.lastIndexOf(QLatin1Char('.'));
@@ -2711,7 +2708,7 @@ void KFileWidgetPrivate::appendExtension(QUrl &url)
     KJobWidgets::setWindow(statJob, q);
     bool res = statJob->exec();
     if (res) {
-        //         qDebug() << "\tfile exists - won't append extension";
+        //         sonicDebug() << "\tfile exists - won't append extension";
         return;
     }
 
@@ -2727,17 +2724,17 @@ void KFileWidgetPrivate::appendExtension(QUrl &url)
         // and the trailing dot will be removed (or just stop being lazy and
         // turn off this feature so that you can type "README.")
         //
-        //         qDebug() << "\tstrip trailing dot";
+        //         sonicDebug() << "\tstrip trailing dot";
         QString path = url.path();
         path.chop(1);
         url.setPath(path);
     }
     // evilmatically append extension :) if the user hasn't specified one
     else if (unspecifiedExtension) {
-        //         qDebug() << "\tappending extension \'" << m_extension << "\'...";
+        //         sonicDebug() << "\tappending extension \'" << m_extension << "\'...";
         url = url.adjusted(QUrl::RemoveFilename); // keeps trailing slash
         url.setPath(url.path() + fileName + m_extension);
-        //         qDebug() << "\tsaving as \'" << url << "\'";
+        //         sonicDebug() << "\tsaving as \'" << url << "\'";
     }
 }
 
@@ -2926,7 +2923,7 @@ QUrl KFileWidget::getStartUrl(const QUrl &startDir, QString &recentDirClass, QSt
         ret = *lastDirectory();
     }
 
-    // qDebug() << "for" << startDir << "->" << ret << "recentDirClass" << recentDirClass << "fileName" << fileName;
+    // sonicDebug() << "for" << startDir << "->" << ret << "recentDirClass" << recentDirClass << "fileName" << fileName;
     return ret;
 }
 

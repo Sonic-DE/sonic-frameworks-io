@@ -6,13 +6,13 @@
 
 #include <KProtocolInfo>
 #include <QCoreApplication>
-#include <QDebug>
+#include <Sonic/Logging/Log>
 
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
 
-    qDebug() << KProtocolInfo::protocols();
+    sonicDebug() << KProtocolInfo::protocols();
 
     return 0;
 }

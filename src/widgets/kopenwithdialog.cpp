@@ -9,8 +9,8 @@
 */
 
 #include "kopenwithdialog.h"
-#include "kio_widgets_debug.h"
 #include "kopenwithdialog_p.h"
+#include <Sonic/Logging/Log>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -40,7 +40,6 @@
 #include <KSharedConfig>
 #include <KShell>
 #include <KStringHandler>
-#include <QDebug>
 #include <kio/desktopexecparser.h>
 #include <kurlauthorized.h>
 #include <kurlcompletion.h>
@@ -175,7 +174,7 @@ void KApplicationModelPrivate::fillNode(const QString &_entryPath, KDEPrivate::A
             entryPath = serviceGroup->entryPath();
             isDir = true;
         } else {
-            qCWarning(KIO_WIDGETS) << "KServiceGroup: Unexpected object in list!";
+            sonicWarning() << "KServiceGroup: Unexpected object in list!";
             continue;
         }
 

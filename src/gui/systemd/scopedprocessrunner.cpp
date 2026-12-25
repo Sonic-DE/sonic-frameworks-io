@@ -1,7 +1,7 @@
-#include "kiogui_debug.h"
 #include "managerinterface.h"
 #include "scopedprocessrunner_p.h"
 #include "systemdprocessrunner_p.h"
+#include <Sonic/Logging/Log>
 
 #include <sys/eventfd.h>
 #include <unistd.h>
@@ -56,9 +56,9 @@ void ScopedProcessRunner::startProcess()
                 QDBusPendingReply<QDBusObjectPath> reply = *watcher;
                 watcher->deleteLater();
                 if (reply.isError()) {
-                    qCWarning(KIO_GUI) << "Failed to register new cgroup:" << serviceName << reply.error().name() << reply.error().message();
+                    sonicWarning() << "Failed to register new cgroup:" << serviceName << reply.error().name() << reply.error().message();
                 } else {
-                    qCDebug(KIO_GUI) << "Successfully registered new cgroup:" << serviceName;
+                    sonicDebug() << "Successfully registered new cgroup:" << serviceName;
                 }
 
                 // release child and close the eventfd

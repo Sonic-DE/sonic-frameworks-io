@@ -31,7 +31,6 @@
 #include <KFileSystemType>
 #include <KLocalizedString>
 #include <KNetworkMounts>
-#include <QDebug>
 #include <kmountpoint.h>
 
 #include <cerrno>
@@ -120,7 +119,7 @@ static QByteArray readlinkToBuffer(const StatStruct &buf, int dirFd, const char 
     // Use readlink on Unix because symLinkTarget turns relative targets into absolute (#352927)
     size_t size = stat_size(buf);
     if (size > SIZE_MAX) {
-        qCWarning(KIO_FILE) << "file size bigger than SIZE_MAX, too big for readlink use!" << path;
+        sonicWarning() << "file size bigger than SIZE_MAX, too big for readlink use!" << path;
         return {};
     }
     size_t lowerBound = 256;
@@ -133,7 +132,7 @@ static QByteArray readlinkToBuffer(const StatStruct &buf, int dirFd, const char 
             /* On AIX 5L v5.3 and HP-UX 11i v2 04/09, readlink returns -1
                with errno == ERANGE if the buffer is too small.
                According to gnulib/lib/areadlink-with-size.c */
-            qCWarning(KIO_FILE) << "readlink failed!" << path;
+            sonicWarning() << "readlink failed!" << path;
             return {};
         } else if (n > 0 && static_cast<size_t>(n) != bufferSize) {
             // the buffer was not filled in the last iteration
@@ -243,7 +242,7 @@ createUDSEntry(const QString &filename, int dirFd, const char *name, const QByte
             }
         }
     } else {
-        // qCWarning(KIO_FILE) << "lstat didn't work on " << path.data();
+        // sonicWarning() << "lstat didn't work on " << path.data();
         return false;
     }
 
@@ -400,7 +399,7 @@ WorkerResult FileProtocol::listDir(const QUrl &url)
         QUrl redir(url);
         redir.setScheme(configValue(QStringLiteral("DefaultRemoteProtocol"), QStringLiteral("smb")));
         redirection(redir);
-        // qDebug() << "redirecting to " << redir;
+        // sonicDebug() << "redirecting to " << redir;
         return WorkerResult::pass();
     }
     if (!url.host().isEmpty()) {
@@ -452,7 +451,7 @@ WorkerResult FileProtocol::listDir(const QUrl &url)
         return onNtfsMount;
     };
 #endif
-    // qDebug() << "========= LIST " << url << "details=" << details << " =========";
+    // sonicDebug() << "========= LIST " << url << "details=" << details << " =========";
 
     QT_DIRENT *ep;
     while ((ep = QT_READDIR(dp)) != nullptr) {
@@ -589,9 +588,9 @@ WorkerResult FileProtocol::rename(const QUrl &_srcUrl, const QUrl &_destUrl, KIO
         // Try QFile::rename(), this can help when renaming 'a' to 'A' on a case-insensitive
         // filesystem, e.g. FAT32/VFAT.
         if (src != dest && QString::compare(src, dest, Qt::CaseInsensitive) == 0) {
-            qCDebug(KIO_FILE) << "Dest already exists; detected special case of lower/uppercase renaming"
-                              << "in same dir on a case-insensitive filesystem, try with QFile::rename()"
-                              << "(which uses 2 rename calls)";
+            sonicDebug() << "Dest already exists; detected special case of lower/uppercase renaming"
+                         << "in same dir on a case-insensitive filesystem, try with QFile::rename()"
+                         << "(which uses 2 rename calls)";
             if (QFile::rename(src, dest)) {
                 return WorkerResult::pass();
             }
@@ -631,7 +630,7 @@ WorkerResult FileProtocol::rename(const QUrl &_srcUrl, const QUrl &_destUrl, KIO
         // src was removed, TOCTOU case
         return WorkerResult::fail(KIO::ERR_DOES_NOT_EXIST, src);
     }
-    qCWarning(KIO_FILE) << "Could not rename file" << _src << "to" << _dest << ":" << strerror(rename_errno) << "(" << rename_errno << ")";
+    sonicWarning() << "Could not rename file" << _src << "to" << _dest << ":" << strerror(rename_errno) << "(" << rename_errno << ")";
     return WorkerResult::fail(KIO::ERR_CANNOT_RENAME, src);
 }
 
@@ -828,7 +827,7 @@ WorkerResult FileProtocol::del(const QUrl &_url, bool isfile)
      *****/
 
     if (isfile) {
-        // qDebug() << "Deleting file "<< url;
+        // sonicDebug() << "Deleting file "<< url;
 
         if (::unlink(_path.data()) == -1) {
             if ((errno == EACCES) || (errno == EPERM)) {
@@ -844,7 +843,7 @@ WorkerResult FileProtocol::del(const QUrl &_url, bool isfile)
          * Delete empty directory
          *****/
 
-        // qDebug() << "Deleting directory " << url;
+        // sonicDebug() << "Deleting directory " << url;
         if (metaData(QStringLiteral("recurse")) == QLatin1String("true")) {
             auto result = deleteRecursive(path);
             if (!result.success()) {
@@ -858,7 +857,7 @@ WorkerResult FileProtocol::del(const QUrl &_url, bool isfile)
             if ((errno == EACCES) || (errno == EPERM)) {
                 return WorkerResult::fail(KIO::ERR_ACCESS_DENIED, path);
             } else {
-                // qDebug() << "could not rmdir " << perror;
+                // sonicDebug() << "could not rmdir " << perror;
                 return WorkerResult::fail(KIO::ERR_CANNOT_RMDIR, path);
             }
         }
@@ -966,7 +965,7 @@ int FileProtocol::setACL(const char *path, mode_t perm, bool directoryDefault)
         acl = acl_from_text(ACLString.toLatin1().constData());
         if (acl_valid(acl) == 0) { // let's be safe
             ret = acl_set_file(path, ACL_TYPE_ACCESS, acl);
-            // qDebug() << "Set ACL on:" << path << "to:" << aclToText(acl);
+            // sonicDebug() << "Set ACL on:" << path << "to:" << aclToText(acl);
         }
         acl_free(acl);
         if (ret != 0) {
@@ -982,7 +981,7 @@ int FileProtocol::setACL(const char *path, mode_t perm, bool directoryDefault)
             acl_t acl = acl_from_text(defaultACLString.toLatin1().constData());
             if (acl_valid(acl) == 0) { // let's be safe
                 ret += acl_set_file(path, ACL_TYPE_DEFAULT, acl);
-                // qDebug() << "Set Default ACL on:" << path << "to:" << aclToText(acl);
+                // sonicDebug() << "Set Default ACL on:" << path << "to:" << aclToText(acl);
             }
             acl_free(acl);
         }

@@ -9,7 +9,7 @@
 #include "kio_trash_win.h"
 #include "kio/job.h"
 #include "kioglobal_p.h"
-#include "kiotrashdebug.h"
+#include <Sonic/Logging/Log>
 
 #include <QCoreApplication>
 #include <QDataStream>
@@ -236,7 +236,7 @@ KIO::WorkerResult TrashProtocol::restore(const QUrl &trashURL, const QUrl & /*de
 
 KIO::WorkerResult TrashProtocol::rename(const QUrl &oldURL, const QUrl &newURL, KIO::JobFlags flags)
 {
-    qCDebug(KIO_TRASH) << "TrashProtocol::rename(): old=" << oldURL << " new=" << newURL << " overwrite=" << (flags & KIO::Overwrite);
+    sonicDebug() << "TrashProtocol::rename(): old=" << oldURL << " new=" << newURL << " overwrite=" << (flags & KIO::Overwrite);
 
     if (oldURL.scheme() == QLatin1String("trash") && newURL.scheme() == QLatin1String("trash")) {
         return KIO::WorkerResult::fail(KIO::ERR_CANNOT_RENAME, oldURL.toDisplayString());
@@ -257,7 +257,7 @@ KIO::WorkerResult TrashProtocol::rename(const QUrl &oldURL, const QUrl &newURL, 
 
 KIO::WorkerResult TrashProtocol::copy(const QUrl &src, const QUrl &dest, int /*permissions*/, KIO::JobFlags /*flags*/)
 {
-    qCDebug(KIO_TRASH) << "TrashProtocol::copy(): " << src << " " << dest;
+    sonicDebug() << "TrashProtocol::copy(): " << src << " " << dest;
 
     if (src.scheme() == QLatin1String("trash") && dest.scheme() == QLatin1String("trash")) {
         return KIO::WorkerResult::fail(KIO::ERR_UNSUPPORTED_ACTION, i18n("This file is already in the trash bin."));
@@ -350,7 +350,7 @@ KIO::WorkerResult TrashProtocol::del(const QUrl &url, bool /*isfile*/)
 
 KIO::WorkerResult TrashProtocol::listDir(const QUrl &url)
 {
-    qCDebug(KIO_TRASH) << "TrashProtocol::listDir(): " << url;
+    sonicDebug() << "TrashProtocol::listDir(): " << url;
 
     // A directory listing is expected to describe the directory itself with a "." entry.
     // The trash root is virtual and has no shell item, so describe it directly.
@@ -404,7 +404,7 @@ KIO::WorkerResult TrashProtocol::special(const QByteArray &data)
         return restore(url, QUrl());
     }
     default:
-        qCWarning(KIO_TRASH) << "Unknown command in special(): " << cmd;
+        sonicWarning() << "Unknown command in special(): " << cmd;
         return KIO::WorkerResult::fail(KIO::ERR_UNSUPPORTED_ACTION, QString::number(cmd));
         break;
     }
@@ -451,7 +451,7 @@ void TrashProtocol::updateRecycleBin()
 
 KIO::WorkerResult TrashProtocol::put(const QUrl &url, int /*permissions*/, KIO::JobFlags)
 {
-    qCDebug(KIO_TRASH) << "put: " << url;
+    sonicDebug() << "put: " << url;
     // create deleted file. We need to get the mtime and original location from metadata...
     // Maybe we can find the info file for url.fileName(), in case ::rename() was called first, and failed...
     return KIO::WorkerResult::fail(KIO::ERR_ACCESS_DENIED, url.toDisplayString());

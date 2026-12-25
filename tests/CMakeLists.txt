@@ -3,6 +3,11 @@ include(ECMMarkAsTest)
 remove_definitions(-DQT_NO_CAST_FROM_ASCII)
 remove_definitions(-DQT_NO_CAST_FROM_BYTEARRAY)
 
+# The test programs' Sonic Logging component; one that logs links it in, others never pull it.
+add_library(kio_tests_logging STATIC sonic_logging_component.cpp)
+target_link_libraries(kio_tests_logging PUBLIC Sonic::Logging)
+link_libraries(kio_tests_logging)
+
 macro(KIOWIDGETS_EXECUTABLE_TESTS)
   foreach(_testname ${ARGN})
     add_executable(${_testname} ${_testname}.cpp)

@@ -99,9 +99,9 @@ QUrl StatJob::mostLocalUrl() const
 
     const QString protoClass = KProtocolInfo::protocolClass(_url.scheme());
     if (protoClass != QLatin1String(":local")) { // UDS_LOCAL_PATH was set but wrong Class
-        qCWarning(KIO_CORE) << "The protocol Class of the url that was being stat'ed" << _url << ", is" << protoClass
-                            << ", however UDS_LOCAL_PATH was set; if you use UDS_LOCAL_PATH, the protocolClass"
-                               " should be :local, see KProtocolInfo API docs for more details.";
+        sonicWarning() << "The protocol Class of the url that was being stat'ed" << _url << ", is" << protoClass
+                       << ", however UDS_LOCAL_PATH was set; if you use UDS_LOCAL_PATH, the protocolClass"
+                          " should be :local, see KProtocolInfo API docs for more details.";
         return _url;
     }
 
@@ -126,7 +126,7 @@ void StatJobPrivate::start(Worker *worker)
 
 void StatJobPrivate::slotStatEntry(const KIO::UDSEntry &entry)
 {
-    // qCDebug(KIO_CORE);
+    // sonicDebug();
     m_statResult = entry;
 }
 
@@ -134,9 +134,9 @@ void StatJobPrivate::slotStatEntry(const KIO::UDSEntry &entry)
 void StatJobPrivate::slotRedirection(const QUrl &url)
 {
     Q_Q(StatJob);
-    // qCDebug(KIO_CORE) << m_url << "->" << url;
+    // sonicDebug() << m_url << "->" << url;
     if (!KUrlAuthorized::authorizeUrlAction(QStringLiteral("redirect"), m_url, url)) {
-        qCWarning(KIO_CORE) << "Redirection from" << m_url << "to" << url << "REJECTED!";
+        sonicWarning() << "Redirection from" << m_url << "to" << url << "REJECTED!";
         q->setError(ERR_ACCESS_DENIED);
         q->setErrorText(url.toDisplayString());
         return;
@@ -151,7 +151,7 @@ void StatJob::slotFinished()
     Q_D(StatJob);
 
     if (!d->m_redirectionURL.isEmpty() && d->m_redirectionURL.isValid()) {
-        // qCDebug(KIO_CORE) << "StatJob: Redirection to " << m_redirectionURL;
+        // sonicDebug() << "StatJob: Redirection to " << m_redirectionURL;
         if (queryMetaData(QStringLiteral("permanent-redirect")) == QLatin1String("true")) {
             Q_EMIT permanentRedirection(this, d->m_url, d->m_redirectionURL);
         }
@@ -171,17 +171,17 @@ void StatJob::slotFinished()
 static bool isUrlValid(const QUrl &url)
 {
     if (!url.isValid()) {
-        qCWarning(KIO_CORE) << "Invalid url:" << url << ", cancelling job.";
+        sonicWarning() << "Invalid url:" << url << ", cancelling job.";
         return false;
     }
 
     if (url.isLocalFile()) {
-        qCWarning(KIO_CORE) << "Url" << url << "already represents a local file, cancelling job.";
+        sonicWarning() << "Url" << url << "already represents a local file, cancelling job.";
         return false;
     }
 
     if (KProtocolInfo::protocolClass(url.scheme()) != QLatin1String(":local")) {
-        qCWarning(KIO_CORE) << "Protocol Class of url" << url << ", isn't ':local', cancelling job.";
+        sonicWarning() << "Protocol Class of url" << url << ", isn't ':local', cancelling job.";
         return false;
     }
 
@@ -206,7 +206,7 @@ StatJob *KIO::stat(const QUrl &url, JobFlags flags)
 
 StatJob *KIO::stat(const QUrl &url, KIO::StatJob::StatSide side, KIO::StatDetails details, JobFlags flags)
 {
-    // qCDebug(KIO_CORE) << "stat" << url;
+    // sonicDebug() << "stat" << url;
     StatJob *job = StatJobPrivate::newJob(url, CMD_STAT, url, flags);
     job->setSide(side);
     job->setDetails(details);

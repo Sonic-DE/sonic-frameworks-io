@@ -16,7 +16,6 @@
 
 #include <KLocalizedString>
 
-#include <QDebug>
 
 #include <QDir>
 #include <QFile>
@@ -64,7 +63,7 @@ QString HelpProtocol::langLookup(const QString &fname)
 
     // try to locate the file
     for (const QString &path : std::as_const(search)) {
-        // qDebug() << "Looking for help in: " << path;
+        // sonicDebug() << "Looking for help in: " << path;
 
         if (checkFile(path)) {
             return path;
@@ -72,7 +71,7 @@ QString HelpProtocol::langLookup(const QString &fname)
 
         if (path.endsWith(QLatin1String(".html"))) {
             const QString file = QStringView(path).left(path.lastIndexOf(QLatin1Char('/'))) + QLatin1String("/index.docbook");
-            // qDebug() << "Looking for help in: " << file;
+            // sonicDebug() << "Looking for help in: " << file;
             if (checkFile(file)) {
                 return path;
             }
@@ -97,7 +96,7 @@ QString HelpProtocol::lookupFile(const QString &fname, const QString &query, boo
             red.setPath(path + QLatin1String("/index.html"));
             red.setQuery(query);
             redirection(red);
-            // qDebug() << "redirect to " << red;
+            // sonicDebug() << "redirect to " << red;
             redirect = true;
         } else {
             const QString documentationNotFound = QStringLiteral("kioworker6/help/documentationnotfound/index.html");
@@ -114,7 +113,7 @@ QString HelpProtocol::lookupFile(const QString &fname, const QString &query, boo
             }
         }
     } else {
-        // qDebug() << "result " << result;
+        // sonicDebug() << "result " << result;
     }
 
     return result;
@@ -135,7 +134,7 @@ HelpProtocol::HelpProtocol(bool ghelp, const QByteArray &pool, const QByteArray 
 
 KIO::WorkerResult HelpProtocol::get(const QUrl &url)
 {
-    ////qDebug() << "path=" << url.path()
+    ////sonicDebug() << "path=" << url.path()
     //<< "query=" << url.query();
 
     bool redirect;
@@ -174,7 +173,7 @@ KIO::WorkerResult HelpProtocol::get(const QUrl &url)
         target.setFragment(url.fragment());
     }
 
-    // qDebug() << "target " << target;
+    // sonicDebug() << "target " << target;
 
     QString file = target.isLocalFile() ? target.toLocalFile() : target.path();
 
@@ -207,7 +206,7 @@ KIO::WorkerResult HelpProtocol::get(const QUrl &url)
         QString xsl = QStringLiteral("customization/kde-nochunk.xsl");
         mParsed = KDocTools::transform(file, KDocTools::locateFileInDtdResource(xsl));
 
-        // qDebug() << "parsed " << mParsed.length();
+        // sonicDebug() << "parsed " << mParsed.length();
 
         if (mParsed.isEmpty()) {
             sendError(i18n("The requested help file could not be parsed:<br />%1", file));
@@ -222,11 +221,11 @@ KIO::WorkerResult HelpProtocol::get(const QUrl &url)
             data(mParsed.toUtf8());
         }
     } else {
-        // qDebug() << "look for cache for " << file;
+        // sonicDebug() << "look for cache for " << file;
 
         mParsed = lookForCache(file);
 
-        // qDebug() << "cached parsed " << mParsed.length();
+        // sonicDebug() << "cached parsed " << mParsed.length();
 
         if (mParsed.isEmpty()) {
             mParsed = KDocTools::transform(file, KDocTools::locateFileInDtdResource(QStringLiteral("customization/kde-chunk.xsl")));
@@ -253,7 +252,7 @@ KIO::WorkerResult HelpProtocol::get(const QUrl &url)
             infoMessage(i18n("Using cached version"));
         }
 
-        // qDebug() << "parsed " << mParsed.length();
+        // sonicDebug() << "parsed " << mParsed.length();
 
         if (mParsed.isEmpty()) {
             sendError(i18n("The requested help file could not be parsed:<br />%1", file));
@@ -278,14 +277,14 @@ KIO::WorkerResult HelpProtocol::get(const QUrl &url)
                 anchor = url.fragment();
             }
 
-            // qDebug() << "anchor: " << anchor;
+            // sonicDebug() << "anchor: " << anchor;
 
             if (!anchor.isEmpty()) {
                 int index = 0;
                 while (true) {
                     index = mParsed.indexOf(QStringLiteral("<a name="), index);
                     if (index == -1) {
-                        // qDebug() << "no anchor\n";
+                        // sonicDebug() << "no anchor\n";
                         break; // use whatever is the target, most likely index.html
                     }
 
@@ -296,7 +295,7 @@ KIO::WorkerResult HelpProtocol::get(const QUrl &url)
                         QString path = target.path();
                         path = QStringView(path).left(path.lastIndexOf(QLatin1Char('/')) + 1) + filename;
                         target.setPath(path);
-                        // qDebug() << "anchor found in " << target;
+                        // sonicDebug() << "anchor found in " << target;
                         break;
                     }
                     ++index;
@@ -337,7 +336,7 @@ static constexpr int s_maxIPCSize = 1024 * 32;
 
 KIO::WorkerResult HelpProtocol::get_file(const QString &path)
 {
-    // qDebug() << path;
+    // sonicDebug() << path;
 
     QFile f(path);
     if (!f.exists()) {

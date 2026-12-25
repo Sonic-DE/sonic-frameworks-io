@@ -9,11 +9,11 @@
 #include <QDBusInterface>
 #endif
 
-#include <QDebug>
 #include <QObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 #include <KBookmark>
 #include <KBookmarkManager>
@@ -171,8 +171,8 @@ QStringList KFilePlacesModelTest::placesUrls(KFilePlacesModel *model) const
 /* clang-format off */
 #define CHECK_PLACES_URLS(urls) \
     if (placesUrls() != urls) { \
-        qDebug() << "Expected:" << urls; \
-        qDebug() << "Got:" << placesUrls(); \
+        sonicDebug() << "Expected:" << urls; \
+        sonicDebug() << "Got:" << placesUrls(); \
         QCOMPARE(placesUrls(), urls); \
     } \
     QCOMPARE(urls.size(), m_places->rowCount()); \
@@ -356,8 +356,8 @@ void KFilePlacesModelTest::testAddingInLaterVersion()
     QCoreApplication::processEvents(); // Devices have a delayed loading
 
     if (placesUrls(&model) != expectedUrls) {
-        qDebug() << "Expected:" << expectedUrls;
-        qDebug() << "Got:" << placesUrls(&model);
+        sonicDebug() << "Expected:" << expectedUrls;
+        sonicDebug() << "Got:" << placesUrls(&model);
         QCOMPARE(placesUrls(&model), expectedUrls);
     }
 }
@@ -437,10 +437,10 @@ void KFilePlacesModelTest::testInternalBookmarksHaveIds()
 
         if (ids.contains(id)) {
             // Some debugging help
-            qDebug() << "Bookmarks file:" << bookmarksFile() << "contains one (or more) duplicated bookmarks:";
+            sonicDebug() << "Bookmarks file:" << bookmarksFile() << "contains one (or more) duplicated bookmarks:";
             QFile debugFile(bookmarksFile());
             QVERIFY(debugFile.open(QIODevice::ReadOnly));
-            qDebug() << QString::fromUtf8(debugFile.readAll());
+            sonicDebug() << QString::fromUtf8(debugFile.readAll());
             QVERIFY2(!ids.contains(id), qPrintable("Duplicated ID found: " + id));
         }
         ids << id;

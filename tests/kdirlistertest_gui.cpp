@@ -9,10 +9,10 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
-#include <QDebug>
 #include <QDir>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include <Sonic/Logging/Log>
 
 #include <cstdlib>
 
@@ -116,9 +116,9 @@ void KDirListerTest::completed()
     if (lister->url().toLocalFile() == QDir::rootPath()) {
         const KFileItem item = lister->findByUrl(QUrl::fromLocalFile(QDir::tempPath()));
         if (!item.isNull()) {
-            qDebug() << "Found " << QDir::tempPath() << ": " << item.name();
+            sonicDebug() << "Found " << QDir::tempPath() << ": " << item.name();
         } else {
-            qWarning() << QDir::tempPath() << " not found! Bug in findByURL?";
+            sonicWarning() << QDir::tempPath() << " not found! Bug in findByURL?";
         }
     }
 }

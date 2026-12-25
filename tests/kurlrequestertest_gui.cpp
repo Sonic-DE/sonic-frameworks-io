@@ -6,7 +6,7 @@
 */
 
 #include <QApplication>
-#include <QDebug>
+#include <Sonic/Logging/Log>
 #include <kurlrequester.h>
 #include <kurlrequesterdialog.h>
 
@@ -16,7 +16,7 @@ int main(int argc, char **argv)
     app.setQuitOnLastWindowClosed(false);
 
     QUrl url = KUrlRequesterDialog::getUrl(QUrl(QStringLiteral("ftp://ftp.kde.org")));
-    qDebug() << "Selected url:" << url;
+    sonicDebug() << "Selected url:" << url;
 
     KUrlRequester *req = new KUrlRequester();
     KEditListWidget *el = new KEditListWidget(req->customEditor());

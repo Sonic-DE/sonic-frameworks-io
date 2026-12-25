@@ -8,8 +8,8 @@
 #include "kio_trash.h"
 #include "../../utils_p.h"
 #include "../kioworkers/file/stat_unix.h"
-#include "kiotrashdebug.h"
 #include "transferjob.h"
+#include <Sonic/Logging/Log>
 
 #ifdef WITH_QTDBUS
 #include <KDirNotify>
@@ -147,7 +147,7 @@ KIO::WorkerResult TrashProtocol::rename(const QUrl &oldURL, const QUrl &newURL, 
         return initResult;
     }
 
-    qCDebug(KIO_TRASH) << "TrashProtocol::rename(): old=" << oldURL << " new=" << newURL << " overwrite=" << (flags & KIO::Overwrite);
+    sonicDebug() << "TrashProtocol::rename(): old=" << oldURL << " new=" << newURL << " overwrite=" << (flags & KIO::Overwrite);
 
     if (oldURL.scheme() == QLatin1String("trash") && newURL.scheme() == QLatin1String("trash")) {
         if (!isTopLevelEntry(oldURL) || !isTopLevelEntry(newURL)) {
@@ -195,7 +195,7 @@ KIO::WorkerResult TrashProtocol::copy(const QUrl &src, const QUrl &dest, int /*p
         return initResult;
     }
 
-    qCDebug(KIO_TRASH) << "TrashProtocol::copy(): " << src << " " << dest;
+    sonicDebug() << "TrashProtocol::copy(): " << src << " " << dest;
 
     if (src.scheme() == QLatin1String("trash") && dest.scheme() == QLatin1String("trash")) {
         return KIO::WorkerResult::fail(KIO::ERR_UNSUPPORTED_ACTION, i18n("This file is already in the trash bin."));
@@ -231,10 +231,10 @@ KIO::WorkerResult TrashProtocol::copyOrMoveFromTrash(const QUrl &src, const QUrl
     }
 
     if (action == Move) {
-        qCDebug(KIO_TRASH) << "calling moveFromTrash(" << destPath << " " << trashId << " " << fileId << ")";
+        sonicDebug() << "calling moveFromTrash(" << destPath << " " << trashId << " " << fileId << ")";
         ok = impl.moveFromTrash(destPath, trashId, fileId, relativePath);
     } else { // Copy
-        qCDebug(KIO_TRASH) << "calling copyFromTrash(" << destPath << " " << trashId << " " << fileId << ")";
+        sonicDebug() << "calling copyFromTrash(" << destPath << " " << trashId << " " << fileId << ")";
         ok = impl.copyFromTrash(destPath, trashId, fileId, relativePath);
     }
     if (!ok) {
@@ -249,7 +249,7 @@ KIO::WorkerResult TrashProtocol::copyOrMoveFromTrash(const QUrl &src, const QUrl
 
 KIO::WorkerResult TrashProtocol::copyOrMoveToTrash(const QUrl &src, const QUrl &dest, CopyOrMove action)
 {
-    qCDebug(KIO_TRASH) << "trashing a file" << src << dest;
+    sonicDebug() << "trashing a file" << src << dest;
 
     // Trashing a file
     // We detect the case where this isn't normal trashing, but
@@ -267,10 +267,10 @@ KIO::WorkerResult TrashProtocol::copyOrMoveToTrash(const QUrl &src, const QUrl &
         }
         bool ok;
         if (action == Move) {
-            qCDebug(KIO_TRASH) << "calling moveToTrash(" << srcPath << " " << trashId << " " << fileId << ")";
+            sonicDebug() << "calling moveToTrash(" << srcPath << " " << trashId << " " << fileId << ")";
             ok = impl.moveToTrash(srcPath, trashId, fileId);
         } else { // Copy
-            qCDebug(KIO_TRASH) << "calling copyToTrash(" << srcPath << " " << trashId << " " << fileId << ")";
+            sonicDebug() << "calling copyToTrash(" << srcPath << " " << trashId << " " << fileId << ")";
             ok = impl.copyToTrash(srcPath, trashId, fileId);
         }
         if (!ok) {
@@ -283,7 +283,7 @@ KIO::WorkerResult TrashProtocol::copyOrMoveToTrash(const QUrl &src, const QUrl &
         return KIO::WorkerResult::pass();
     }
 
-    qCDebug(KIO_TRASH) << "returning KIO::ERR_ACCESS_DENIED, it's not allowed to add a file to an existing trash directory";
+    sonicDebug() << "returning KIO::ERR_ACCESS_DENIED, it's not allowed to add a file to an existing trash directory";
     // It's not allowed to add a file to an existing trash directory.
     return KIO::WorkerResult::fail(KIO::ERR_ACCESS_DENIED, dest.toString());
 }
@@ -330,14 +330,14 @@ KIO::WorkerResult TrashProtocol::stat(const QUrl &url)
 
         if (!ok) {
             // ######## do we still need this?
-            qCDebug(KIO_TRASH) << url << " looks fishy, returning does-not-exist";
+            sonicDebug() << url << " looks fishy, returning does-not-exist";
             // A URL like trash:/file simply means that CopyJob is trying to see if
             // the destination exists already (it made up the URL by itself).
             // error( KIO::ERR_WORKER_DEFINED, i18n( "Malformed URL %1" ).arg( url.toString() ) );
             return KIO::WorkerResult::fail(KIO::ERR_DOES_NOT_EXIST, url.toString());
         }
 
-        qCDebug(KIO_TRASH) << "parsed" << url << "got" << trashId << fileId << relativePath;
+        sonicDebug() << "parsed" << url << "got" << trashId << fileId << relativePath;
 
         const QString filePath = impl.physicalPath(trashId, fileId, relativePath);
         if (filePath.isEmpty()) {
@@ -403,7 +403,7 @@ KIO::WorkerResult TrashProtocol::listDir(const QUrl &url)
         return initResult;
     }
 
-    qCDebug(KIO_TRASH) << "listdir: " << url;
+    sonicDebug() << "listdir: " << url;
     const QString path = url.path();
     if (path.isEmpty() || path == QLatin1String("/")) {
         return listRoot();
@@ -429,7 +429,7 @@ KIO::WorkerResult TrashProtocol::listDir(const QUrl &url)
     }
 
     // List subdir. Can't use kio_file here since we provide our own info...
-    qCDebug(KIO_TRASH) << "listing " << info.physicalPath;
+    sonicDebug() << "listing " << info.physicalPath;
     const QStringList entryNames = impl.listDir(info.physicalPath);
     totalSize(entryNames.count());
     KIO::UDSEntry entry;
@@ -462,7 +462,7 @@ bool TrashProtocol::createUDSEntry(const QString &physicalPath,
     QByteArray physicalPath_c = QFile::encodeName(physicalPath);
     QT_STATBUF buff;
     if (QT_LSTAT(physicalPath_c.constData(), &buff) == -1) {
-        qCWarning(KIO_TRASH) << "couldn't stat " << physicalPath << ", relevant trashinfo file will be removed";
+        sonicWarning() << "couldn't stat " << physicalPath << ", relevant trashinfo file will be removed";
         impl.deleteInfo(info.trashId, info.fileId);
         return false;
     }
@@ -565,7 +565,7 @@ KIO::WorkerResult TrashProtocol::special(const QByteArray &data)
         break;
     }
     default:
-        qCWarning(KIO_TRASH) << "Unknown command in special(): " << cmd;
+        sonicWarning() << "Unknown command in special(): " << cmd;
         return KIO::WorkerResult::fail(KIO::ERR_UNSUPPORTED_ACTION, QString::number(cmd));
     }
     return KIO::WorkerResult::pass();
@@ -577,7 +577,7 @@ KIO::WorkerResult TrashProtocol::put(const QUrl &url, int /*permissions*/, KIO::
         return initResult;
     }
 
-    qCDebug(KIO_TRASH) << "put: " << url;
+    sonicDebug() << "put: " << url;
     // create deleted file. We need to get the mtime and original location from metadata...
     // Maybe we can find the info file for url.fileName(), in case ::rename() was called first, and failed...
     return KIO::WorkerResult::fail(KIO::ERR_ACCESS_DENIED, url.toString());
@@ -589,9 +589,9 @@ KIO::WorkerResult TrashProtocol::get(const QUrl &url)
         return initResult;
     }
 
-    qCDebug(KIO_TRASH) << "get() : " << url;
+    sonicDebug() << "get() : " << url;
     if (!url.isValid()) {
-        // qCDebug(KIO_TRASH) << kBacktrace();
+        // sonicDebug() << kBacktrace();
         return KIO::WorkerResult::fail(KIO::ERR_WORKER_DEFINED, i18n("Malformed URL %1", url.url()));
     }
     if (url.path().length() <= 1) {
@@ -636,7 +636,7 @@ void TrashProtocol::jobFinished(KJob *job)
 
 KIO::WorkerResult TrashProtocol::fileSystemFreeSpace(const QUrl &url)
 {
-    qCDebug(KIO_TRASH) << "fileSystemFreeSpace:" << url;
+    sonicDebug() << "fileSystemFreeSpace:" << url;
 
     if (const auto initResult = initImpl(); !initResult.success()) {
         return initResult;

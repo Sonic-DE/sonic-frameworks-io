@@ -4,13 +4,13 @@
     SPDX-License-Identifier: LGPL-2.0-or-later
 */
 
-#include "kiocoredebug.h"
 #include "slavebase.h"
 #include "threadconnectionbackend_p.h"
 #include "workerbase.h"
 #include "workerbase_p.h"
 #include "workerfactory.h"
 #include "workerthread_p.h"
+#include <Sonic/Logging/Log>
 
 #include <QPluginLoader>
 
@@ -47,7 +47,7 @@ void WorkerThread::abort()
 
 void WorkerThread::run()
 {
-    qCDebug(KIO_CORE) << QThread::currentThreadId() << "Creating threaded worker";
+    sonicDebug() << QThread::currentThreadId() << "Creating threaded worker";
 
     auto worker = m_factory->createWorker({}, {});
     SlaveBase *base = &(worker->d->bridge);

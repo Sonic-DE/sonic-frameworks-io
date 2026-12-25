@@ -43,8 +43,8 @@
 #include <QDBusMessage>
 #include <QDBusUnixFileDescriptor>
 #endif
+#include <Sonic/Logging/Log>
 #include <algorithm>
-#include <kio_widgets_debug.h>
 #include <set>
 
 static bool KIOSKAuthorizedAction(const KConfigGroup &cfg)
@@ -455,7 +455,7 @@ void KFileItemActionsPrivate::addPluginActionsTo(QMenu *mainMenuHolder, QMenu *a
                 abstractPlugin = result.plugin;
                 m_loadedPlugins.insert(pluginId, abstractPlugin);
             } else {
-                qCWarning(KIO_WIDGETS) << "Couldn't load plugin:" << pluginId << result.errorText << result.errorReason;
+                sonicWarning() << "Couldn't load plugin:" << pluginId << result.errorText << result.errorReason;
             }
         }
         if (abstractPlugin) {
@@ -743,7 +743,7 @@ void KFileItemActionsPrivate::insertOpenWithActionsTo(QAction *before, QMenu *to
 
     const KFileItemList items = m_props.items();
     if (items.isEmpty()) {
-        qCWarning(KIO_WIDGETS) << "insertOpenWithActionsTo called with empty itemListProperties";
+        sonicWarning() << "insertOpenWithActionsTo called with empty itemListProperties";
         return;
     }
 

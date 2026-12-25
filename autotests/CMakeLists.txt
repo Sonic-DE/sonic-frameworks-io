@@ -5,6 +5,11 @@ include(ECMAddTests)
 
 find_package(Qt6Widgets REQUIRED)
 
+# The tests' Sonic Logging component; a test that logs links it in, others never pull it.
+add_library(kio_autotests_logging STATIC sonic_logging_component.cpp)
+target_link_libraries(kio_autotests_logging PUBLIC Sonic::Logging)
+link_libraries(kio_autotests_logging)
+
 ########### unittests ###############
 
 add_subdirectory(http)

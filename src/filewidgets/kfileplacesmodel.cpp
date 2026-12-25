@@ -34,13 +34,13 @@
 
 #include <QAction>
 #include <QCoreApplication>
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QMimeData>
 #include <QMimeDatabase>
 #include <QStandardPaths>
 #include <QTimer>
+#include <Sonic/Logging/Log>
 
 namespace
 {
@@ -999,7 +999,7 @@ bool KFilePlacesModel::dropMimeData(const QMimeData *data, Qt::DropAction action
 
     } else {
         // Oops, shouldn't happen thanks to mimeTypes()
-        qWarning() << ": received wrong mimedata, " << data->formats();
+        sonicWarning() << ": received wrong mimedata, " << data->formats();
         return false;
     }
 

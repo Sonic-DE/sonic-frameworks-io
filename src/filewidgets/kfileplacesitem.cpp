@@ -331,7 +331,7 @@ QVariant KFilePlacesItem::deviceData(int role) const
             }
             return m_deviceDisplayName;
         case Qt::DecorationRole:
-            // qDebug() << "adding emblems" << m_emblems << "to device icon" << m_deviceIconName;
+            // sonicDebug() << "adding emblems" << m_emblems << "to device icon" << m_deviceIconName;
 #if KGUIADDONS_VERSION >= QT_VERSION_CHECK(6, 33, 0)
             return KIconUtils::addOverlays(m_deviceIconName, m_emblems, Qt::BottomLeftCorner);
 #else

@@ -12,11 +12,11 @@
 
 #include "filecopyjob.h"
 #include "fusemountjob.h"
-#include "kiogui_debug.h"
 #include "standardthumbnailjob_p.h"
 #include "statjob.h"
 #include "thumbnailcache_p.h"
 #include "transferjob.h"
+#include <Sonic/Logging/Log>
 
 #if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID) && !defined(Q_OS_HAIKU)
 #define WITH_SHM 1
@@ -176,7 +176,7 @@ void FilePreviewJob::start()
         details.setFlag(KIO::StatMimeType);
     }
 
-    qCDebug(KIO_GUI) << "filepreview: Starting preview for file:" << targetUrl.toString(QUrl::PreferLocalFile);
+    sonicDebug() << "filepreview: Starting preview for file:" << targetUrl.toString(QUrl::PreferLocalFile);
     KIO::Job *statJob = KIO::stat(targetUrl, StatJob::SourceSide, details, KIO::HideProgressInfo);
     statJob->addMetaData(QStringLiteral("thumbnail"), QStringLiteral("1"));
     statJob->addMetaData(QStringLiteral("no-auth-prompt"), QStringLiteral("true"));
@@ -205,8 +205,8 @@ bool FilePreviewJob::preparePluginForMimetype(const QString &mimeType)
             static bool warned = false;
             if (!warned) {
                 warned = true;
-                qCWarning(KIO_GUI) << "Thumbnails of" << m_options.size << "at a ratio of" << m_options.devicePixelRatio
-                                   << "are larger than the largest the thumbnail cache holds (1024 pixels), so they are made again every time.";
+                sonicWarning() << "Thumbnails of" << m_options.size << "at a ratio of" << m_options.devicePixelRatio
+                               << "are larger than the largest the thumbnail cache holds (1024 pixels), so they are made again every time.";
             }
             m_thumbPath.clear();
             m_cacheSize = cacheSize;
@@ -216,7 +216,7 @@ bool FilePreviewJob::preparePluginForMimetype(const QString &mimeType)
         QString thumbPath = m_setupData.thumbRoot + thumbDir;
         QDir().mkpath(m_setupData.thumbRoot);
         if (!QDir(thumbPath).exists() && !QDir(m_setupData.thumbRoot).mkdir(thumbDir, QFile::ReadUser | QFile::WriteUser | QFile::ExeUser)) { // 0700
-            qCWarning(KIO_GUI) << "couldn't create thumbnail dir " << thumbPath;
+            sonicWarning() << "couldn't create thumbnail dir " << thumbPath;
         }
         m_thumbPath = thumbPath;
         m_cacheSize = cacheSize;
@@ -254,7 +254,7 @@ bool FilePreviewJob::preparePluginForMimetype(const QString &mimeType)
         const KPluginMetaData plugin = *pluginIt;
 
         if (!plugin.isValid()) {
-            qCDebug(KIO_GUI) << "Plugin for item " << m_fileItem << " is not valid. Emitting result.";
+            sonicDebug() << "Plugin for item " << m_fileItem << " is not valid. Emitting result.";
             return false;
         }
 
@@ -269,7 +269,7 @@ bool FilePreviewJob::preparePluginForMimetype(const QString &mimeType)
         }
         return true;
     } else {
-        qCDebug(KIO_GUI) << "Could not get plugin for, " << m_fileItem << " - emitting result.";
+        sonicDebug() << "Could not get plugin for, " << m_fileItem << " - emitting result.";
         return false;
     }
 }
@@ -277,7 +277,7 @@ bool FilePreviewJob::preparePluginForMimetype(const QString &mimeType)
 void FilePreviewJob::slotStatFile(KJob *job)
 {
     if (job->error()) {
-        qCDebug(KIO_GUI) << "Job stat failed" << job->errorString();
+        sonicDebug() << "Job stat failed" << job->errorString();
         setError(job->error());
         setErrorText(job->errorText());
         emitResult();
@@ -492,7 +492,7 @@ void FilePreviewJob::createThumbnailViaLocalCopy(const QUrl &url)
         removeLocalCopiesOfEndedProcesses(localCopiesRoot);
     }
     if (!QDir().mkpath(krun_writable)) {
-        qCWarning(KIO_GUI) << "Could not create a cache folder for preview creation:" << krun_writable;
+        sonicWarning() << "Could not create a cache folder for preview creation:" << krun_writable;
         emitResult();
         return;
     }

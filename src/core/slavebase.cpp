@@ -45,10 +45,10 @@
 #include "connection_p.h"
 #include "ioworker_defaults.h"
 #include "kio_version.h"
-#include "kiocoredebug.h"
 #include "kioglobal_p.h"
 #include "kpasswdserverclient.h"
 #include "workerinterface_p.h"
+#include <Sonic/Logging/Log>
 
 // TODO: Enable once file KIO worker is ported away and add endif, similar in the header file
 // #if KIOCORE_BUILD_DEPRECATED_SINCE(version where file:/ KIO worker was ported)
@@ -60,7 +60,7 @@
 #define KIO_STATE_ASSERT(cond, where, what) \
     do { \
         if (!(cond)) { \
-            qCWarning(KIO_CORE) << what; \
+            sonicWarning() << what; \
         } \
     } while (false)
 #endif
@@ -99,7 +99,7 @@ public:
             QStandardPaths::setTestModeEnabled(true);
         } else if (!qEnvironmentVariableIsEmpty("KIOSLAVE_ENABLE_TESTMODE")) {
             QStandardPaths::setTestModeEnabled(true);
-            qCWarning(KIO_CORE)
+            sonicWarning()
                 << "KIOSLAVE_ENABLE_TESTMODE is deprecated for KF6, and will be unsupported soon. Please use KIOWORKER_ENABLE_TESTMODE with KF6.";
         }
         pendingListEntries.reserve(KIO_MAX_ENTRIES_PER_BATCH);
@@ -232,7 +232,7 @@ static void genericsig_handler(int sigNumber)
     ::signal(sigNumber, SIG_IGN);
     // WABA: Don't do anything that requires malloc, we can deadlock on it since
     // a SIGTERM signal can come in while we are in malloc/free.
-    // qDebug()<<"kioslave : exiting due to signal "<<sigNumber;
+    // sonicDebug()<<"kioslave : exiting due to signal "<<sigNumber;
     // set the flag which will be checked in dispatchLoop() and which *should* be checked
     // in lengthy operations in the various slaves
     if (globalSlave != nullptr) {
@@ -356,7 +356,7 @@ void SlaveBase::dispatchLoop()
 
         // I think we get here when we were killed in dispatch() and not in select()
         if (wasKilled()) {
-            // qDebug() << "worker was killed, returning";
+            // sonicDebug() << "worker was killed, returning";
             break;
         }
 
@@ -488,7 +488,7 @@ void SlaveBase::opened()
 void SlaveBase::error(int _errid, const QString &_text)
 {
     if (d->m_state == d->InsideTimeoutSpecial) {
-        qWarning(KIO_CORE) << "TimeoutSpecialCommand failed with" << _errid << _text;
+        sonicWarning() << "TimeoutSpecialCommand failed with" << _errid << _text;
         return;
     }
 
@@ -534,7 +534,7 @@ void SlaveBase::finished()
 
     if (!d->pendingListEntries.isEmpty()) {
         if (!d->m_rootEntryListed) {
-            qCWarning(KIO_CORE) << "UDSEntry for '.' not found, creating a default one. Please fix the" << QCoreApplication::applicationName() << "KIO worker.";
+            sonicWarning() << "UDSEntry for '.' not found, creating a default one. Please fix the" << QCoreApplication::applicationName() << "KIO worker.";
             KIO::UDSEntry entry;
             entry.fastInsert(KIO::UDSEntry::UDS_NAME, QStringLiteral("."));
             entry.insert({
@@ -633,7 +633,7 @@ void SlaveBase::truncated(KIO::filesize_t _length)
 
 void SlaveBase::processedPercent(float /* percent */)
 {
-    // qDebug() << "STUB";
+    // sonicDebug() << "STUB";
 }
 
 void SlaveBase::speed(unsigned long _bytes_per_second)
@@ -657,7 +657,7 @@ static bool isSubCommand(int cmd)
 
 void SlaveBase::mimeType(const QString &_type)
 {
-    qCDebug(KIO_CORE) << "detected mimetype" << _type;
+    sonicDebug() << "detected mimetype" << _type;
     int cmd = CMD_NONE;
     do {
         if (wasKilled()) {
@@ -666,7 +666,7 @@ void SlaveBase::mimeType(const QString &_type)
 
         // Send the meta-data each time we send the MIME type.
         if (!mOutgoingMetaData.isEmpty()) {
-            qCDebug(KIO_CORE) << "sending mimetype meta data";
+            sonicDebug() << "sending mimetype meta data";
             send(INF_META_DATA, mOutgoingMetaData);
         }
         send(INF_MIME_TYPE, _type);
@@ -678,11 +678,11 @@ void SlaveBase::mimeType(const QString &_type)
                 ret = d->appConnection.read(&cmd, data, &d->incomingPayload);
             }
             if (ret == -1) {
-                qCDebug(KIO_CORE) << "read error on app connection while sending mimetype";
+                sonicDebug() << "read error on app connection while sending mimetype";
                 exit();
                 break;
             }
-            qCDebug(KIO_CORE) << "got reply after sending mimetype" << cmd;
+            sonicDebug() << "got reply after sending mimetype" << cmd;
             if (cmd == CMD_HOST) { // Ignore.
                 continue;
             }
@@ -734,8 +734,8 @@ void SlaveBase::listEntry(UDSEntry &&entry)
 {
     if (wasKilled() && !d->warnedListEntryAfterKill) {
         d->warnedListEntryAfterKill = true;
-        qCDebug(KIO_CORE) << "listEntry() called after the worker was killed:" << mProtocol
-                          << "should check wasKilled() in its listing loop and stop";
+        sonicDebug() << "listEntry() called after the worker was killed:" << mProtocol
+                     << "should check wasKilled() in its listing loop and stop";
     }
 
     // #366795: many slaves don't create an entry for ".", so we keep track if they do
@@ -997,14 +997,14 @@ int SlaveBase::sslError(const QVariantMap &sslData)
 
 bool SlaveBase::canResume(KIO::filesize_t offset)
 {
-    // qDebug() << "offset=" << KIO::number(offset);
+    // sonicDebug() << "offset=" << KIO::number(offset);
     d->needSendCanResume = false;
     send(MSG_RESUME, static_cast<quint64>(offset));
     if (offset) {
         QByteArray data;
         int cmd;
         if (waitForAnswer(CMD_RESUMEANSWER, CMD_NONE, data, &cmd) != -1) {
-            // qDebug() << "returning" << (cmd == CMD_RESUMEANSWER);
+            // sonicDebug() << "returning" << (cmd == CMD_RESUMEANSWER);
             return cmd == CMD_RESUMEANSWER;
         } else {
             return false;
@@ -1023,7 +1023,7 @@ int SlaveBase::waitForAnswer(int expected1, int expected2, QByteArray &data, int
             result = d->appConnection.read(&cmd, data, &d->incomingPayload);
         }
         if (result == -1) {
-            // qDebug() << "read error.";
+            // sonicDebug() << "read error.";
             return -1;
         }
 
@@ -1036,7 +1036,7 @@ int SlaveBase::waitForAnswer(int expected1, int expected2, QByteArray &data, int
         if (isSubCommand(cmd)) {
             dispatch(cmd, data);
         } else {
-            qFatal("Fatal Error: Got cmd %d, while waiting for an answer!", cmd);
+            sonicFatal().noquote() << QString::asprintf("Fatal Error: Got cmd %d, while waiting for an answer!", cmd);
         }
     }
 }
@@ -1044,7 +1044,7 @@ int SlaveBase::waitForAnswer(int expected1, int expected2, QByteArray &data, int
 int SlaveBase::readData(QByteArray &buffer)
 {
     int result = waitForAnswer(MSG_DATA, 0, buffer);
-    // qDebug() << "readData: length = " << result << " ";
+    // sonicDebug() << "readData: length = " << result << " ";
     return result;
 }
 
@@ -1266,13 +1266,13 @@ void SlaveBase::dispatch(int command, const QByteArray &data)
         break;
     }
     case CMD_META_DATA: {
-        // qDebug() << "(" << getpid() << ") Incoming meta-data...";
+        // sonicDebug() << "(" << getpid() << ") Incoming meta-data...";
         mIncomingMetaData = carried<MetaData>(d->incomingPayload, stream);
         d->rebuildConfig();
         break;
     }
     case CMD_NONE: {
-        qCWarning(KIO_CORE) << "Got unexpected CMD_NONE!";
+        sonicWarning() << "Got unexpected CMD_NONE!";
         break;
     }
     case CMD_FILESYSTEMFREESPACE: {
@@ -1418,7 +1418,7 @@ void SlaveBase::setKillFlag()
 void SlaveBase::send(int cmd, const TaskPayload &payload)
 {
     if (!d->appConnection.send(cmd, payload)) {
-        qCWarning(KIO_CORE) << "An error occurred during write. The worker terminates now.";
+        sonicWarning() << "An error occurred during write. The worker terminates now.";
         exit();
     }
 }
@@ -1437,7 +1437,7 @@ void SlaveBase::send(int cmd, const QByteArray &arr)
             slaveWriteError = true;
         }
         if (slaveWriteError) {
-            qCWarning(KIO_CORE) << "An error occurred during write. The worker terminates now.";
+            sonicWarning() << "An error occurred during write. The worker terminates now.";
             exit();
         }
     }

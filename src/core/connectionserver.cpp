@@ -8,8 +8,8 @@
 
 #include "connectionserver.h"
 #include "connection_p.h"
-#include "kiocoredebug.h"
 #include "socketconnectionbackend_p.h"
+#include <Sonic/Logging/Log>
 
 using namespace KIO;
 
@@ -24,14 +24,14 @@ void ConnectionServer::listenForRemote()
 {
     m_backend = new SocketConnectionBackend(this);
     if (auto result = m_backend->listenForRemote(); !result.success) {
-        qCWarning(KIO_CORE) << "ConnectionServer::listenForRemote failed:" << result.error;
+        sonicWarning() << "ConnectionServer::listenForRemote failed:" << result.error;
         delete m_backend;
         m_backend = nullptr;
         return;
     }
 
     connect(m_backend, &SocketConnectionBackend::newConnection, this, &ConnectionServer::newConnection);
-    // qDebug() << "Listening on" << d->backend->address;
+    // sonicDebug() << "Listening on" << d->backend->address;
 }
 
 QUrl ConnectionServer::address() const

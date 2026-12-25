@@ -16,8 +16,8 @@
 #endif
 
 #include "../utils_p.h"
-#include "kiocoredebug.h"
 #include "kioglobal_p.h"
+#include <Sonic/Logging/Log>
 
 #include <QCache>
 #include <QDataStream>
@@ -336,8 +336,8 @@ void KFileItemPrivate::init() const
         } else {
             if (errno != ENOENT) {
                 // another error
-                qCDebug(KIO_CORE) << QStringLiteral("KFileItem: error %1: %2").arg(errno).arg(QString::fromLatin1(strerror(errno))) << "when refreshing"
-                                  << m_url;
+                sonicDebug() << QStringLiteral("KFileItem: error %1: %2").arg(errno).arg(QString::fromLatin1(strerror(errno))) << "when refreshing"
+                             << m_url;
             }
         }
     }
@@ -508,29 +508,29 @@ void KFileItemPrivate::printCompareDebug(const KFileItemPrivate &item) const
 #if KFILEITEM_DEBUG
     const KIO::UDSEntry &otherEntry = item.m_entry;
 
-    qDebug() << "Comparing" << m_url << "and" << item.m_url;
-    qDebug() << " name" << (m_strName == item.m_strName);
-    qDebug() << " local" << (m_bIsLocalUrl == item.m_bIsLocalUrl);
+    sonicDebug() << "Comparing" << m_url << "and" << item.m_url;
+    sonicDebug() << " name" << (m_strName == item.m_strName);
+    sonicDebug() << " local" << (m_bIsLocalUrl == item.m_bIsLocalUrl);
 
-    qDebug() << " mode" << (m_fileMode == item.m_fileMode);
-    qDebug() << " perm" << (m_permissions == item.m_permissions);
-    qDebug() << " group" << (m_entry.stringValue(KIO::UDSEntry::UDS_GROUP) == otherEntry.stringValue(KIO::UDSEntry::UDS_GROUP));
-    qDebug() << " user" << (m_entry.stringValue(KIO::UDSEntry::UDS_USER) == otherEntry.stringValue(KIO::UDSEntry::UDS_USER));
+    sonicDebug() << " mode" << (m_fileMode == item.m_fileMode);
+    sonicDebug() << " perm" << (m_permissions == item.m_permissions);
+    sonicDebug() << " group" << (m_entry.stringValue(KIO::UDSEntry::UDS_GROUP) == otherEntry.stringValue(KIO::UDSEntry::UDS_GROUP));
+    sonicDebug() << " user" << (m_entry.stringValue(KIO::UDSEntry::UDS_USER) == otherEntry.stringValue(KIO::UDSEntry::UDS_USER));
 
-    qDebug() << " UDS_EXTENDED_ACL" << (m_entry.stringValue(KIO::UDSEntry::UDS_EXTENDED_ACL) == otherEntry.stringValue(KIO::UDSEntry::UDS_EXTENDED_ACL));
-    qDebug() << " UDS_ACL_STRING" << (m_entry.stringValue(KIO::UDSEntry::UDS_ACL_STRING) == otherEntry.stringValue(KIO::UDSEntry::UDS_ACL_STRING));
-    qDebug() << " UDS_DEFAULT_ACL_STRING"
-             << (m_entry.stringValue(KIO::UDSEntry::UDS_DEFAULT_ACL_STRING) == otherEntry.stringValue(KIO::UDSEntry::UDS_DEFAULT_ACL_STRING));
+    sonicDebug() << " UDS_EXTENDED_ACL" << (m_entry.stringValue(KIO::UDSEntry::UDS_EXTENDED_ACL) == otherEntry.stringValue(KIO::UDSEntry::UDS_EXTENDED_ACL));
+    sonicDebug() << " UDS_ACL_STRING" << (m_entry.stringValue(KIO::UDSEntry::UDS_ACL_STRING) == otherEntry.stringValue(KIO::UDSEntry::UDS_ACL_STRING));
+    sonicDebug() << " UDS_DEFAULT_ACL_STRING"
+                 << (m_entry.stringValue(KIO::UDSEntry::UDS_DEFAULT_ACL_STRING) == otherEntry.stringValue(KIO::UDSEntry::UDS_DEFAULT_ACL_STRING));
 
-    qDebug() << " m_bLink" << (m_bLink == item.m_bLink);
-    qDebug() << " m_hidden" << (m_hidden == item.m_hidden);
+    sonicDebug() << " m_bLink" << (m_bLink == item.m_bLink);
+    sonicDebug() << " m_hidden" << (m_hidden == item.m_hidden);
 
-    qDebug() << " size" << (size() == item.size());
+    sonicDebug() << " size" << (size() == item.size());
 
-    qDebug() << " ModificationTime" << m_entry.numberValue(KIO::UDSEntry::UDS_MODIFICATION_TIME)
-             << otherEntry.numberValue(KIO::UDSEntry::UDS_MODIFICATION_TIME);
+    sonicDebug() << " ModificationTime" << m_entry.numberValue(KIO::UDSEntry::UDS_MODIFICATION_TIME)
+                 << otherEntry.numberValue(KIO::UDSEntry::UDS_MODIFICATION_TIME);
 
-    qDebug() << " UDS_ICON_NAME" << (m_entry.stringValue(KIO::UDSEntry::UDS_ICON_NAME) == otherEntry.stringValue(KIO::UDSEntry::UDS_ICON_NAME));
+    sonicDebug() << " UDS_ICON_NAME" << (m_entry.stringValue(KIO::UDSEntry::UDS_ICON_NAME) == otherEntry.stringValue(KIO::UDSEntry::UDS_ICON_NAME));
 #endif
 }
 
@@ -728,7 +728,7 @@ KFileItem &KFileItem::operator=(KFileItem &&) = default;
 void KFileItem::refresh()
 {
     if (!d) {
-        qCWarning(KIO_CORE) << "null item";
+        sonicWarning() << "null item";
         return;
     }
 
@@ -773,7 +773,7 @@ void KFileItem::setDelayedMimeTypes(bool b)
 void KFileItem::setUrl(const QUrl &url)
 {
     if (!d) {
-        qCWarning(KIO_CORE) << "null item";
+        sonicWarning() << "null item";
         return;
     }
 
@@ -784,7 +784,7 @@ void KFileItem::setUrl(const QUrl &url)
 void KFileItem::setLocalPath(const QString &path)
 {
     if (!d) {
-        qCWarning(KIO_CORE) << "null item";
+        sonicWarning() << "null item";
         return;
     }
 
@@ -794,7 +794,7 @@ void KFileItem::setLocalPath(const QString &path)
 void KFileItem::setName(const QString &name)
 {
     if (!d) {
-        qCWarning(KIO_CORE) << "null item";
+        sonicWarning() << "null item";
         return;
     }
 
@@ -837,7 +837,7 @@ QString KFileItem::linkDest() const
         size_t linkSize = size();
         const QString path = d->m_url.adjusted(QUrl::StripTrailingSlash).toLocalFile();
         if (linkSize > SIZE_MAX) {
-            qCWarning(KIO_CORE) << "file size bigger than SIZE_MAX, too big for readlink use!" << path;
+            sonicWarning() << "file size bigger than SIZE_MAX, too big for readlink use!" << path;
             return {};
         }
         size_t lowerBound = 256;
@@ -848,7 +848,7 @@ QString KFileItem::linkDest() const
         while (true) {
             ssize_t n = readlink(pathBA.constData(), linkTargetBuffer.data(), linkTargetBuffer.size());
             if (n < 0 && errno != ERANGE) {
-                qCWarning(KIO_CORE) << "readlink failed!" << pathBA;
+                sonicWarning() << "readlink failed!" << pathBA;
                 return {};
             } else if (n > 0 && static_cast<size_t>(n) != bufferSize) {
                 // the buffer was not filled in the last iteration
@@ -1098,7 +1098,7 @@ QMimeType KFileItem::determineMimeType() const
             // was:  d->m_mimeType = KMimeType::findByUrl( url, d->m_fileMode, isLocalUrl );
             // => we are no longer using d->m_fileMode for remote URLs.
             Q_ASSERT(d->m_mimeType.isValid());
-            // qDebug() << d << "finding final MIME type for" << url << ":" << d->m_mimeType.name();
+            // sonicDebug() << d << "finding final MIME type for" << url << ":" << d->m_mimeType.name();
         }
         d->m_bMimeTypeKnown = true;
     }
@@ -1200,7 +1200,7 @@ QString KFileItem::mimeComment() const
     }
 
     const QString comment = mime.comment();
-    // qDebug() << "finding comment for " << url.url() << " : " << d->m_mimeType->name();
+    // sonicDebug() << "finding comment for " << url.url() << " : " << d->m_mimeType->name();
     if (!comment.isEmpty()) {
         return comment;
     } else {
@@ -1524,7 +1524,7 @@ bool KFileItem::isDir() const
 
     if (d->m_fileMode == KFileItem::Unknown) {
         // Probably the file was deleted already, and KDirLister hasn't told the world yet.
-        // qDebug() << d << url() << "can't say -> false";
+        // sonicDebug() << d << url() << "can't say -> false";
         return false; // can't say for sure, so no
     }
     return Utils::isDirMask(d->m_fileMode);
@@ -1739,7 +1739,7 @@ QDataStream &operator>>(QDataStream &s, KFileItem &a)
     s >> strText;
 
     if (!a.d) {
-        qCWarning(KIO_CORE) << "null item";
+        sonicWarning() << "null item";
         return s;
     }
 
@@ -1913,7 +1913,7 @@ bool KFileItem::exists() const
         return false;
     }
     if (!d->m_bInitCalled) {
-        qCWarning(KIO_CORE) << "KFileItem: exists called when not initialised" << d->m_url;
+        sonicWarning() << "KFileItem: exists called when not initialised" << d->m_url;
         return false;
     }
     return d->m_fileMode != KFileItem::Unknown;

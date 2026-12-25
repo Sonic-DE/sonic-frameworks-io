@@ -7,8 +7,8 @@
 */
 
 #include "kdynamicjobtracker_p.h"
-#include "kio_widgets_debug.h"
 #include "kuiserver_interface.h"
+#include <Sonic/Logging/Log>
 
 #include <KInhibitionJobTracker>
 #include <KJobTrackerInterface>
@@ -153,7 +153,7 @@ void KDynamicJobTracker::registerJob(KJob *job)
                                                           QStringLiteral("Introspect"));
         auto reply = QDBusConnection::sessionBus().call(msg);
         if (reply.type() == QDBusMessage::ErrorMessage || reply.arguments().count() != 1) {
-            qCWarning(KIO_WIDGETS) << "Failed to check which JobView API is supported" << reply.errorMessage();
+            sonicWarning() << "Failed to check which JobView API is supported" << reply.errorMessage();
             d->jobViewServerSupport = KDynamicJobTrackerPrivate::Error;
         } else {
             const QString introspectionData = reply.arguments().first().toString();
@@ -204,7 +204,7 @@ void KDynamicJobTracker::unregisterJob(KJob *job)
     QMap<KJob *, AllTrackers>::Iterator it = d->trackers.find(job);
 
     if (it == d->trackers.end()) {
-        qCWarning(KIO_WIDGETS) << "Tried to unregister a kio job that hasn't been registered.";
+        sonicWarning() << "Tried to unregister a kio job that hasn't been registered.";
         return;
     }
 

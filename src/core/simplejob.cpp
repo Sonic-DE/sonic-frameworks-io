@@ -12,7 +12,6 @@
 #include "kprotocolinfo.h"
 #include "scheduler.h"
 #include "worker_p.h"
-#include <QDebug>
 #include <QTimer>
 #include <kdirnotify.h>
 
@@ -28,7 +27,7 @@ void SimpleJobPrivate::simpleJobInit()
 {
     Q_Q(SimpleJob);
     if (!m_url.isValid() || m_url.scheme().isEmpty()) {
-        qCWarning(KIO_CORE) << "Invalid URL:" << m_url;
+        sonicWarning() << "Invalid URL:" << m_url;
         q->setError(ERR_MALFORMED_URL);
         q->setErrorText(m_url.toString());
         QTimer::singleShot(0, q, &SimpleJob::slotFinished);
@@ -45,7 +44,7 @@ bool SimpleJob::doKill()
         d->m_extraFlags |= JobPrivate::EF_KillCalled;
         Scheduler::cancelJob(this); // deletes the worker if not 0
     } else {
-        qCWarning(KIO_CORE) << this << "killed twice, this is overkill";
+        sonicWarning() << this << "killed twice, this is overkill";
     }
     return Job::doKill();
 }
@@ -106,7 +105,7 @@ SimpleJob::~SimpleJob()
     Q_D(SimpleJob);
     // last chance to remove this job from the scheduler!
     if (d->m_schedSerial) {
-        // qDebug() << "Killing job" << this << "in destructor!"/* << qBacktrace()*/;
+        // sonicDebug() << "Killing job" << this << "in destructor!"/* << qBacktrace()*/;
         Scheduler::cancelJob(this);
     }
 }
@@ -265,13 +264,13 @@ void SimpleJobPrivate::slotTotalSize(KIO::filesize_t size)
 void SimpleJobPrivate::slotProcessedSize(KIO::filesize_t size)
 {
     Q_Q(SimpleJob);
-    // qDebug() << KIO::number(size);
+    // sonicDebug() << KIO::number(size);
     q->setProcessedAmount(KJob::Bytes, size);
 }
 
 void SimpleJobPrivate::slotSpeed(unsigned long speed)
 {
-    // qDebug() << speed;
+    // sonicDebug() << speed;
     q_func()->emitSpeed(speed);
 }
 
@@ -299,14 +298,14 @@ void SimpleJob::slotMetaData(const KIO::MetaData &_metaData)
 //////////
 SimpleJob *KIO::rmdir(const QUrl &url)
 {
-    // qDebug() << "rmdir " << url;
+    // sonicDebug() << "rmdir " << url;
     KIO_ARGS << url << qint8(false); // isFile is false
     return SimpleJobPrivate::newJob(url, CMD_DEL, packedArgs);
 }
 
 SimpleJob *KIO::chmod(const QUrl &url, int permissions)
 {
-    // qDebug() << "chmod " << url;
+    // sonicDebug() << "chmod " << url;
     KIO_ARGS << url << permissions;
     return SimpleJobPrivate::newJob(url, CMD_CHMOD, packedArgs);
 }
@@ -319,28 +318,28 @@ SimpleJob *KIO::chown(const QUrl &url, const QString &owner, const QString &grou
 
 SimpleJob *KIO::setModificationTime(const QUrl &url, const QDateTime &mtime)
 {
-    // qDebug() << "setModificationTime " << url << " " << mtime;
+    // sonicDebug() << "setModificationTime " << url << " " << mtime;
     KIO_ARGS << url << mtime;
     return SimpleJobPrivate::newJobNoUi(url, CMD_SETMODIFICATIONTIME, packedArgs);
 }
 
 SimpleJob *KIO::rename(const QUrl &src, const QUrl &dest, JobFlags flags)
 {
-    // qDebug() << "rename " << src << " " << dest;
+    // sonicDebug() << "rename " << src << " " << dest;
     KIO_ARGS << src << dest << (qint8)(flags & Overwrite);
     return SimpleJobPrivate::newJob(src, CMD_RENAME, packedArgs, flags);
 }
 
 SimpleJob *KIO::symlink(const QString &target, const QUrl &dest, JobFlags flags)
 {
-    // qDebug() << "symlink target=" << target << " " << dest;
+    // sonicDebug() << "symlink target=" << target << " " << dest;
     KIO_ARGS << target << dest << (qint8)(flags & Overwrite);
     return SimpleJobPrivate::newJob(dest, CMD_SYMLINK, packedArgs, flags);
 }
 
 SimpleJob *KIO::special(const QUrl &url, const QByteArray &data, JobFlags flags)
 {
-    // qDebug() << "special " << url;
+    // sonicDebug() << "special " << url;
     return SimpleJobPrivate::newJob(url, CMD_SPECIAL, data, flags);
 }
 

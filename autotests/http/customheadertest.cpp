@@ -9,6 +9,7 @@
 
 #include <QSignalSpy>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 class CustomHeaderTest : public QObject
 {
@@ -48,7 +49,7 @@ void CustomHeaderTest::testGet()
     const QByteArray actualData = dataSpy.first().at(1).toByteArray();
     QCOMPARE(actualData, expectedData);
 
-    qWarning() << job->error() << job->errorString();
+    sonicWarning() << job->error() << job->errorString();
     QCOMPARE(job->error(), KJob::NoError);
 }
 

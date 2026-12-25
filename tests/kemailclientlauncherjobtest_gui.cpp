@@ -9,9 +9,9 @@
 #include <KIO/JobUiDelegate>
 #include <KIO/JobUiDelegateFactory>
 #include <QApplication>
-#include <QDebug>
 #include <QDir>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 int main(int argc, char *argv[])
 {
@@ -33,10 +33,10 @@ int main(int argc, char *argv[])
 
     QObject::connect(job, &KJob::result, &app, [&]() {
         if (job->error()) {
-            qWarning() << job->errorString();
+            sonicWarning() << job->errorString();
             app.exit(1);
         } else {
-            qDebug() << "Successfully started";
+            sonicDebug() << "Successfully started";
             app.exit(0);
         }
     });

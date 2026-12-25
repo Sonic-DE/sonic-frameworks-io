@@ -10,7 +10,7 @@
 #include <KConfigGroup>
 #include <KIconLoader>
 #include <KSharedConfig>
-#include <QDebug>
+#include <Sonic/Logging/Log>
 #include <kio/previewjob.h>
 #include <kurlrequester.h>
 
@@ -62,18 +62,18 @@ void PreviewTest::slotGenerate()
 
 void PreviewTest::slotResult(KJob *)
 {
-    qDebug() << "PreviewTest::slotResult(...)";
+    sonicDebug() << "PreviewTest::slotResult(...)";
 }
 
 void PreviewTest::slotPreview(const KFileItem &, const QPixmap &pix)
 {
-    qDebug() << "PreviewTest::slotPreview()";
+    sonicDebug() << "PreviewTest::slotPreview()";
     m_preview->setPixmap(pix);
 }
 
 void PreviewTest::slotFailed()
 {
-    qDebug() << "PreviewTest::slotFailed()";
+    sonicDebug() << "PreviewTest::slotFailed()";
     m_preview->setText(QStringLiteral("failed"));
 }
 

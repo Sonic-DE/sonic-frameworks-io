@@ -1,4 +1,4 @@
-add_library(remotedirnotify MODULE remotedirnotify.cpp remotedirnotifymodule.cpp ../debug.cpp)
+add_library(remotedirnotify MODULE remotedirnotify.cpp remotedirnotifymodule.cpp)
 
 target_link_libraries(remotedirnotify KF6::DBusAddons KF6::KIOCore)
 # Rename target to allow co-installability with plasma-workspace <= 5.9

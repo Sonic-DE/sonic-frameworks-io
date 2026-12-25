@@ -9,6 +9,7 @@
 
 #include <QSignalSpy>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 class PostTest : public QObject
 {
@@ -39,7 +40,7 @@ void PostTest::testPost()
     job->addMetaData("content-type", "text/html");
 
     connect(job, &KIO::TransferJob::mimeTypeFound, this, [] {
-        qWarning() << "mime found";
+        sonicWarning() << "mime found";
     });
 
     QSignalSpy dataSpy(job, &KIO::TransferJob::data);
@@ -73,8 +74,8 @@ void PostTest::testPostMoreData()
     job->addMetaData("content-type", "text/plain");
 
     int dataReqCounter = 0;
-    connect(job, &KIO::TransferJob::dataReq, this, [inputData, &dataReqCounter](KJob * /*job*/, QByteArray &data) {
-        qWarning() << "dataReq";
+    connect(job, &KIO::TransferJob::dataReq, this, [inputData, &dataReqCounter](KJob* /*job*/, QByteArray& data) {
+        sonicWarning() << "dataReq";
         if (dataReqCounter < 3) {
             data = inputData;
         }
@@ -84,7 +85,7 @@ void PostTest::testPostMoreData()
     QSignalSpy dataSpy(job, &KIO::TransferJob::data);
 
     connect(job, &KIO::TransferJob::data, this, [] {
-        qWarning() << "data";
+        sonicWarning() << "data";
     });
 
     QSignalSpy spy(job, &KJob::finished);

@@ -11,6 +11,7 @@
 #include <KUriFilter>
 #include <KUser>
 #include <QLoggingCategory>
+#include <Sonic/Logging/Log>
 
 #include <KPluginMetaData>
 #include <QDir>
@@ -56,14 +57,14 @@ static void runFilterTest(const QString &a,
 
     if (!absPath.isEmpty()) {
         filterData->setAbsolutePath(absPath);
-        qDebug() << "Filtering: " << a << " with absPath=" << absPath;
+        sonicDebug() << "Filtering: " << a << " with absPath=" << absPath;
     } else {
-        qDebug() << "Filtering: " << a;
+        sonicDebug() << "Filtering: " << a;
     }
 
     if (KUriFilter::self()->filterUri(*filterData, list)) {
         if (expectedUriType == s_noFiltering) {
-            qCritical() << a << "Did not expect filtering. Got" << filterData->uri();
+            sonicCritical() << a << "Did not expect filtering. Got" << filterData->uri();
             QVERIFY(expectedUriType != s_noFiltering); // fail the test
         }
 
@@ -80,47 +81,47 @@ static void runFilterTest(const QString &a,
         switch (filterData->uriType()) {
         case KUriFilterData::LocalFile:
         case KUriFilterData::LocalDir:
-            qDebug() << "*** Result: Local Resource =>  '" << filterData->uri().toLocalFile() << "'";
+            sonicDebug() << "*** Result: Local Resource =>  '" << filterData->uri().toLocalFile() << "'";
             break;
         case KUriFilterData::Help:
-            qDebug() << "*** Result: Local Resource =>  '" << filterData->uri().url() << "'";
+            sonicDebug() << "*** Result: Local Resource =>  '" << filterData->uri().url() << "'";
             break;
         case KUriFilterData::NetProtocol:
-            qDebug() << "*** Result: Network Resource => '" << filterData->uri().url() << "'";
+            sonicDebug() << "*** Result: Network Resource => '" << filterData->uri().url() << "'";
             break;
         case KUriFilterData::Shell:
         case KUriFilterData::Executable:
             if (filterData->hasArgsAndOptions()) {
                 cmd += filterData->argsAndOptions();
             }
-            qDebug() << "*** Result: Executable/Shell => '" << cmd << "'";
+            sonicDebug() << "*** Result: Executable/Shell => '" << cmd << "'";
             break;
         case KUriFilterData::Error:
-            qDebug() << "*** Result: Encountered error => '" << cmd << "'";
-            qDebug() << "Reason:" << filterData->errorMsg();
+            sonicDebug() << "*** Result: Encountered error => '" << cmd << "'";
+            sonicDebug() << "Reason:" << filterData->errorMsg();
             break;
         default:
-            qDebug() << "*** Result: Unknown or invalid resource.";
+            sonicDebug() << "*** Result: Unknown or invalid resource.";
         }
 
         if (!expectedResult.isEmpty()) {
             // Hack for other locales than english, normalize google hosts to google.com
             cmd.replace(QRegularExpression(QStringLiteral("www\\.google\\.[^/]*/")), QStringLiteral("www.google.com/"));
             if (cmd != expectedResult) {
-                qWarning() << a;
+                sonicWarning() << a;
                 QCOMPARE(cmd, expectedResult);
             }
         }
 
         if (expectedUriType != -1 && expectedUriType != filterData->uriType()) {
-            qWarning() << a << "Got URI type" << s_uritypes[filterData->uriType()] << "expected" << s_uritypes[expectedUriType];
+            sonicWarning() << a << "Got URI type" << s_uritypes[filterData->uriType()] << "expected" << s_uritypes[expectedUriType];
             QCOMPARE(s_uritypes[filterData->uriType()], s_uritypes[expectedUriType]);
         }
     } else {
         if (expectedUriType == s_noFiltering) {
-            qDebug() << "*** No filtering required.";
+            sonicDebug() << "*** No filtering required.";
         } else {
-            qDebug() << "*** Could not be filtered.";
+            sonicDebug() << "*** Could not be filtered.";
             if (expectedUriType != filterData->uriType()) {
                 QCOMPARE(s_uritypes[filterData->uriType()], s_uritypes[expectedUriType]);
             }
@@ -128,7 +129,7 @@ static void runFilterTest(const QString &a,
     }
 
     delete filterData;
-    qDebug() << "-----";
+    sonicDebug() << "-----";
 }
 
 static void runFilterTest()
@@ -152,7 +153,7 @@ static void testLocalFile(const QString &filename)
         tmpFile.close();
         tmpFile.remove();
     } else {
-        qDebug() << "Couldn't create " << tmpFile.fileName() << ", skipping test";
+        sonicDebug() << "Couldn't create " << tmpFile.fileName() << ", skipping test";
     }
 }
 
@@ -166,9 +167,9 @@ void KUriFilterTest::initTestCase()
     home = qgetenv("HOME");
     qputenv("DATAHOME", QFile::encodeName(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)));
     datahome = qgetenv("DATAHOME");
-    qDebug() << "libpaths" << QCoreApplication::libraryPaths();
+    sonicDebug() << "libpaths" << QCoreApplication::libraryPaths();
 
-    QLoggingCategory::setFilterRules(QStringLiteral("kf.kio.urifilters.*=true"));
+    QLoggingCategory::setFilterRules(QStringLiteral("org.sonicde.frameworks.io.urifilters.*=true"));
 
     QString searchProvidersDir = QFINDTESTDATA("../src/urifilters/ikws/searchproviders/google.desktop").section('/', 0, -2);
     QVERIFY(!searchProvidersDir.isEmpty());

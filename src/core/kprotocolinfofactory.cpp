@@ -16,7 +16,7 @@
 #include <QDirIterator>
 #include <QStandardPaths>
 
-#include "kiocoredebug.h"
+#include <Sonic/Logging/Log>
 
 Q_GLOBAL_STATIC(KProtocolInfoFactory, kProtocolInfoFactoryInstance)
 
@@ -67,7 +67,7 @@ KProtocolInfoPrivate *KProtocolInfoFactory::findProtocol(const QString &protocol
     KProtocolInfoPrivate *info = m_cache.value(protocol);
     if (!info && !filled && updateCacheIfNotfound) {
         // Unknown protocol! Maybe it just got installed and our cache is out of date?
-        qCDebug(KIO_CORE) << "Refilling KProtocolInfoFactory cache in the hope to find" << protocol;
+        sonicDebug() << "Refilling KProtocolInfoFactory cache in the hope to find" << protocol;
         m_cacheDirty = true;
         fillCache();
         info = m_cache.value(protocol);
@@ -95,7 +95,7 @@ bool KProtocolInfoFactory::fillCache()
         // get worker name & protocols it supports, if any
         const QString workerPath = md.fileName();
         const QJsonObject protocols(md.rawData().value(QStringLiteral("KDE-KIO-Protocols")).toObject());
-        qCDebug(KIO_CORE) << workerPath << "supports protocols" << protocols.keys();
+        sonicDebug() << workerPath << "supports protocols" << protocols.keys();
 
         // add all protocols, does nothing if object invalid
         for (auto it = protocols.begin(); it != protocols.end(); ++it) {

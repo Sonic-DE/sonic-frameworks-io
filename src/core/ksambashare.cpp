@@ -8,18 +8,16 @@
 */
 
 #include "ksambashare.h"
-#include "kiocoredebug.h"
 #include "ksambashare_p.h"
 #include "ksambasharedata.h"
 #include "ksambasharedata_p.h"
+#include <Sonic/Logging/Log>
 
 #include "../utils_p.h"
 
-#include <QDebug>
 #include <QFile>
 #include <QFileInfo>
 #include <QHostInfo>
-#include <QLoggingCategory>
 #include <QMap>
 #include <QProcess>
 #include <QRegularExpression>
@@ -29,9 +27,6 @@
 
 #include <KDirWatch>
 #include <KUser>
-
-Q_DECLARE_LOGGING_CATEGORY(KIO_CORE_SAMBASHARE)
-Q_LOGGING_CATEGORY(KIO_CORE_SAMBASHARE, "kf.kio.core.sambashare", QtWarningMsg)
 
 KSambaSharePrivate::KSambaSharePrivate(KSambaShare *parent)
     : q_ptr(parent)
@@ -85,7 +80,7 @@ void KSambaSharePrivate::startLoad()
 {
     const QString exec = QStandardPaths::findExecutable(QStringLiteral("testparm"));
     if (exec.isEmpty()) {
-        qCDebug(KIO_CORE_SAMBASHARE) << "Could not find the 'testparm' tool, most likely samba-client isn't installed";
+        sonicDebug() << "Could not find the 'testparm' tool, most likely samba-client isn't installed";
         m_userSharePathRead = true;
         startNetUserShareInfo();
         return;
@@ -119,7 +114,7 @@ void KSambaSharePrivate::startNetUserShareInfo()
     const QString exec = QStandardPaths::findExecutable(QStringLiteral("net"));
     if (exec.isEmpty() || skipUserShare) {
         if (exec.isEmpty()) {
-            qCDebug(KIO_CORE_SAMBASHARE) << "Could not find the 'net' tool, most likely samba-client isn't installed";
+            sonicDebug() << "Could not find the 'net' tool, most likely samba-client isn't installed";
         }
         // Queued, so that a caller of instance() can connect to it first.
         Q_Q(KSambaShare);
@@ -147,8 +142,8 @@ void KSambaSharePrivate::userSharesRead(const QByteArray &stdOut, const QByteArr
             // TODO: parse and process other error messages.
             // create a parser for the error output and
             // send error message somewhere
-            qCDebug(KIO_CORE) << "We got some errors while running 'net usershare info'";
-            qCDebug(KIO_CORE) << stdErr;
+            sonicDebug() << "We got some errors while running 'net usershare info'";
+            sonicDebug() << stdErr;
         }
     }
 
@@ -193,7 +188,7 @@ QString KSambaSharePrivate::testparmParamValue(const QString &parameterName)
 {
     const QString exec = QStandardPaths::findExecutable(QStringLiteral("testparm"));
     if (exec.isEmpty()) {
-        qCDebug(KIO_CORE_SAMBASHARE) << "Could not find the 'testparm' tool, most likely samba-client isn't installed";
+        sonicDebug() << "Could not find the 'testparm' tool, most likely samba-client isn't installed";
         return QString();
     }
 
@@ -238,18 +233,18 @@ QString KSambaSharePrivate::testparmValueFromOutput(const QByteArray &stdOut, co
             // See https://www.novell.com/documentation/open-enterprise-server-2018/file_samba_cifs_lx/data/bc855e3.html
             const QString defaultNetbiosName = QHostInfo::localHostName().append(QStringLiteral("-W"));
             if (defaultNetbiosName.length() > 14) {
-                qCDebug(KIO_CORE) << "Your samba 'netbios name' parameter was longer than the authorized 15 characters.\n"
-                                  << "It may be because your hostname is longer than 13 and samba default 'netbios name' defaults to 'hostname-W', here:"
-                                  << defaultNetbiosName << "\n"
-                                  << "If that it is the case simply define a 'netbios name' parameter in /etc/samba/smb.conf at most 15 characters long";
+                sonicDebug() << "Your samba 'netbios name' parameter was longer than the authorized 15 characters.\n"
+                             << "It may be because your hostname is longer than 13 and samba default 'netbios name' defaults to 'hostname-W', here:"
+                             << defaultNetbiosName << "\n"
+                             << "If that it is the case simply define a 'netbios name' parameter in /etc/samba/smb.conf at most 15 characters long";
             } else {
-                qCDebug(KIO_CORE) << "Your samba 'netbios name' parameter was longer than the authorized 15 characters."
-                                  << "Please define a 'netbios name' parameter in /etc/samba/smb.conf at most 15 characters long";
+                sonicDebug() << "Your samba 'netbios name' parameter was longer than the authorized 15 characters."
+                             << "Please define a 'netbios name' parameter in /etc/samba/smb.conf at most 15 characters long";
             }
             errArray.removeAt(netbiosNameErrorIdx);
         }
         if (errArray.size() > 0) {
-            qCDebug(KIO_CORE) << "We got some errors while running testparm" << errArray.join("\n");
+            sonicDebug() << "We got some errors while running testparm" << errArray.join("\n");
         }
     }
 
@@ -388,7 +383,7 @@ KSambaShareData::UserShareError KSambaSharePrivate::add(const KSambaShareData &s
 
     const QString exec = QStandardPaths::findExecutable(QStringLiteral("net"));
     if (exec.isEmpty()) {
-        qCDebug(KIO_CORE_SAMBASHARE) << "Could not find the 'net' tool, most likely samba-client isn't installed";
+        sonicDebug() << "Could not find the 'net' tool, most likely samba-client isn't installed";
         return KSambaShareData::UserShareSystemError;
     }
 
@@ -418,8 +413,8 @@ KSambaShareData::UserShareError KSambaSharePrivate::add(const KSambaShareData &s
     if (!m_stdErr.isEmpty()) {
         // create a parser for the error output and
         // send error message somewhere
-        qCWarning(KIO_CORE) << "We got some errors while running 'net usershare add'" << args;
-        qCWarning(KIO_CORE) << m_stdErr;
+        sonicWarning() << "We got some errors while running 'net usershare add'" << args;
+        sonicWarning() << m_stdErr;
     }
 
     if (ret == 0 && !data.contains(shareData.name())) {
@@ -437,7 +432,7 @@ KSambaShareData::UserShareError KSambaSharePrivate::remove(const KSambaShareData
     ensureLoaded();
     const QString exec = QStandardPaths::findExecutable(QStringLiteral("net"));
     if (exec.isEmpty()) {
-        qCDebug(KIO_CORE_SAMBASHARE) << "Could not find the 'net' tool, most likely samba-client isn't installed";
+        sonicDebug() << "Could not find the 'net' tool, most likely samba-client isn't installed";
         return KSambaShareData::UserShareSystemError;
     }
 
@@ -458,8 +453,8 @@ KSambaShareData::UserShareError KSambaSharePrivate::remove(const KSambaShareData
     if (!m_stdErr.isEmpty()) {
         // create a parser for the error output and
         // send error message somewhere
-        qCWarning(KIO_CORE) << "We got some errors while running 'net usershare delete'" << args;
-        qCWarning(KIO_CORE) << m_stdErr;
+        sonicWarning() << "We got some errors while running 'net usershare delete'" << args;
+        sonicWarning() << m_stdErr;
     }
 
     return (ret == 0) ? KSambaShareData::UserShareOk : KSambaShareData::UserShareSystemError;
@@ -507,8 +502,8 @@ QMap<QString, KSambaShareData> KSambaSharePrivate::parse(const QByteArray &users
             } else if (key == QLatin1String("guest_ok")) {
                 shareData.dd->guestPermission = value;
             } else {
-                qCWarning(KIO_CORE) << "Something nasty happen while parsing 'net usershare info'"
-                                    << "share:" << currentShare << "key:" << key;
+                sonicWarning() << "Something nasty happen while parsing 'net usershare info'"
+                               << "share:" << currentShare << "key:" << key;
             }
         } else if (line.trimmed().isEmpty()) {
             continue;
@@ -525,7 +520,7 @@ void KSambaSharePrivate::slotFileChange(const QString &path)
     if (path != userSharePath) {
         return;
     }
-    qCDebug(KIO_CORE) << "reloading data; path changed:" << path;
+    sonicDebug() << "reloading data; path changed:" << path;
     if (m_loadProcess) {
         m_reloadPending = true;
         return;

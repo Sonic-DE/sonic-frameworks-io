@@ -10,9 +10,9 @@
 
 #include "previewjob.h"
 #include "filepreviewjob.h"
-#include "kiogui_debug.h"
 #include "kprotocolinfo.h"
 #include "statjob.h"
+#include <Sonic/Logging/Log>
 
 #include <KConfigGroup>
 #include <KSharedConfig>
@@ -81,7 +81,7 @@ void PathsFileDeviceIdsJob::slotResult(KJob *job)
         int id;
         if (job->error()) {
             // We set id to 0 to know we tried getting it
-            qCDebug(KIO_GUI) << "Cannot read information about filesystem under path" << path;
+            sonicDebug() << "Cannot read information about filesystem under path" << path;
             id = 0;
         } else {
             id = statJob->statResult().numberValue(KIO::UDSEntry::UDS_DEVICE_ID, 0);
@@ -372,9 +372,9 @@ void PreviewJob::slotResult(KJob *job)
     removeSubjob(job);
     if (job->error() && job->error() != KIO::ERR_INTERNAL) {
         if (job->error() == ERR_NO_CONTENT) {
-            qCDebug(KIO_GUI) << "PreviewJob subjob had an error:" << job->errorString();
+            sonicDebug() << "PreviewJob subjob had an error:" << job->errorString();
         } else {
-            qCWarning(KIO_GUI) << "PreviewJob subjob had an error:" << job->errorString();
+            sonicWarning() << "PreviewJob subjob had an error:" << job->errorString();
         }
     }
     // slot might have been called synchronously from startNextFilePreviewJobBatch(), as KIO::stat currently can do

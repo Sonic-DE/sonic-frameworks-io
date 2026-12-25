@@ -53,39 +53,7 @@ ki18n_wrap_ui(KF6KIOFileWidgets
   knewfilemenu_newfiledialog.ui
 )
 
-ecm_qt_export_logging_category(
-    IDENTIFIER KFILEWIDGETS_LOG
-    CATEGORY_NAME kf.kio.filewidgets
-    OLD_CATEGORY_NAMES kf5.kio.filewidgets
-    DESCRIPTION "KFileWidgets (KIO)"
-    EXPORT KIO
-)
-
-ecm_qt_export_logging_category(
-    IDENTIFIER KIO_KFILEWIDGETS_FW
-    CATEGORY_NAME kf.kio.filewidgets.kfilewidget
-    OLD_CATEGORY_NAMES kf5.kio.filewidgets.kfilewidget
-    DESCRIPTION "KFileWidgets (KIO)"
-    EXPORT KIO
-)
-
-ecm_qt_declare_logging_category(KF6KIOFileWidgets
-    HEADER kfilefiltercombo_debug.h
-    IDENTIFIER KIO_KFILEWIDGETS_KFILEFILTERCOMBO
-    CATEGORY_NAME kf.kio.filewidgets.kfilefiltercombo
-    OLD_CATEGORY_NAMES kf5.kio.filewidgets.kfilefiltercombo
-    DESCRIPTION "KFileFilterCombo (KIO)"
-    EXPORT KIO
-)
-
-ecm_qt_declare_logging_category(KF6KIOFileWidgets
-    HEADER kfilewidgets_debug.h
-    IDENTIFIER KFILEWIDGETS_LOG
-    CATEGORY_NAME kf.kio.filewidgets.kfilewidgets
-    OLD_CATEGORY_NAMES kf5.kio.filewidgets.kfilewidgets
-    DESCRIPTION "KFileWidgets (KIO)"
-    EXPORT KIO
-)
+target_sources(KF6KIOFileWidgets PRIVATE sonic_logging_component.cpp)
 
 ecm_generate_export_header(KF6KIOFileWidgets
     BASE_NAME KIOFileWidgets
@@ -114,6 +82,7 @@ target_link_libraries(KF6KIOFileWidgets
     KF6::ConfigGui
     KF6::BookmarksWidgets
     KF6::ColorScheme
+    Sonic::Logging
 )
 
 set(_deprecated_public_header)

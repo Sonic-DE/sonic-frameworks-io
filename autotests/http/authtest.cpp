@@ -10,6 +10,7 @@
 
 #include <QSignalSpy>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 class AuthTest : public QObject
 {
@@ -48,7 +49,7 @@ void AuthTest::testGet()
     const QByteArray actualData = dataSpy.first().at(1).toByteArray();
     QCOMPARE(actualData, expectedData);
 
-    qWarning() << "error" << job->error();
+    sonicWarning() << "error" << job->error();
 
     QCOMPARE(job->error(), KJob::NoError);
 }

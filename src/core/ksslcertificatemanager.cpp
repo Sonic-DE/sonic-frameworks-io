@@ -18,7 +18,6 @@
 #include <KConfigGroup>
 #include <KLocalizedString>
 
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QSslConfiguration>
@@ -196,7 +195,7 @@ void KSslCertificateManagerPrivate::loadDefaultCaCertificates()
 
 bool KSslCertificateManagerPrivate::addCertificate(const KSslCaCertificate &in)
 {
-    // qDebug() << Q_FUNC_INFO;
+    // sonicDebug() << Q_FUNC_INFO;
     // cannot add a certificate to the system store
     if (in.store == KSslCaCertificate::SystemStore) {
         Q_ASSERT(false);
@@ -228,7 +227,7 @@ bool KSslCertificateManagerPrivate::addCertificate(const KSslCaCertificate &in)
 
 bool KSslCertificateManagerPrivate::removeCertificate(const KSslCaCertificate &old)
 {
-    // qDebug() << Q_FUNC_INFO;
+    // sonicDebug() << Q_FUNC_INFO;
     // cannot remove a certificate from the system store
     if (old.store == KSslCaCertificate::SystemStore) {
         Q_ASSERT(false);
@@ -331,7 +330,7 @@ void KSslCertificateManagerPrivate::setAllCertificates(const QList<KSslCaCertifi
 
 QList<KSslCaCertificate> KSslCertificateManagerPrivate::allCertificates() const
 {
-    // qDebug() << Q_FUNC_INFO;
+    // sonicDebug() << Q_FUNC_INFO;
     QList<KSslCaCertificate> ret;
     const QList<QSslCertificate> list = deduplicate(QSslConfiguration::systemCaCertificates());
     for (const QSslCertificate &cert : list) {
@@ -348,7 +347,7 @@ QList<KSslCaCertificate> KSslCertificateManagerPrivate::allCertificates() const
     for (KSslCaCertificate &cert : ret) {
         if (group.hasKey(cert.certHash.constData())) {
             cert.isBlacklisted = true;
-            // qDebug() << "is blacklisted";
+            // sonicDebug() << "is blacklisted";
         }
     }
 
@@ -362,7 +361,7 @@ bool KSslCertificateManagerPrivate::updateCertificateBlacklisted(const KSslCaCer
 
 bool KSslCertificateManagerPrivate::setCertificateBlacklisted(const QByteArray &certHash, bool isBlacklisted)
 {
-    // qDebug() << Q_FUNC_INFO << isBlacklisted;
+    // sonicDebug() << Q_FUNC_INFO << isBlacklisted;
     KConfig config(QStringLiteral("ksslcablacklist"), KConfig::SimpleConfig);
     KConfigGroup group = config.group(QStringLiteral("Blacklist of CA Certificates"));
     if (isBlacklisted) {

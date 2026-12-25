@@ -4,7 +4,7 @@
     SPDX-License-Identifier: LGPL-2.0-only
 */
 
-#include <QDebug>
+#include <Sonic/Logging/Log>
 #include <kdirlister.h>
 #include <kdirmodel.h>
 
@@ -29,7 +29,7 @@ private Q_SLOTS:
     void slotExpand(const QModelIndex &index)
     {
         KFileItem item = m_model->itemForIndex(index);
-        qDebug() << "slotListingCompleted" << item.url();
+        sonicDebug() << "slotListingCompleted" << item.url();
         m_treeView->setExpanded(index, true);
 
         // The scrollTo call doesn't seem to work.
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
     const int count = QCoreApplication::arguments().count() - 1;
     for (int i = 0; i < count; i++) {
         QUrl u = QUrl::fromUserInput(QCoreApplication::arguments().at(i + 1));
-        qDebug() << "Adding: " << u;
+        sonicDebug() << "Adding: " << u;
         dirmodel->dirLister()->openUrl(u, KDirLister::Keep);
     }
 

@@ -9,9 +9,9 @@
 #include "usernotificationhandler_p.h"
 
 #include "job_p.h"
-#include "kiocoredebug.h"
 #include "worker_p.h"
 #include "workerbase.h"
+#include <Sonic/Logging/Log>
 
 #include <QTimer>
 
@@ -106,7 +106,7 @@ void UserNotificationHandler::processRequest()
             }
         }
     } else {
-        qCWarning(KIO_CORE) << "Cannot prompt user because the requesting KIO worker died!" << r->worker;
+        sonicWarning() << "Cannot prompt user because the requesting KIO worker died!" << r->worker;
     }
 
     slotProcessRequest(result);

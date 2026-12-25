@@ -12,14 +12,6 @@ if (APPLE)
     )
 endif()
 
-ecm_qt_export_logging_category(
-    IDENTIFIER KIOD_CATEGORY
-    CATEGORY_NAME kf.kio.kiod
-    OLD_CATEGORY_NAMES kf5.kiod
-    DESCRIPTION "KIO Daemon (KIO)"
-    EXPORT KIO
-)
-
 target_link_libraries(kiod6
    KF6::KIOCore     # ksslcertificatemanager
    KF6::DBusAddons  # kdedmodule
@@ -28,6 +20,7 @@ target_link_libraries(kiod6
    Qt6::Network
    ${DBUS_LIB}
    Qt6::Widgets     # QApplication
+   Sonic::Logging
 )
 
 if (APPLE)

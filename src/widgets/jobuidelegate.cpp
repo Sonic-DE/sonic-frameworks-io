@@ -10,7 +10,6 @@
 */
 
 #include "jobuidelegate.h"
-#include "kio_widgets_debug.h"
 #include "kiogui_export.h"
 #include "widgetsaskuseractionhandler.h"
 #include "widgetsopenorexecutefilehandler.h"

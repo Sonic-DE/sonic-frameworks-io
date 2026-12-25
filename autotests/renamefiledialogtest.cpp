@@ -14,6 +14,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 #include <KConfigGroup>
 #include <KFileItem>
@@ -482,13 +483,13 @@ private:
             const QString path = m_dir.filePath(fileName);
             if (asDirs) {
                 if (!QDir().mkpath(path)) {
-                    qWarning("Could not create directory %s", qPrintable(path));
+                    sonicWarning().noquote() << QString::asprintf("Could not create directory %s", qPrintable(path));
                     return {};
                 }
             } else {
                 QFile file(path);
                 if (!file.open(QIODevice::WriteOnly)) {
-                    qWarning("Could not create %s", qPrintable(path));
+                    sonicWarning().noquote() << QString::asprintf("Could not create %s", qPrintable(path));
                     return {};
                 }
                 file.close();

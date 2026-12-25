@@ -1,6 +1,6 @@
 #include <QApplication>
-#include <QDebug>
 #include <QDir>
+#include <Sonic/Logging/Log>
 #include <kpropertiesdialog.h>
 
 int main(int argc, char **argv)
@@ -8,7 +8,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
 
     if (argc <= 1) {
-        qWarning() << "Expected argument: [url], the path or url to the file/dir for which to show properties";
+        sonicWarning() << "Expected argument: [url], the path or url to the file/dir for which to show properties";
         return 1;
     }
     const QUrl u = QUrl::fromUserInput(QString::fromLatin1(argv[1]), QDir::currentPath());
@@ -16,10 +16,10 @@ int main(int argc, char **argv)
     {
         KPropertiesDialog dlg(u);
         QObject::connect(&dlg, &KPropertiesDialog::applied, &dlg, []() {
-            qDebug() << "applied";
+            sonicDebug() << "applied";
         });
         QObject::connect(&dlg, &KPropertiesDialog::canceled, &dlg, []() {
-            qDebug() << "canceled";
+            sonicDebug() << "canceled";
         });
         dlg.exec();
     }

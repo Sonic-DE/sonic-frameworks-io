@@ -7,10 +7,9 @@
 
 #include "kfilefiltercombo.h"
 #include "kfilefilter.h"
-#include "kfilefiltercombo_debug.h"
+#include <Sonic/Logging/Log>
 
 #include <KLocalizedString>
-#include <QDebug>
 #include <QEvent>
 #include <QLineEdit>
 #include <QMimeDatabase>
@@ -100,7 +99,7 @@ void KFileFilterCombo::setFilters(const QList<KFileFilter> &filters, const KFile
             const QMimeType type = db.mimeTypeForName(mimeTypeName);
 
             if (!type.isValid() && !type.name().endsWith(QLatin1String("/*"))) {
-                qCWarning(KIO_KFILEWIDGETS_KFILEFILTERCOMBO) << mimeTypeName << "is not a valid filter";
+                sonicWarning() << mimeTypeName << "is not a valid filter";
                 return false;
             }
 
@@ -218,7 +217,7 @@ void KFileFilterCombo::setCurrentFilter(const KFileFilter &filter)
     auto it = std::find(d->m_filters.cbegin(), d->m_filters.cend(), filter);
 
     if (it == d->m_filters.cend()) {
-        qCWarning(KIO_KFILEWIDGETS_KFILEFILTERCOMBO) << "KFileFilterCombo::setCurrentFilter: Could not find file filter" << filter;
+        sonicWarning() << "KFileFilterCombo::setCurrentFilter: Could not find file filter" << filter;
         setCurrentIndex(-1);
         Q_EMIT filterChanged();
         return;

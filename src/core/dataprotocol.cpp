@@ -209,7 +209,7 @@ DataProtocol::~DataProtocol() = default;
 void DataProtocol::get(const QUrl &url)
 {
     ref();
-    // qDebug() << this;
+    // sonicDebug() << this;
 
     const DataHeader hdr = parseDataHeader(url, false);
 
@@ -232,24 +232,24 @@ void DataProtocol::get(const QUrl &url)
         } /*end if*/
     } /*end if*/
 
-    // qDebug() << "emit mimeType@"<<this;
+    // sonicDebug() << "emit mimeType@"<<this;
     Q_EMIT mimeType(hdr.mime_type);
-    // qDebug() << "emit totalSize@"<<this;
+    // sonicDebug() << "emit totalSize@"<<this;
     Q_EMIT totalSize(outData.size());
 
-    // qDebug() << "emit setMetaData@"<<this;
+    // sonicDebug() << "emit setMetaData@"<<this;
     setAllMetaData(hdr.attributes);
 
-    // qDebug() << "emit sendMetaData@"<<this;
+    // sonicDebug() << "emit sendMetaData@"<<this;
     sendMetaData();
-    // qDebug() << "(1) queue size " << dispatchQueue.size();
+    // sonicDebug() << "(1) queue size " << dispatchQueue.size();
     // empiric studies have shown that this shouldn't be queued & dispatched
     Q_EMIT data(outData);
-    // qDebug() << "(2) queue size " << dispatchQueue.size();
+    // sonicDebug() << "(2) queue size " << dispatchQueue.size();
     dispatch_data(QByteArray{});
-    // qDebug() << "(3) queue size " << dispatchQueue.size();
+    // sonicDebug() << "(3) queue size " << dispatchQueue.size();
     dispatch_finished();
-    // qDebug() << "(4) queue size " << dispatchQueue.size();
+    // sonicDebug() << "(4) queue size " << dispatchQueue.size();
     deref();
 }
 

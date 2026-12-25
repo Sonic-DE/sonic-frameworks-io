@@ -10,9 +10,9 @@
 #include <QApplication>
 #include <QCommandLineOption>
 #include <QCommandLineParser>
-#include <QDebug>
 #include <QPushButton>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 int main(int argc, char **argv)
 {
@@ -49,12 +49,12 @@ int main(int argc, char **argv)
     fileWidget->setMode(mode);
 
     app.connect(fileWidget, &KFileWidget::accepted, fileWidget, [&app, fileWidget]() {
-        qDebug() << "accepted";
+        sonicDebug() << "accepted";
         fileWidget->accept();
-        qDebug() << "Selected File:" << fileWidget->selectedFile();
-        qDebug() << "Selected Url:" << fileWidget->selectedUrl();
-        qDebug() << "Selected Files:" << fileWidget->selectedFiles();
-        qDebug() << "Selected Urls:" << fileWidget->selectedUrls();
+        sonicDebug() << "Selected File:" << fileWidget->selectedFile();
+        sonicDebug() << "Selected Url:" << fileWidget->selectedUrl();
+        sonicDebug() << "Selected Files:" << fileWidget->selectedFiles();
+        sonicDebug() << "Selected Urls:" << fileWidget->selectedUrls();
         app.exit();
     });
 

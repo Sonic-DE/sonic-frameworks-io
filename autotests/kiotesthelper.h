@@ -10,10 +10,10 @@
 #include "../src/utils_p.h"
 
 #include <QDateTime>
-#include <QDebug>
 #include <QDir>
 #include <QStandardPaths>
 #include <QTest>
+#include <Sonic/Logging/Log>
 #include <qglobal.h>
 #include <qplatformdefs.h>
 #ifdef Q_OS_UNIX
@@ -33,7 +33,7 @@ QString homeTmpDir()
     if (!QFile::exists(dir)) {
         const bool ok = QDir().mkpath(dir);
         if (!ok) {
-            qFatal("Couldn't create %s", qPrintable(dir));
+            sonicFatal().noquote() << QString::asprintf("Couldn't create %s", qPrintable(dir));
         }
     }
     return dir;
@@ -49,7 +49,7 @@ static void setTimeStamp(const QString &path, const QDateTime &mtime)
     utbuf.actime = mtime.toSecsSinceEpoch();
     utbuf.modtime = utbuf.actime;
     utime(QFile::encodeName(path).constData(), &utbuf);
-    // qDebug( "Time changed for %s", qPrintable( path ) );
+    // sonicDebug() << "Time changed for" << path;
 #elif defined(Q_OS_WIN)
     struct _utimbuf utbuf;
     utbuf.actime = mtime.toSecsSinceEpoch();
@@ -63,7 +63,7 @@ static void createTestFile(const QString &path, bool plainText = false, const QB
     QDir().mkpath(QFileInfo(path).absolutePath());
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly)) {
-        qFatal("Couldn't create %s: %s", qPrintable(path), qPrintable(f.errorString()));
+        sonicFatal().noquote() << QString::asprintf("Couldn't create %s: %s", qPrintable(path), qPrintable(f.errorString()));
     }
     QByteArray data(plainText ? "Hello world" : "Hello\0world", 11);
     QCOMPARE(data.size(), 11);
@@ -77,12 +77,12 @@ static void createTestSymlink(const QString &path, const QByteArray &target = "/
     QFile::remove(path);
     bool ok = KIOPrivate::createSymlink(QString::fromLatin1(target), path); // broken symlink
     if (!ok) {
-        qFatal("couldn't create symlink: %s", strerror(errno));
+        sonicFatal().noquote() << QString::asprintf("couldn't create symlink: %s", strerror(errno));
     }
     QT_STATBUF buf;
     QCOMPARE(QT_LSTAT(QFile::encodeName(path).constData(), &buf), 0);
     QVERIFY(Utils::isLinkMask(buf.st_mode));
-    // qDebug( "symlink %s created", qPrintable( path ) );
+    // sonicDebug() << "symlink" << path << "created";
     QVERIFY(QFileInfo(path).isSymLink());
 }
 
@@ -91,7 +91,7 @@ void createTestPipe(const QString &path)
 #ifndef Q_OS_WIN
     int ok = mkfifo(QFile::encodeName(path).constData(), S_IWUSR | S_IRUSR | S_IRGRP | S_IROTH);
     if (ok != 0) {
-        qFatal("couldn't create named pipe: %s", strerror(errno));
+        sonicFatal().noquote() << QString::asprintf("couldn't create named pipe: %s", strerror(errno));
     }
     QT_STATBUF buf;
     QCOMPARE(QT_LSTAT(QFile::encodeName(path).constData(), &buf), 0);
@@ -113,7 +113,7 @@ static inline void createTestDirectory(const QString &path, CreateTestDirectoryO
     QDir dir;
     bool ok = dir.mkdir(path);
     if (!ok && !dir.exists()) {
-        qFatal("Couldn't create %s", qPrintable(path));
+        sonicFatal().noquote() << QString::asprintf("Couldn't create %s", qPrintable(path));
     }
 
     if ((opt & Empty) == 0) {

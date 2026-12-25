@@ -3,14 +3,6 @@ add_library(trashdirnotify MODULE
     trashdirnotifymodule.cpp
 )
 
-ecm_qt_declare_logging_category(trashdirnotify
-    HEADER debug.h
-    IDENTIFIER KIO_TRASHNOTIFY_LOG
-    CATEGORY_NAME kf.kio.workers.trash.notify
-    DESCRIPTION "kio trash notifier (KIO)"
-    EXPORT KIO
-)
-
 target_link_libraries(trashdirnotify
     trash_common_unix
     KF6::DBusAddons

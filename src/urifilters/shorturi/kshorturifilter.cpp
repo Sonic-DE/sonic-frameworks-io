@@ -16,7 +16,7 @@
 #endif
 
 #include <QDir>
-#include <QLoggingCategory>
+#include <Sonic/Logging/Log>
 #include <qplatformdefs.h>
 
 #include <KApplicationTrader>
@@ -29,10 +29,7 @@
 #include <kprotocolinfo.h>
 #include <kurlauthorized.h>
 
-namespace
-{
-Q_LOGGING_CATEGORY(category, "kf.kio.urifilters.shorturi", QtWarningMsg)
-}
+SONIC_LOGGING_COMPONENT("org.sonicde.frameworks.io.urifilters.shorturi")
 
 static bool isPotentialShortURL(const QString &cmd)
 {
@@ -69,7 +66,7 @@ static QString removeArgs(const QString &_cmd)
 
         if (spacePos > 0) {
             cmd.truncate(spacePos);
-            qCDebug(category) << "spacePos=" << spacePos << " returning " << cmd;
+            sonicDebug() << "spacePos=" << spacePos << " returning " << cmd;
         }
     }
 
@@ -144,7 +141,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
     const bool isMalformed = !url.isValid();
     QString protocol = url.scheme();
 
-    qCDebug(category) << cmd;
+    sonicDebug() << cmd;
 
     // Fix misparsing of "foo:80", QUrl thinks "foo" is the protocol and "80" is the path.
     // However, be careful not to do that for valid hostless URLs, e.g. file:///foo!
@@ -152,7 +149,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
         protocol.clear();
     }
 
-    qCDebug(category) << "url=" << url << "cmd=" << cmd << "isMalformed=" << isMalformed;
+    sonicDebug() << "url=" << url << "cmd=" << cmd << "isMalformed=" << isMalformed;
 
     // TODO: Make this a bit more intelligent for Minicli! There
     // is no need to make comparisons if the supplied data is a local
@@ -204,17 +201,17 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
 
     if (!Utils::isAbsoluteLocalPath(cmd) && QUrl(cmd).isRelative()) {
         path = cmd;
-        qCDebug(category) << "path=cmd=" << path;
+        sonicDebug() << "path=cmd=" << path;
     } else {
         if (url.isLocalFile()) {
-            qCDebug(category) << "hasRef=" << url.hasFragment();
+            sonicDebug() << "hasRef=" << url.hasFragment();
             // Split path from ref/query
             // but not for "/tmp/a#b", if "a#b" is an existing file,
             // or for "/tmp/a?b" (#58990)
             if ((url.hasFragment() || !url.query().isEmpty()) && !url.path().endsWith(QLatin1Char('/'))) { // /tmp/?foo is a namefilter, not a query
                 path = url.path();
                 ref = url.fragment();
-                qCDebug(category) << "isLocalFile set path to" << path << "and ref to" << ref;
+                sonicDebug() << "isLocalFile set path to" << path << "and ref to" << ref;
                 query = url.query();
                 if (path.isEmpty() && !url.host().isEmpty()) {
                     path = QStringLiteral("/");
@@ -225,7 +222,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
                 } else {
                     path = cmd;
                 }
-                qCDebug(category) << "(2) path=cmd=" << path;
+                sonicDebug() << "(2) path=cmd=" << path;
             }
         }
     }
@@ -277,7 +274,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
             if (QFile::exists(newPath)) {
                 ref = path.mid(pos + 1);
                 path = newPath;
-                qCDebug(category) << "Extracted ref: path=" << path << " ref=" << ref;
+                sonicDebug() << "Extracted ref: path=" << path << " ref=" << ref;
             }
         }
     }
@@ -293,7 +290,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
     const bool canBeLocalAbsolute = (canBeAbsolute && abs_path.startsWith(QLatin1Char('/')) && !isMalformed);
     bool exists = false;
 
-    /*qCDebug(category) << "abs_path=" << abs_path
+    /*sonicDebug() << "abs_path=" << abs_path
                  << "protocol=" << protocol
                  << "canBeAbsolute=" << canBeAbsolute
                  << "canBeLocalAbsolute=" << canBeLocalAbsolute
@@ -307,9 +304,9 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
         if ((len == 1 && path[0] == QLatin1Char('.')) || (len == 2 && path[0] == QLatin1Char('.') && path[1] == QLatin1Char('.'))) {
             path += QLatin1Char('/');
         }
-        qCDebug(category) << "adding " << abs << " and " << path;
+        sonicDebug() << "adding " << abs << " and " << path;
         abs = QDir::cleanPath(abs + QLatin1Char('/') + path);
-        qCDebug(category) << "checking whether " << abs << " exists.";
+        sonicDebug() << "checking whether " << abs << " exists.";
         // Check if it exists
         if (QT_STAT(QFile::encodeName(abs).constData(), &buff) == 0) {
             path = abs; // yes -> store as the new cmd
@@ -332,7 +329,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
                 if ((fileName.indexOf(QLatin1Char('*')) != -1 || fileName.indexOf(QLatin1Char('[')) != -1 || fileName.indexOf(QLatin1Char('?')) != -1)
                     && QT_STAT(QFile::encodeName(testPath).constData(), &buff) == 0) {
                     nameFilter = fileName;
-                    qCDebug(category) << "Setting nameFilter to" << nameFilter << "and path to" << testPath;
+                    sonicDebug() << "Setting nameFilter to" << nameFilter << "and path to" << testPath;
                     path = testPath;
                     exists = true;
                 }
@@ -340,10 +337,10 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
         }
     }
 
-    qCDebug(category) << "path =" << path << " isLocalFullPath=" << isLocalFullPath << " exists=" << exists << " url=" << url;
+    sonicDebug() << "path =" << path << " isLocalFullPath=" << isLocalFullPath << " exists=" << exists << " url=" << url;
     if (exists) {
         QUrl u = QUrl::fromLocalFile(path);
-        qCDebug(category) << "ref=" << ref << "query=" << query;
+        sonicDebug() << "ref=" << ref << "query=" << query;
         u.setFragment(ref);
         u.setQuery(query);
 
@@ -358,7 +355,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
         // Can be abs path to file or directory, or to executable with args
         bool isDir = Utils::isDirMask(buff.st_mode);
         if (!isDir && access(QFile::encodeName(path).data(), X_OK) == 0) {
-            qCDebug(category) << "Abs path to EXECUTABLE";
+            sonicDebug() << "Abs path to EXECUTABLE";
             setFilteredUri(data, u);
             setUriType(data, KUriFilterData::Executable);
             return true;
@@ -366,7 +363,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
 
         // Open "uri" as file:/xxx if it is a non-executable local resource.
         if (isDir || Utils::isRegFileMask(buff.st_mode)) {
-            qCDebug(category) << "Abs path as local file or directory";
+            sonicDebug() << "Abs path as local file or directory";
             if (!nameFilter.isEmpty()) {
                 u.setPath(Utils::concatPaths(u.path(), nameFilter));
             }
@@ -376,7 +373,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
         }
 
         // Should we return LOCAL_FILE for non-regular files too?
-        qCDebug(category) << "File found, but not a regular file nor dir... socket?";
+        sonicDebug() << "File found, but not a regular file nor dir... socket?";
     }
 
     if (data.checkForExecutables()) {
@@ -385,10 +382,10 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
         // We try hard to avoid parsing any possible command
         // line arguments or options that might have been supplied.
         QString exe = removeArgs(cmd);
-        qCDebug(category) << "findExe with" << exe;
+        sonicDebug() << "findExe with" << exe;
 
         if (!QStandardPaths::findExecutable(exe).isNull()) {
-            qCDebug(category) << "EXECUTABLE  exe=" << exe;
+            sonicDebug() << "EXECUTABLE  exe=" << exe;
             setFilteredUri(data, QUrl::fromLocalFile(exe));
             // check if we have command line arguments
             if (exe != cmd) {
@@ -403,7 +400,7 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
     // to resort to the pattern matching scheme below which can possibly
     // slow things down...
     if (!isMalformed && !isLocalFullPath && !protocol.isEmpty()) {
-        qCDebug(category) << "looking for protocol" << protocol;
+        sonicDebug() << "looking for protocol" << protocol;
         if (isKnownProtocol(protocol)) {
             setFilteredUri(data, url);
             if (protocol == QLatin1String("man") || protocol == QLatin1String("help")) {
@@ -420,11 +417,11 @@ bool KShortUriFilter::filterUri(KUriFilterData &data) const
         // Okay this is the code that allows users to supply custom matches for specific
         // URLs using Qt's QRegularExpression class.
         for (const URLHint &hint : std::as_const(m_urlHints)) {
-            qCDebug(category) << "testing regexp for" << hint.prepend;
+            sonicDebug() << "testing regexp for" << hint.prepend;
             if (hint.hintRe.match(cmd).capturedStart() == 0) {
                 const QString cmdStr = hint.prepend + cmd;
                 QUrl cmdUrl(cmdStr);
-                qCDebug(category) << "match - prepending" << hint.prepend << "->" << cmdStr << "->" << cmdUrl;
+                sonicDebug() << "match - prepending" << hint.prepend << "->" << cmdStr << "->" << cmdUrl;
                 setFilteredUri(data, cmdUrl);
                 setUriType(data, hint.type);
                 return true;

@@ -9,6 +9,7 @@
 #include "ksycocatestmenu.h"
 
 #include <QTest>
+#include <Sonic/Logging/Log>
 
 QTEST_GUILESS_MAIN(DesktopExecParserTest)
 
@@ -105,7 +106,7 @@ static void checkDesktopExecParser(const char *exec, const char *term, const cha
     out.close();
 
     KService service(QDir::currentPath() + "/kruntest.desktop");
-    /*qDebug() << QString().sprintf(
+    /*sonicDebug() << QString().sprintf(
         "processDesktopExec( "
         "service = {\nexec = %s\nterminal = %s, terminalOptions = %s\nsubstituteUid = %s, user = %s },"
         "\nURLs = { %s },\ntemp_files = %s )",
@@ -152,7 +153,7 @@ void DesktopExecParserTest::testProcessDesktopExec()
                 if (pt == 4 || pt == 5) {
                     exe = QFile::decodeName(KDE_INSTALL_FULL_LIBEXECDIR_KF "/kdesu");
                     if (!QFile::exists(exe)) {
-                        qWarning() << "kdesu not found, skipping test";
+                        sonicWarning() << "kdesu not found, skipping test";
                         continue;
                     }
                 }

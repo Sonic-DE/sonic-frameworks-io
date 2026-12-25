@@ -52,7 +52,6 @@
 
 #include <QActionGroup>
 #include <QApplication>
-#include <QDebug>
 #include <QDrag>
 #include <QGestureEvent>
 #include <QHeaderView>
@@ -1020,7 +1019,7 @@ Qt::SortOrder KDirOperatorPrivate::sortOrder() const
 
 void KDirOperatorPrivate::updateSorting(QDir::SortFlags sort)
 {
-    // qDebug() << "changing sort flags from"  << m_sorting << "to" << sort;
+    // sonicDebug() << "changing sort flags from"  << m_sorting << "to" << sort;
     if (sort == m_sorting) {
         return;
     }
@@ -1847,7 +1846,7 @@ void KDirOperator::setDirLister(KDirLister *lister)
 
     QWidget *mainWidget = topLevelWidget();
     d->m_dirLister->setMainWindow(mainWidget);
-    // qDebug() << "mainWidget=" << mainWidget;
+    // sonicDebug() << "mainWidget=" << mainWidget;
 
     connect(d->m_dirLister, &KCoreDirLister::percent, this, [this](int percent) {
         d->slotProgress(percent);
@@ -1903,7 +1902,7 @@ void KDirOperator::highlightFile(const KFileItem &item)
 
 void KDirOperator::setCurrentItem(const QUrl &url)
 {
-    // qDebug();
+    // sonicDebug();
 
     KFileItem item = d->m_dirLister->findByUrl(url);
     if (d->m_shouldFetchForItems && item.isNull()) {
@@ -1921,7 +1920,7 @@ void KDirOperator::setCurrentItem(const QUrl &url)
 
 void KDirOperator::setCurrentItem(const KFileItem &item)
 {
-    // qDebug();
+    // sonicDebug();
 
     if (!d->m_itemView) {
         return;
@@ -1940,7 +1939,7 @@ void KDirOperator::setCurrentItem(const KFileItem &item)
 
 void KDirOperator::setCurrentItems(const QList<QUrl> &urls)
 {
-    // qDebug();
+    // sonicDebug();
 
     if (!d->m_itemView) {
         return;
@@ -1967,7 +1966,7 @@ void KDirOperator::setCurrentItems(const QList<QUrl> &urls)
 
 void KDirOperator::setCurrentItems(const KFileItemList &items)
 {
-    // qDebug();
+    // sonicDebug();
 
     if (d->m_itemView == nullptr) {
         return;

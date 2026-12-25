@@ -34,11 +34,11 @@
 #include <config-kiocore.h> // KDE_INSTALL_FULL_LIBEXECDIR_KF
 #include <kprotocolinfo.h>
 
-#include "kiocoredebug.h"
 #include "threadconnectionbackend_p.h"
 #include "workerbase.h"
 #include "workerfactory.h"
 #include "workerthread_p.h"
+#include <Sonic/Logging/Log>
 
 using namespace Qt::StringLiterals;
 using namespace KIO;
@@ -98,7 +98,7 @@ private:
             if (thread->wait(s_reapTimeoutMs)) {
                 delete thread;
             } else {
-                qCWarning(KIO_CORE) << "in-process worker thread did not finish at teardown, leaking it";
+                sonicWarning() << "in-process worker thread did not finish at teardown, leaking it";
             }
         }
     }
@@ -145,7 +145,7 @@ QUrl Worker::createConnectionServer()
     auto *connServer = new KIO::ConnectionServer(this);
     connServer->listenForRemote();
     if (!connServer->isListening()) {
-        qCWarning(KIO_CORE) << "KIO Connection server not listening, could not connect";
+        sonicWarning() << "KIO Connection server not listening, could not connect";
         delete connServer;
         return {};
     }
@@ -155,7 +155,7 @@ QUrl Worker::createConnectionServer()
 
 Worker::~Worker()
 {
-    // qDebug() << "destructing worker object pid =" << m_pid;
+    // sonicDebug() << "destructing worker object pid =" << m_pid;
 }
 
 QString Worker::protocol() const
@@ -315,7 +315,7 @@ void Worker::gotInput()
         if (!m_host.isEmpty()) {
             arg += QLatin1String("://") + m_host;
         }
-        // qDebug() << "worker died pid =" << m_pid << arg;
+        // sonicDebug() << "worker died pid =" << m_pid << arg;
         // Tell the job about the problem.
         Q_EMIT error(ERR_WORKER_DIED, arg);
         // Tell the scheduler about the problem.
@@ -329,11 +329,11 @@ void Worker::kill()
 {
     m_dead = true; // OO can be such simple.
     if (m_pid) {
-        qCDebug(KIO_CORE) << "killing worker process pid" << m_pid << "(" << m_protocol + QLatin1String("://") + m_host << ")";
+        sonicDebug() << "killing worker process pid" << m_pid << "(" << m_protocol + QLatin1String("://") + m_host << ")";
         KIOPrivate::sendTerminateSignal(m_pid);
         m_pid = 0;
     } else if (m_workerThread) {
-        qCDebug(KIO_CORE) << "aborting worker thread for " << m_protocol + QLatin1String("://") + m_host;
+        sonicDebug() << "aborting worker thread for " << m_protocol + QLatin1String("://") + m_host;
         m_workerThread->abort();
     }
     deref();
@@ -411,7 +411,7 @@ bool isWorkerSecurityCompromised(const QString &workerPath, const QString &proto
     }
     // Both KIO as well as the worker can be written to by non-root objects, so there is no protection against these binaries being compromised.
     // Notwithstanding, we let everything continue as normal because we assume this is a development environment.
-    qCInfo(KIO_CORE) << adminWorkerSecurityWarning;
+    sonicInfo() << adminWorkerSecurityWarning;
     return false;
 }
 
@@ -419,7 +419,7 @@ bool isWorkerSecurityCompromised(const QString &workerPath, const QString &proto
 Worker *Worker::createWorker(const QString &protocol, const QUrl &url, int &error, QString &error_text)
 {
     Q_UNUSED(url)
-    // qDebug() << "createWorker" << protocol << "for" << url;
+    // sonicDebug() << "createWorker" << protocol << "for" << url;
     // Firstly take into account all special workers
     if (protocol == QLatin1String("data")) {
         return new DataProtocol();
@@ -487,7 +487,7 @@ Worker *Worker::createWorker(const QString &protocol, const QUrl &url, int &erro
             worker->setWorkerThread(thread);
             return worker;
         } else {
-            qCWarning(KIO_CORE) << lib_path << "doesn't implement WorkerFactory?";
+            sonicWarning() << lib_path << "doesn't implement WorkerFactory?";
             loader->unload();
         }
     }
@@ -502,7 +502,7 @@ Worker *Worker::createWorker(const QString &protocol, const QUrl &url, int &erro
     }
 
     const QStringList args = QStringList{lib_path, protocol, QString(), workerAddress.toString()};
-    // qDebug() << "kioworker" << ", " << lib_path << ", " << protocol << ", " << QString() << ", " << workerAddress;
+    // sonicDebug() << "kioworker" << ", " << lib_path << ", " << protocol << ", " << QString() << ", " << workerAddress;
 
     // search paths
     QStringList searchPaths = KLibexec::kdeFrameworksPaths(QStringLiteral("libexec/kf6"));

@@ -17,6 +17,7 @@
 #include <QTest>
 #include <QTimer>
 #include <QUrl>
+#include <Sonic/Logging/Log>
 
 #include <KFileItem>
 #include <KUrlMimeData>
@@ -139,7 +140,7 @@ static void createTestFile(const QString &path)
 {
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly)) {
-        qFatal("Couldn't create %s", qPrintable(path));
+        sonicFatal().noquote() << QString::asprintf("Couldn't create %s", qPrintable(path));
     }
     QByteArray data("Hello world", 11);
     QCOMPARE(data.size(), 11);

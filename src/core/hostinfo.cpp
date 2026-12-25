@@ -224,7 +224,7 @@ QHostInfo HostInfo::lookupHost(const QString &hostName, unsigned long timeout)
         QMetaObject::invokeMethod(worker, abortFunc, Qt::QueuedConnection);
     }
 
-    // qDebug() << "Name look up succeeded for" << hostName;
+    // sonicDebug() << "Name look up succeeded for" << hostName;
     return hostInfo;
 }
 
