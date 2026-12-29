@@ -2,7 +2,7 @@
 
 Sonic Frameworks IO is the file access layer behind SonicDE, letting apps open, copy and browse files locally and over the network.
 
-## Unreleased
+## 6.33.0 (2026-12-29)
 
 - Opening a remote file in an app that can't read it directly now hands the downloaded copy to the background helper every time, instead of leaving a copy around for three minutes and asking twice whether to upload changes when the helper wasn't running yet.
 - A file operation started right after another one now shows its progress from the start, instead of sometimes skipping the first update.
